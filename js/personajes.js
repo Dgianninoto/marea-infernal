@@ -3,25 +3,22 @@
  * Marea Infernal - personajes.js (jugador / personaje)
  * Estado y acciones del heroe: apuntado y proyectiles (spawnArrow),
  * habilidades (useSkill), progresion / subida de nivel (gainXp), esquive/dash
- * (tryDash) y su render (drawPlayer con un cuerpo por clase: drawBodyArcher,
- * drawBodyMage, drawBodyBarbarian; y drawArrow).
+ * (tryDash). El dibujo y la animacion pertenecen a los modulos 3D.
  * Depende de simbolos globales definidos en mecanica.js (var/function).
  */
 
-// Semiangulo del cono del Tajo al empezar la partida (rad). Es el arco inicial del barrido: 2 * 0,58 = 1,16 rad (~66,5 grados).
-var AXE_CONE_HALF_ANGLE = 0.58;
-// Tajo = BARRIDO en sentido horario. Con mas Dano el arco crece de forma lineal desde el arco inicial (con el Dano de
-// inicio del Barbaro) hasta completar el circulo de 360 grados cuando el Dano llega a AXE_SWEEP_FULL_DMG.
-// Pasado ese Dano el circulo ya esta completo y lo que crece es su radio: lineal de AXE_SWEEP_BASE_RANGE (con
-// AXE_SWEEP_FULL_DMG) a AXE_SWEEP_MAX_RANGE (con AXE_SWEEP_MAX_DMG); por encima de ese Dano se queda en el maximo.
-var AXE_SWEEP_FULL_DMG = 100;      // <<< BALANCE: Dano necesario para completar el circulo (360 grados)
-var AXE_SWEEP_BASE_RANGE = 112;    // radio del barrido (px) hasta completar el circulo
+// Tajo frontal: 120 grados iniciales y hasta 160 al mejorar el dano.
+// El golpe recorre el frente en la direccion fijada al comenzar el ataque.
+var AXE_CONE_HALF_ANGLE = Math.PI / 3;
+var AXE_SWEEP_MAX_ARC = Math.PI * 160 / 180;
+var AXE_SWEEP_FULL_DMG = 100;      // dano con el que alcanza la apertura frontal maxima
+var AXE_SWEEP_BASE_RANGE = 112;    // radio inicial del barrido (px)
 var AXE_SWEEP_MAX_DMG = 380;       // <<< BALANCE: Dano maximo; con este Dano el radio llega a AXE_SWEEP_MAX_RANGE y ya no crece mas
-var AXE_SWEEP_MAX_RANGE = 200;     // <<< BALANCE: radio maximo (px) del circulo
-var AXE_SWEEP_TIME = 0.22;         // s que tarda el barrido en recorrer todo su arco (fijo, no depende de la Cadencia)
-var AXE_SWEEP_FADE = 0.2;          // s que tarda en desvanecerse la estela al terminar
+var AXE_SWEEP_MAX_RANGE = 200;     // radio maximo del barrido frontal (px)
+var AXE_SWEEP_TIME = 0.28;         // tiempo del movimiento del filo
+var AXE_SWEEP_FADE = 0.15;         // desvanecimiento visual, sin nuevos impactos
 // Dano con el que el Barbaro EMPIEZA la partida = Dano base del personaje + Dano base de la pieza Arma equipada
-// (30 + 8 = 38). Con ese Dano el barrido mide exactamente el arco inicial (~66,5 grados).
+// (30 + 8 = 38). Con ese dano el barrido mide 120 grados.
 function axeSweepStartDmg() {
   const w = getWeapon("axe");
   const st = (w.weaponStats || []).find(x => x.key === "dmg");
@@ -37,47 +34,16 @@ function axeSweepOpacity() {
   const k = clamp((rate - base) / (AXE_MAX_RATE - base), 0, 1);
   return 1 - k * (1 - AXE_SWEEP_MIN_OPACITY);
 }
-// Cono fantasma: muestra hacia donde saldra el siguiente barrido (el barrido en curso queda fijo y no sigue al raton).
-// Sigue la mira en vivo y desaparece cuando el arco ya es el circulo completo (360 grados).
-function drawAxePreview() {
-  const necro = state.weaponId === "necro";
-  if ((state.weaponId !== "axe" && !necro) || state.over || state.phase === "intermission") return;
-  const p = state.player, aim = Math.atan2(p.aimY, p.aimX);
-  // Nigromante: arco fijo que empieza lejos del personaje (ver NECRO_SWEEP_* en nigromante.js)
-  const arc = necro ? NECRO_SWEEP_ARC : axeSweepArc(p.dmg);
-  if (!necro && arc >= Math.PI * 2 - 0.001) return;
-  const inner = necro ? NECRO_SWEEP_INNER : 0;
-  const range = necro ? NECRO_SWEEP_INNER + NECRO_SWEEP_LENGTH : axeSweepRange(p.dmg);
-  const start = aim - arc / 2, end = aim + arc / 2;
-  const shape = () => {
-    ctx.beginPath();
-    if (inner > 0) { ctx.arc(p.x, p.y, range, start, end); ctx.arc(p.x, p.y, inner, end, start, true); }
-    else { ctx.moveTo(p.x, p.y); ctx.arc(p.x, p.y, range, start, end); }
-    ctx.closePath();
-  };
-  ctx.save();
-  ctx.fillStyle = necro ? "#9fe6b2" : "#ff7659";
-  ctx.globalAlpha = 0.09;
-  shape(); ctx.fill();
-  ctx.globalAlpha = 0.3; ctx.strokeStyle = necro ? "#d0f2a0" : "#ffd0bd"; ctx.lineWidth = 2; ctx.setLineDash([8, 6]);
-  shape(); ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.globalAlpha = 0.55; ctx.lineWidth = 3;               // borde de salida (el barrido avanza en sentido horario desde aqui)
-  ctx.beginPath();
-  ctx.moveTo(p.x + Math.cos(start) * inner, p.y + Math.sin(start) * inner);
-  ctx.lineTo(p.x + Math.cos(start) * range, p.y + Math.sin(start) * range); ctx.stroke();
-  ctx.restore();
-}
 
 // Arco (rad) del barrido segun el Dano actual.
 function axeSweepArc(dmg) {
-  const base = AXE_CONE_HALF_ANGLE * 2, full = Math.PI * 2;
+  const base = AXE_CONE_HALF_ANGLE * 2, full = AXE_SWEEP_MAX_ARC;
   const start = axeSweepStartDmg();
   if (AXE_SWEEP_FULL_DMG <= start) return full;
   const k = clamp((dmg - start) / (AXE_SWEEP_FULL_DMG - start), 0, 1);
   return base + (full - base) * k;
 }
-// Radio (px) del barrido segun el Dano actual: fijo hasta completar el circulo, luego crece lineal hasta el maximo.
+// Radio del barrido frontal: aumenta despues de alcanzar su apertura maxima.
 function axeSweepRange(dmg) {
   if (AXE_SWEEP_MAX_DMG <= AXE_SWEEP_FULL_DMG) return AXE_SWEEP_MAX_RANGE;
   const k = clamp((dmg - AXE_SWEEP_FULL_DMG) / (AXE_SWEEP_MAX_DMG - AXE_SWEEP_FULL_DMG), 0, 1);
@@ -254,8 +220,7 @@ function meteorHitInner(x, y, radius, baseDamage) {
     // 1) empuje ligero hacia el centro (enemigos normales y jefes), ANTES de calcular el dano
     if (d <= radius * METEOR_PULL_ZONE && d > 0) {
       const k = 1 - METEOR_PULL_STRENGTH;
-      t.x = x + (t.x - x) * k;
-      t.y = y + (t.y - y) * k;
+      moveHostile(t,(x-t.x)*(1-k),(y-t.y)*(1-k));
       if (isBoss) {
         t.x = clamp(t.x, WALL + t.r, WORLD.w - WALL - t.r);
         t.y = clamp(t.y, WALL + t.r, WORLD.h - WALL - t.r);
@@ -270,17 +235,6 @@ function meteorHitInner(x, y, radius, baseDamage) {
 
 // Gradiente del area del Meteorito: intenso y claro en el centro (x100) y tenue en el borde (x2). Las paradas
 // siguen la misma curva exponencial que meteorMult, asi lo que se ve coincide con el dano real.
-function meteorGradient(x, y, radius) {
-  const g = ctx.createRadialGradient(x, y, 0, x, y, radius);
-  const c0 = [255, 240, 255], c1 = [110, 60, 170];   // color del centro y del borde
-  const stops = [0, 0.04, 0.08, 0.12, 0.17, 0.23, 0.3, 0.4, 0.55, 0.75, 1];
-  for (const t of stops) {
-    const f = meteorFalloff(t);
-    const c = c0.map((v, i) => Math.round(c1[i] + (v - c1[i]) * f));
-    g.addColorStop(t, "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + (0.14 + 0.81 * f).toFixed(3) + ")");
-  }
-  return g;
-}
 
 // Radio del Meteorito: 145 px base, +% igual al Poder.
 function meteorRadius(poder) { return 145 * (1 + poder); }
@@ -308,17 +262,17 @@ function castArcaneMeteor() {
   Sound.bossdie();
 }
 
-
 // Barrido del Tajo: sigue al jugador y golpea una sola vez a cada objetivo cuando el filo (que gira en sentido
 // horario, o sea angulo creciente en pantalla) pasa por su cuerpo.
 function updateAxeSweep(effect, dt) {
   const p = state.player;
   effect.x = p.x; effect.y = p.y;
   effect.life = Math.max(0, effect.life - dt);
-  const elapsed = effect.duration - effect.life;
+  const elapsed = effect.duration - effect.life - (effect.windup || 0);
   const k = clamp(elapsed / effect.sweepTime, 0, 1);
   const a0 = effect.prog, a1 = k;                          // velocidad angular constante
   effect.prog = a1;
+  if (a1 <= a0) return; // la estela que se desvanece ya no puede golpear
   const s0 = a0 * effect.arc, s1 = a1 * effect.arc, TAU = Math.PI * 2;
   const prevSkill = dmgSkill;
   dmgSkill = 0; // el Tajo es el ataque basico del Barbaro
@@ -347,13 +301,29 @@ function updateAxeSweep(effect, dt) {
     const ang = effect.start + s1;
     for (let i = 0; i < 2; i++) {
       const rr = effect.range * rand(0.55, 1);
-      state.particles.push({ x: p.x + Math.cos(ang) * rr, y: p.y + Math.sin(ang) * rr, vx: rand(-30, 30), vy: rand(-30, 30), life: rand(0.15, 0.3), r: rand(2, 4), color: "#ff9a7a" });
+      state.particles.push({ x: p.x + Math.cos(ang) * rr, y: p.y + Math.sin(ang) * rr, vx: rand(-30, 30), vy: rand(-30, 30), life: rand(0.15, 0.3), r: rand(2, 4), color: effect.edgeColor || "#ff9a7a" });
     }
   }
 }
 
 function updateWeaponEffects(dt) {
   for (const effect of state.weaponEffects) {
+    if(effect.kind==='axe-slam'){
+      effect.life=Math.max(0,effect.life-dt);
+      if(!effect.impacted){
+        effect.x=state.player.x;effect.y=state.player.y;
+        if(effect.duration-effect.life>=effect.impactAt){
+          effect.impacted=true;
+          const previousSkill=dmgSkill;dmgSkill=2;
+          try{damageWeaponRings(effect.x,effect.y,effect.radius,SEISMIC_RINGS,effect.damage);}
+          finally{dmgSkill=previousSkill;}
+          showWeaponArea(effect.x,effect.y,effect.radius,'#ff6b16',2.2,'axe-ring');
+          weaponBurst(effect.x,effect.y,effect.radius,'#ffc46b',48);
+          Sound.bossdie();
+        }
+      }
+      continue;
+    }
     if (effect.kind === "axe-sweep") { updateAxeSweep(effect, dt); continue; }
     if (effect.kind !== "meteor") {
       effect.life = Math.max(0, effect.life - dt);
@@ -376,142 +346,6 @@ function updateWeaponEffects(dt) {
     }
   }
   state.weaponEffects = state.weaponEffects.filter(effect => effect.life > 0);
-}
-
-function drawWeaponEffects() {
-  drawAxePreview();
-  for (const effect of state.weaponEffects) {
-    if (effect.kind === "meteor") {
-      if (effect.phase === "falling") {
-        const progress = clamp(1 - effect.life / effect.fallDuration, 0, 1);
-        const pulse = 0.5 + Math.sin(performance.now() / 70) * 0.12;
-        ctx.save();
-        ctx.globalAlpha = 0.55 + progress * 0.45;
-        ctx.fillStyle = meteorGradient(effect.x, effect.y, effect.radius);
-        ctx.beginPath(); ctx.arc(effect.x, effect.y, effect.radius, 0, Math.PI * 2); ctx.fill();
-        // anillo fino en el tercio central: zona de mayor dano y de empuje hacia el centro
-        ctx.globalAlpha = 0.35 + progress * 0.35;
-        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
-        ctx.setLineDash([6, 6]);
-        ctx.beginPath(); ctx.arc(effect.x, effect.y, effect.radius * METEOR_PULL_ZONE, 0, Math.PI * 2); ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.globalAlpha = 0.65 + pulse * 0.25;
-        ctx.strokeStyle = "#f0c7ff"; ctx.lineWidth = 4;
-        ctx.setLineDash([12, 8]);
-        ctx.beginPath(); ctx.arc(effect.x, effect.y, effect.radius, 0, Math.PI * 2); ctx.stroke();
-        ctx.setLineDash([]);
-
-        const height = (1 - progress) * 300;
-        ctx.translate(effect.x, effect.y - height);
-        ctx.rotate(performance.now() / 180);
-        ctx.shadowBlur = 30; ctx.shadowColor = "#bd8cff";
-        ctx.fillStyle = "#7d43b5";
-        ctx.beginPath();
-        ctx.moveTo(0, -25); ctx.lineTo(20, -12); ctx.lineTo(18, 12);
-        ctx.lineTo(2, 24); ctx.lineTo(-19, 13); ctx.lineTo(-22, -8);
-        ctx.closePath(); ctx.fill();
-        ctx.fillStyle = "#f4d4ff";
-        ctx.beginPath(); ctx.arc(-5, -5, 6, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-      } else {
-        const progress = clamp(effect.impactLife / effect.impactDuration, 0, 1);
-        ctx.save();
-        ctx.globalAlpha = progress;
-        ctx.fillStyle = meteorGradient(effect.x, effect.y, effect.radius);
-        ctx.beginPath(); ctx.arc(effect.x, effect.y, effect.radius, 0, Math.PI * 2); ctx.fill();
-        ctx.globalAlpha = progress;
-        ctx.strokeStyle = "#f4d4ff"; ctx.lineWidth = 7;
-        ctx.beginPath(); ctx.arc(effect.x, effect.y, effect.radius * (1.15 - progress * 0.15), 0, Math.PI * 2); ctx.stroke();
-        ctx.restore();
-      }
-      continue;
-    }
-
-    const alpha = clamp(effect.life / effect.duration, 0, 1);
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    if (effect.kind === "axe-sweep") {
-      const fade = clamp(effect.life / AXE_SWEEP_FADE, 0, 1);   // la estela se desvanece al final
-      const op = effect.opacity == null ? 1 : effect.opacity;   // baja con la Cadencia (ver axeSweepOpacity)
-      const lineOp = Math.max(0.25, op);                        // los bordes nunca desaparecen del todo
-      const start = effect.start, cur = start + effect.arc * effect.prog;
-      const full = effect.arc >= Math.PI * 2 - 0.001;
-      ctx.fillStyle = effect.color;
-      ctx.globalAlpha = fade * 0.3 * op;
-      const inner = effect.inner || 0;                         // >0: arco (anillo recortado) que empieza lejos del jugador
-      ctx.beginPath();
-      if (inner > 0) {
-        ctx.arc(effect.x, effect.y, effect.range, start, cur);
-        ctx.arc(effect.x, effect.y, inner, cur, start, true);
-      } else {
-        if (!full) ctx.moveTo(effect.x, effect.y);
-        ctx.arc(effect.x, effect.y, effect.range, start, cur);
-      }
-      ctx.closePath(); ctx.fill();
-      ctx.globalAlpha = fade * lineOp;
-      ctx.strokeStyle = effect.edgeColor || "#ffd0bd"; ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(effect.x, effect.y, effect.range, start, cur);   // borde exterior de la estela
-      ctx.stroke();
-      if (inner > 0) {
-        ctx.beginPath();
-        ctx.arc(effect.x, effect.y, inner, start, cur);        // borde interior
-        ctx.stroke();
-      }
-      if (effect.prog < 1) {                                   // filo que va barriendo
-        ctx.strokeStyle = "#fff"; ctx.lineWidth = 5;
-        ctx.shadowBlur = 14; ctx.shadowColor = effect.color;
-        ctx.beginPath();
-        ctx.moveTo(effect.x + Math.cos(cur) * inner, effect.y + Math.sin(cur) * inner);
-        ctx.lineTo(effect.x + Math.cos(cur) * effect.range, effect.y + Math.sin(cur) * effect.range);
-        ctx.stroke();
-      }
-    } else if (effect.kind === "axe-cone") {
-      const start = effect.angle - effect.halfAngle;
-      const end = effect.angle + effect.halfAngle;
-      ctx.fillStyle = effect.color;
-      ctx.globalAlpha = alpha * 0.28;
-      ctx.beginPath();
-      ctx.moveTo(effect.x, effect.y);
-      ctx.arc(effect.x, effect.y, effect.range, start, end);
-      ctx.closePath(); ctx.fill();
-      ctx.globalAlpha = alpha;
-      ctx.strokeStyle = "#ffd0bd"; ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(effect.x, effect.y);
-      ctx.lineTo(effect.x + Math.cos(start) * effect.range, effect.y + Math.sin(start) * effect.range);
-      ctx.arc(effect.x, effect.y, effect.range, start, end);
-      ctx.lineTo(effect.x, effect.y);
-      ctx.stroke();
-    } else if (effect.kind === "blink-out" || effect.kind === "blink-in") {
-      const t = 1 - alpha;                                   // 0 -> 1
-      const rr = effect.radius * (effect.kind === "blink-out" ? 0.5 + t * 1.3 : 1.8 - t * 1.3);
-      ctx.shadowBlur = 16; ctx.shadowColor = "#bd8cff";
-      ctx.fillStyle = "rgba(189,140,255,0.22)";
-      ctx.beginPath(); ctx.arc(effect.x, effect.y, rr, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#e3c8ff"; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(effect.x, effect.y, rr, 0, Math.PI * 2); ctx.stroke();
-    } else if (effect.kind === "axe-ring") {
-      // 3 anillos: los discos se superponen, asi el centro (x7) es el mas intenso y el borde (x2) el mas suave
-      ctx.fillStyle = effect.color;
-      for (let k = SEISMIC_RINGS.length - 1; k >= 0; k--) {
-        const rr = effect.radius * SEISMIC_RINGS[k].r;
-        ctx.globalAlpha = alpha * 0.16;
-        ctx.beginPath(); ctx.arc(effect.x, effect.y, rr, 0, Math.PI * 2); ctx.fill();
-        ctx.globalAlpha = alpha * (k === SEISMIC_RINGS.length - 1 ? 1 : 0.8);
-        ctx.strokeStyle = "#ffd0bd"; ctx.lineWidth = k === SEISMIC_RINGS.length - 1 ? 5 : 3;
-        ctx.beginPath(); ctx.arc(effect.x, effect.y, rr, 0, Math.PI * 2); ctx.stroke();
-      }
-    } else {
-      ctx.fillStyle = effect.color;
-      ctx.globalAlpha = alpha * 0.22;
-      ctx.beginPath(); ctx.arc(effect.x, effect.y, effect.radius, 0, Math.PI * 2); ctx.fill();
-      ctx.globalAlpha = alpha;
-      ctx.strokeStyle = "#ffd0bd"; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.arc(effect.x, effect.y, effect.radius, 0, Math.PI * 2); ctx.stroke();
-    }
-    ctx.restore();
-  }
 }
 
 function damageWeaponEnemy(enemy, damage) {
@@ -578,7 +412,22 @@ function damageWeaponRings(x, y, radius, rings, baseDamage) {
 // Automatic weapon kit: basic, intermediate and ultimate attacks share cooldown UI.
 function useSkill(i) {
   dmgSkill = i;
-  try { return useSkillInner(i) !== false; } finally { dmgSkill = -1; }
+  try {
+    const ok=useSkillInner(i)!==false;
+    if(ok&&state.weaponId==='axe'&&i>0)state.player.action={
+      kind:i===1?'axe-throw':'axe-slam',startedAt:state.time,
+      angle:Math.atan2(state.player.aimY,state.player.aimX),duration:i===1?.42:.72
+    };
+    if(ok&&state.weaponId!=='axe'){
+      const p=state.player,id=state.weaponId;
+      const kind=id==='bow'?['bow-shot','bow-fan','bow-power'][i]:id==='staff'?['mage-orb','mage-salvo','mage-meteor'][i]:i===1?'necro-summon':'necro-sweep';
+      const duration=id==='bow'?[.24,.40,.60][i]:id==='staff'?[.32,.48,.78][i]:i===1?.65:.56;
+      if(!p.action||state.time-p.action.startedAt>=p.action.duration||(p.action.skillIndex||0)<=i)
+        p.action={kind,startedAt:state.time,duration,angle:Math.atan2(p.aimY,p.aimX),skillIndex:i};
+      if(id==='necro'&&i===1)showWeaponArea(p.x,p.y,85,'#94f3b3',.8,'necro-summon');
+    }
+    return ok;
+  } finally { dmgSkill = -1; }
 }
 function useSkillInner(i) {
   if (!state || !state.running || state.over || paused || invOpen) return false;
@@ -657,10 +506,8 @@ function useSkillInner(i) {
       Sound.shoot();
     } else {
       const radius = SEISMIC_RADIUS;
-      damageWeaponRings(p.x, p.y, radius, SEISMIC_RINGS, p.dmg);
-      showWeaponArea(p.x, p.y, radius, "#ff3a1a", 0.68, "axe-ring");
-      weaponBurst(p.x, p.y, radius, "#ff3a1a", 48);
-      Sound.bossdie();
+      state.weaponEffects.push({kind:'axe-slam',x:p.x,y:p.y,radius,damage:p.dmg,
+        duration:.72,life:.72,impactAt:.24,impacted:false,color:'#ffb43d'});
     }
   }
   p.skillCd[i] = weaponSkillCooldown(p, i);
@@ -669,28 +516,26 @@ function useSkillInner(i) {
 function gainXp(amount) {
   const p = state.player;
   p.xp += amount;
+  let levels = 0;
   while (p.xp >= p.xpNext) {
-    p.xp -= p.xpNext;
-    p.level++;
+    p.xp -= p.xpNext; p.level++; levels++;
     p.xpNext = Math.round(p.xpNext * 1.35 + 10);
-    // level-up rewards raise BASE stats, then recalc effective stats
-    p.base.maxHp += 12;
-    p.base.dmg += 2.5;
-    p.base.speed += 2;
-    recalcStats(p);
-    p.hp = p.maxHp; // full heal on level up
-    state.shake = Math.max(state.shake, 10);
-    Sound.levelup();
-    floatText(p.x, p.y - 30, "¡NIVEL " + p.level + "!", "#ffd84d");
-    for (let i = 0; i < 24; i++) {
-      const a = rand(0, Math.PI * 2), s = rand(60, 260);
-      state.particles.push({ x: p.x, y: p.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(0.4, 0.8), r: rand(2, 4), color: "#ffd84d" });
-    }
+  }
+  if (!levels) return;
+  p.base.maxHp += 12 * levels; p.base.dmg += 2.5 * levels; p.base.speed += 2 * levels;
+  recalcStats(p); p.hp = p.maxHp;
+  state.shake = Math.max(state.shake, 10);
+  Sound.levelup();
+  floatText(p.x, p.y - 30, "¡NIVEL " + p.level + "!", "#ffd84d");
+  // A multi-level collection gets one burst, without multiplying render work.
+  for (let i = 0; i < 24; i++) {
+    const a = rand(0, Math.PI * 2), speed = rand(60, 260);
+    state.particles.push({ x: p.x, y: p.y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, life: rand(0.4, 0.8), r: rand(2, 4), color: "#ffd84d" });
   }
 }
 
 function tryDash() {
-  if (!state || !state.running) return;
+  if (!state || !state.running || state.over || paused || invOpen || isTypingTarget(document.activeElement)) return;
   const p = state.player;
   if (p.dashCd > 0 || p.dashTime > 0) return;
   // dash in movement direction, else toward aim
@@ -699,6 +544,7 @@ function tryDash() {
   if (keys["s"] || keys["arrowdown"]) my += 1;
   if (keys["a"] || keys["arrowleft"]) mx -= 1;
   if (keys["d"] || keys["arrowright"]) mx += 1;
+  if (window.Marea3D) { const v = Marea3D.moveVector(mx, my); mx = v.x; my = v.y; }
   let dx = mx, dy = my;
   const l = Math.hypot(dx, dy);
   if (l < 0.1) { dx = p.aimX; dy = p.aimY; }
@@ -735,452 +581,10 @@ function endMageBlink(p) {
 
 // Arquero: Explorador del bosque. Load once; keep the original drawing as fallback.
 // Animaciones de skin: solo leen el reloj, las teclas y las recargas existentes.
-function characterVisualPose(p) {
-  const active = state.running && !state.over && !paused && !invOpen && p.dashTime <= 0;
-  const mx = active ? Number(!!(keys.d || keys.arrowright)) - Number(!!(keys.a || keys.arrowleft)) : 0;
-  const my = active ? Number(!!(keys.s || keys.arrowdown)) - Number(!!(keys.w || keys.arrowup)) : 0;
-  const moving = mx !== 0 || my !== 0, t = state.time;
-  const archer = state.weaponId === "bow", mage = state.weaponId === "staff";
-  const step = moving ? Math.sin(t * (archer ? 13 : mage ? 5 : 6)) : 0;
-  const breath = Math.sin(t * (archer ? 2.8 : mage ? 1.8 : 1.3));
-  const release = p.skillCd && p.skillCd[0] > 0 ? clamp(1 - (weaponSkillCooldown(p, 0) - p.skillCd[0]) / 0.16, 0, 1) : 0;
-  let weaponAngle = Math.atan2(p.aimY, p.aimX) + step * 0.025;
-  if (state.weaponId === "necro") {
-    for (let i = state.weaponEffects.length - 1; i >= 0; i--) {
-      const sweep = state.weaponEffects[i];
-      if (sweep.kind === "axe-sweep" && sweep.life > 0 && sweep.prog < 1) {
-        weaponAngle = sweep.start + sweep.arc * sweep.prog; break;
-      }
-    }
-  }
-  return {
-    time: t, step, breath, release,
-    x: mx * (archer ? 1.3 : 0.5),
-    y: archer ? breath * 0.3 - Math.abs(step) * 1.2 : mage ? -1.5 + breath * 1.2 : breath * 0.6,
-    lean: mx * (archer ? 0.065 : mage ? 0.02 : 0.012),
-    cloth: Math.sin(t * (moving ? 7 : 2)) * (moving ? 2.5 : 0.8),
-    weaponAngle
-  };
-}
-
-function drawArcherQuiver(pose) {
-  const flutter = pose ? pose.step * 1.1 : 0;
-  ctx.strokeStyle = "#d4bd88"; ctx.lineWidth = 1.2; ctx.lineCap = "round";
-  for (let i = 0; i < 3; i++) {
-    const x = 11 + i * 3;
-    ctx.beginPath(); ctx.moveTo(x, -10); ctx.lineTo(x + flutter, -23 - i % 2 * 2); ctx.stroke();
-    ctx.strokeStyle = "#bad3a2";
-    ctx.beginPath(); ctx.moveTo(x + flutter - 2, -22); ctx.lineTo(x + flutter, -19); ctx.lineTo(x + flutter + 2, -23); ctx.stroke();
-    ctx.strokeStyle = "#d4bd88";
-  }
-}
-
-var archerSprite = new Image();
-var archerSpriteReady = false;
-archerSprite.onload = () => { archerSpriteReady = true; };
-archerSprite.src = "assets/archer/forest.svg";
-
-function drawBodyArcher(pose) {
-  ctx.fillStyle = "rgba(0,0,0,0.35)";
-  ctx.beginPath(); ctx.ellipse(0, 14, 18, 10, 0, 0, Math.PI * 2); ctx.fill();
-
-  ctx.save();
-  if (pose) { ctx.translate(pose.x, pose.y); ctx.rotate(pose.lean); }
-  // Borde de la capa separado de la skin para que acompañe los pasos.
-  const hem = pose ? pose.cloth : 0;
-  ctx.fillStyle = "#244636"; ctx.strokeStyle = "#739568"; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(-13, 1); ctx.lineTo(12, 2);
-  ctx.lineTo(17 + hem, 22); ctx.lineTo(7 + hem, 18);
-  ctx.lineTo(-3 + hem, 24); ctx.lineTo(-17 + hem, 19); ctx.closePath(); ctx.fill(); ctx.stroke();
-
-  if (archerSpriteReady) {
-    // 96-unit artwork has padding; its visible body matches the original 40px height.
-    ctx.drawImage(archerSprite, -24, -24, 48, 48);
-    drawArcherQuiver(pose);
-    ctx.restore();
-    return;
-  }
-
-  ctx.save();
-  ctx.shadowBlur = 16; ctx.shadowColor = "#ff7a2a";
-  ctx.fillStyle = "#2b1a12";
-  ctx.beginPath();
-  ctx.moveTo(0, -20);
-  ctx.quadraticCurveTo(20, -6, 16, 20);
-  ctx.lineTo(-16, 20);
-  ctx.quadraticCurveTo(-20, -6, 0, -20);
-  ctx.closePath();
-  ctx.lineJoin = "round";
-  ctx.lineWidth = 5; ctx.strokeStyle = "#000"; ctx.stroke();
-  ctx.fill();
-  ctx.lineWidth = 2; ctx.strokeStyle = "#ff9d4d"; ctx.stroke();
-  ctx.restore();
-
-  ctx.fillStyle = "#140b07";
-  ctx.beginPath(); ctx.arc(0, -5, 8.4, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = "#ffcf80";
-  ctx.beginPath(); ctx.arc(-2.8, -5.6, 1.4, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(2.8, -5.6, 1.4, 0, Math.PI * 2); ctx.fill();
-  drawArcherQuiver(pose);
-  ctx.restore();
-}
-
-// Maga: figura esbelta (hombros estrechos, cintura marcada, falda abierta), violeta.
-var mageSprite = new Image();
-var mageSpriteReady = false;
-mageSprite.onload = () => { mageSpriteReady = true; };
-mageSprite.src = "assets/mage/arcane.svg";
-
-function drawMageCrystals(pose) {
-  if (!pose) return;
-  ctx.save();
-  ctx.shadowColor = "#bd8cff"; ctx.shadowBlur = 8;
-  for (let i = 0; i < 2; i++) {
-    const a = pose.time * 0.75 + i * Math.PI;
-    const x = Math.cos(a) * 25, y = -7 + Math.sin(a) * 9;
-    const size = 3 + pose.release;
-    ctx.fillStyle = i ? "#d6bbff" : "#8b6cde"; ctx.strokeStyle = "#f1e4ff"; ctx.lineWidth = 0.8;
-    ctx.beginPath(); ctx.moveTo(x, y - size * 1.6); ctx.lineTo(x + size, y);
-    ctx.lineTo(x, y + size * 1.6); ctx.lineTo(x - size, y); ctx.closePath(); ctx.fill(); ctx.stroke();
-  }
-  ctx.restore();
-}
-
-function drawBodyMage(pose) {
-  ctx.fillStyle = "rgba(0,0,0,0.35)";
-  ctx.beginPath(); ctx.ellipse(0, 15, 15, 7, 0, 0, Math.PI * 2); ctx.fill();
-  drawMageCrystals(pose);
-  ctx.save();
-  if (pose) {
-    ctx.translate(pose.x, pose.y); ctx.rotate(pose.lean);
-    ctx.scale(1 + pose.breath * 0.006, 1 - pose.breath * 0.008);
-  }
-  const hem = pose ? pose.cloth : 0;
-  ctx.fillStyle = "#352044"; ctx.strokeStyle = "#9f79ca"; ctx.lineWidth = 0.8;
-  ctx.beginPath(); ctx.moveTo(-9, 9); ctx.quadraticCurveTo(-15 + hem, 19, -14 + hem, 24);
-  ctx.quadraticCurveTo(0, 28, 14 + hem, 24); ctx.quadraticCurveTo(15 + hem, 19, 9, 9); ctx.closePath(); ctx.fill(); ctx.stroke();
-
-  if (mageSpriteReady) {
-    // Match the SVG's translate(48 44) scale(1.7) to the original body coordinates.
-    const scale = 1 / 1.7;
-    ctx.drawImage(mageSprite, -48 * scale, -44 * scale, 96 * scale, 96 * scale);
-    ctx.restore();
-    return;
-  }
-
-  ctx.lineJoin = "round";
-  ctx.save();
-  ctx.shadowBlur = 16; ctx.shadowColor = "#bd8cff";
-
-  // cabello largo detras de la tunica (un lado y su espejo)
-  for (const side of [1, -1]) {
-    ctx.save();
-    ctx.scale(side, 1);
-    ctx.beginPath();
-    ctx.moveTo(-6, -17);
-    ctx.bezierCurveTo(-14, -11, -14, 0, -11, 11);
-    ctx.bezierCurveTo(-8, 5, -6, -3, -4, -12);
-    ctx.closePath();
-    ctx.fillStyle = "#6f3fb0"; ctx.fill();
-    ctx.lineWidth = 2; ctx.strokeStyle = "#000"; ctx.stroke();
-    ctx.restore();
-  }
-
-  // tunica
-  ctx.beginPath();
-  ctx.moveTo(0, -20);
-  ctx.bezierCurveTo(6, -20, 10, -14, 10, -8);
-  ctx.bezierCurveTo(10, -3, 6, 0, 6, 4);
-  ctx.bezierCurveTo(6, 10, 14, 14, 15, 20);
-  ctx.quadraticCurveTo(0, 24, -15, 20);
-  ctx.bezierCurveTo(-14, 14, -6, 10, -6, 4);
-  ctx.bezierCurveTo(-6, 0, -10, -3, -10, -8);
-  ctx.bezierCurveTo(-10, -14, -6, -20, 0, -20);
-  ctx.closePath();
-  ctx.lineWidth = 5; ctx.strokeStyle = "#000"; ctx.stroke();
-  ctx.fillStyle = "#3d2160"; ctx.fill();
-  ctx.lineWidth = 1.8; ctx.strokeStyle = "#bd8cff"; ctx.stroke();
-  ctx.restore();
-
-  // pliegues de tela
-  ctx.save();
-  ctx.globalAlpha *= 0.6;
-  ctx.strokeStyle = "#bd8cff"; ctx.lineWidth = 0.9;
-  ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(0, 21); ctx.stroke();
-  ctx.lineWidth = 0.8;
-  ctx.beginPath();
-  ctx.moveTo(-3, -2); ctx.quadraticCurveTo(-6, 1, -6, 4);
-  ctx.moveTo(3, -2); ctx.quadraticCurveTo(6, 1, 6, 4);
-  ctx.stroke();
-  ctx.restore();
-
-  // fajin con gema
-  ctx.lineCap = "round";
-  ctx.strokeStyle = "#d7a5ff"; ctx.lineWidth = 2.4;
-  ctx.beginPath(); ctx.moveTo(-6.4, 3.2); ctx.quadraticCurveTo(0, 5.6, 6.4, 3.2); ctx.stroke();
-  ctx.fillStyle = "#fff0ff"; ctx.strokeStyle = "#bd8cff"; ctx.lineWidth = 0.8;
-  ctx.beginPath(); ctx.arc(0, 4.4, 1.9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-  // rostro, ojos, pestanas y sonrisa
-  ctx.fillStyle = "#140b07";
-  ctx.beginPath(); ctx.ellipse(0, -11.5, 5.3, 6, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = "#f4e0ff";
-  ctx.beginPath(); ctx.ellipse(-2.1, -12, 1.25, 0.95, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(2.1, -12, 1.25, 0.95, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = "#d7a5ff"; ctx.lineWidth = 0.7;
-  ctx.beginPath();
-  ctx.moveTo(-3.6, -12.6); ctx.lineTo(-4.6, -13.5);
-  ctx.moveTo(3.6, -12.6); ctx.lineTo(4.6, -13.5);
-  ctx.stroke();
-  ctx.lineWidth = 0.8;
-  ctx.beginPath(); ctx.moveTo(-1.2, -8.6); ctx.quadraticCurveTo(0, -7.8, 1.2, -8.6); ctx.stroke();
-  ctx.restore();
-}
 
 // Pose exclusivamente visual: lee el movimiento y el barrido existente sin escribir en el jugador.
-function barbarianVisualPose(p) {
-  const walking = state.running && !state.over && !paused && !invOpen && p.dashTime <= 0;
-  const mx = walking ? Number(!!(keys.d || keys.arrowright)) - Number(!!(keys.a || keys.arrowleft)) : 0;
-  const my = walking ? Number(!!(keys.s || keys.arrowdown)) - Number(!!(keys.w || keys.arrowup)) : 0;
-  const moving = mx !== 0 || my !== 0;
-  const stride = state.time * 9;
-  const breath = Math.sin(state.time * 2.2);
-  const aim = Math.atan2(p.aimY, p.aimX);
-  let sweep = null;
-  for (let i = state.weaponEffects.length - 1; i >= 0; i--) {
-    const effect = state.weaponEffects[i];
-    if (effect.kind === "axe-sweep" && effect.life > 0 && effect.prog < 1) { sweep = effect; break; }
-  }
-  const weight = sweep ? Math.sin(Math.PI * clamp(sweep.prog, 0, 1)) : 0;
-  return {
-    breath,
-    step: moving ? Math.sin(stride) : 0,
-    lean: mx * 0.035 + Math.sin(aim) * weight * 0.055,
-    x: mx * 1.2 - Math.cos(aim) * weight * 1.5,
-    y: breath * 0.45 + (moving ? Math.abs(Math.sin(stride)) * 1.1 : 0) - weight * 0.7,
-    cloth: Math.sin(state.time * (moving ? 7 : 2)) * (moving ? 2.2 : 0.6),
-    handX: Math.cos(aim) * weight * 2,
-    handY: Math.sin(aim) * weight * 2,
-    weaponAngle: sweep ? sweep.start + sweep.arc * sweep.prog : aim + (moving ? Math.sin(stride) * 0.035 : 0),
-    weight
-  };
-}
 
 // Barbaro: postura pesada, botas alternadas, cuero y metal gastado.
-function drawBodyBarbarian(pose) {
-  ctx.fillStyle = "rgba(0,0,0,0.4)";
-  ctx.beginPath(); ctx.ellipse(0, 17, 20, 7, 0, 0, Math.PI * 2); ctx.fill();
-
-  // Las botas se mueven dentro del dibujo; la posicion y colision del personaje no cambian.
-  const step = pose ? pose.step : 0;
-  for (const side of [-1, 1]) {
-    const footY = 19 + side * step * 2.1;
-    ctx.fillStyle = "#231916"; ctx.strokeStyle = "#080605"; ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.ellipse(side * 7.5, footY, 5.5, 5, side * 0.12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = "#92918a"; ctx.lineWidth = 1.3;
-    ctx.beginPath(); ctx.moveTo(side * 7.5 - 3, footY + 1.5); ctx.lineTo(side * 7.5 + 3, footY + 1.5); ctx.stroke();
-  }
-
-  ctx.save();
-  if (pose) {
-    ctx.translate(pose.x, pose.y);
-    ctx.rotate(pose.lean);
-    ctx.scale(1 + pose.breath * 0.009, 1 - pose.breath * 0.006);
-  }
-  ctx.lineJoin = "round";
-
-  // Tira de tela y antebrazos bajo la armadura, con movimientos pequenos.
-  ctx.fillStyle = "#4c100e"; ctx.strokeStyle = "#160907"; ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  ctx.moveTo(-8, 10); ctx.lineTo(8, 10);
-  ctx.lineTo(7 + (pose ? pose.cloth : 0), 24); ctx.lineTo(1, 21);
-  ctx.lineTo(-5 + (pose ? pose.cloth : 0), 25); ctx.closePath(); ctx.fill(); ctx.stroke();
-  for (const side of [-1, 1]) {
-    ctx.fillStyle = "#9c6046"; ctx.strokeStyle = "#24100c"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.ellipse(side * 18, 3 + side * step * 0.6, 5.5, 9, side * -0.22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#393b3e";
-    ctx.fillRect(side * 18 - 4.5, 6 + side * step * 0.6, 9, 4);
-    ctx.strokeStyle = "#9d9f9e"; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(side * 18 - 3, 7 + side * step * 0.6); ctx.lineTo(side * 18 + 3, 7 + side * step * 0.6); ctx.stroke();
-  }
-
-  // torso
-  ctx.save();
-  ctx.shadowBlur = 16; ctx.shadowColor = "#ff2a1a";
-  ctx.beginPath();
-  ctx.moveTo(-25, -11);
-  ctx.quadraticCurveTo(0, -19, 25, -11);
-  ctx.lineTo(8, 20);
-  ctx.lineTo(-8, 20);
-  ctx.closePath();
-  ctx.lineWidth = 5; ctx.strokeStyle = "#000"; ctx.stroke();
-  ctx.fillStyle = "#8c1a14"; ctx.fill();
-  ctx.lineWidth = 2; ctx.strokeStyle = "#ff5a45"; ctx.stroke();
-  ctx.restore();
-
-  // correas cruzadas y cinturon con hebilla
-  ctx.lineCap = "round";
-  ctx.strokeStyle = "#2b0a08"; ctx.lineWidth = 2.6;
-  ctx.beginPath();
-  ctx.moveTo(-19, -10); ctx.lineTo(7, 16);
-  ctx.moveTo(19, -10); ctx.lineTo(-7, 16);
-  ctx.stroke();
-  ctx.lineWidth = 3.4;
-  ctx.beginPath(); ctx.moveTo(-10.5, 14.5); ctx.lineTo(10.5, 14.5); ctx.stroke();
-  ctx.fillStyle = "#b9c0c8"; ctx.strokeStyle = "#69737d"; ctx.lineWidth = 0.8;
-  ctx.fillRect(-2.4, 12.6, 4.8, 3.8); ctx.strokeRect(-2.4, 12.6, 4.8, 3.8);
-
-  // hombreras con puas
-  for (const side of [-1, 1]) {
-    ctx.fillStyle = "#b9c0c8"; ctx.strokeStyle = "#000"; ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(side * 29, -15); ctx.lineTo(side * 34, -24); ctx.lineTo(side * 24, -17);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.arc(side * 25, -11, 7, 0, Math.PI * 2);
-    ctx.fillStyle = "#5a0f0c"; ctx.fill();
-    ctx.lineWidth = 2.4; ctx.strokeStyle = "#000"; ctx.stroke();
-    ctx.lineWidth = 1; ctx.strokeStyle = "#ff5a45"; ctx.stroke();
-    // Remaches y marcas sobre el metal: detalles permanentes, sin particulas nuevas.
-    ctx.fillStyle = "#d3b17a";
-    ctx.beginPath(); ctx.arc(side * 25, -14, 1.2, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#b37a64"; ctx.lineWidth = 0.9;
-    ctx.beginPath(); ctx.moveTo(side * 23, -10); ctx.lineTo(side * 27, -7); ctx.stroke();
-  }
-
-  // cuernos
-  for (const side of [-1, 1]) {
-    ctx.save();
-    ctx.scale(side, 1);
-    ctx.beginPath();
-    ctx.moveTo(6, -20);
-    ctx.bezierCurveTo(11, -21, 14, -25, 13, -31);
-    ctx.bezierCurveTo(10, -26, 7, -25, 4, -24);
-    ctx.closePath();
-    ctx.fillStyle = "#e8dcc0"; ctx.fill();
-    ctx.lineWidth = 1.4; ctx.strokeStyle = "#000"; ctx.stroke();
-    ctx.restore();
-  }
-
-  // cabeza / casco
-  ctx.beginPath(); ctx.arc(0, -14, 8.4, 0, Math.PI * 2);
-  ctx.fillStyle = "#5a0f0c"; ctx.fill();
-  ctx.lineWidth = 2.4; ctx.strokeStyle = "#000"; ctx.stroke();
-  ctx.lineWidth = 1; ctx.strokeStyle = "#ff5a45"; ctx.stroke();
-  ctx.fillStyle = "#140b07";
-  ctx.beginPath();
-  ctx.moveTo(-6.4, -14.6);
-  ctx.quadraticCurveTo(0, -11, 6.4, -14.6);
-  ctx.lineTo(5.6, -8.5);
-  ctx.quadraticCurveTo(0, -6.2, -5.6, -8.5);
-  ctx.closePath(); ctx.fill();
-
-  // ojos malignos (inclinados hacia adentro, con brillo)
-  ctx.save();
-  ctx.shadowBlur = 6; ctx.shadowColor = "#ff3b2f";
-  ctx.fillStyle = "#ff3b2f";
-  for (const side of [-1, 1]) {
-    ctx.beginPath();
-    ctx.moveTo(side * 6, -14.6); ctx.lineTo(side * 0.9, -12.2);
-    ctx.lineTo(side * 1.6, -10.8); ctx.lineTo(side * 5.6, -12.4);
-    ctx.closePath(); ctx.fill();
-  }
-  ctx.restore();
-
-  // ceno fruncido y colmillos
-  ctx.strokeStyle = "#140b07"; ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(-7, -16.8); ctx.lineTo(-0.6, -13.4);
-  ctx.moveTo(7, -16.8); ctx.lineTo(0.6, -13.4);
-  ctx.stroke();
-  ctx.strokeStyle = "#e8dcc0"; ctx.lineWidth = 0.9;
-  ctx.beginPath();
-  ctx.moveTo(-3.8, -9.6); ctx.lineTo(-2.6, -8.2); ctx.lineTo(-1.4, -9.6);
-  ctx.lineTo(0, -8.2); ctx.lineTo(1.4, -9.6); ctx.lineTo(2.6, -8.2); ctx.lineTo(3.8, -9.6);
-  ctx.stroke();
-  ctx.restore();
-}
-
-function drawPlayer(p) {
-  // Esquiva del mago (parpadeo arcano): mientras se desplaza desaparece por completo (sensacion de
-  // teletransporte); solo se ven los anillos violeta y las particulas, que se dibujan aparte.
-  if (p.dashFx === "blink" && p.dashTime > 0) return;
-
-  // invuln blink
-  if (p.inv > 0 && Math.floor(p.inv * 20) % 2 === 0) ctx.globalAlpha = 0.5;
-
-  const barbarianPose = state.weaponId === "axe" ? barbarianVisualPose(p) : null;
-  const visualPose = barbarianPose ? null : characterVisualPose(p);
-
-  // Cuerpo segun la clase elegida (bow = Arquero, staff = Maga, axe = Barbaro).
-  ctx.save();
-  ctx.translate(p.x, p.y);
-  ctx.scale(p.r / 20, p.r / 20);
-  if (state.weaponId === "bow") drawBodyArcher(visualPose);
-  else if (state.weaponId === "necro") drawBodyNecromancer(visualPose);
-  else if (state.weaponId === "staff") drawBodyMage(visualPose);
-  else drawBodyBarbarian(barbarianPose);
-  ctx.restore();
-
-  // Draw the selected weapon facing the aim direction.
-  ctx.save();
-  ctx.translate(p.x, p.y);
-  if (barbarianPose) ctx.translate(barbarianPose.handX, barbarianPose.handY);
-  ctx.rotate(barbarianPose ? barbarianPose.weaponAngle : visualPose.weaponAngle);
-  if (state.weaponId === "bow") {
-    const br = p.r + 10;
-    ctx.strokeStyle = "#8a5a2a"; ctx.lineWidth = 3.5; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.arc(2, 0, br, -1.15, 1.15); ctx.stroke();
-    ctx.strokeStyle = "#c8894a"; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.arc(2, 0, br, -1.15, 1.15); ctx.stroke();
-    const tipX = 2 + Math.cos(1.15) * br, tipY = Math.sin(1.15) * br;
-    ctx.strokeStyle = "rgba(240,223,206,0.85)"; ctx.lineWidth = 1.2;
-    const pull = visualPose.release * 4;
-    ctx.beginPath(); ctx.moveTo(tipX, -tipY); ctx.lineTo(tipX - pull, 0); ctx.lineTo(tipX, tipY); ctx.stroke();
-    ctx.strokeStyle = "#d4bd88"; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(tipX - pull, 0); ctx.lineTo(br - 1, 0); ctx.stroke();
-  } else if (state.weaponId === "necro") {
-    drawNecromancerWeapon(visualPose);
-  } else if (state.weaponId === "staff") {
-    ctx.strokeStyle = "#7f542d"; ctx.lineWidth = 5; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(3, 8); ctx.lineTo(24, -8); ctx.stroke();
-    ctx.strokeStyle = "#d7a5ff"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(7, 5); ctx.lineTo(24, -8); ctx.stroke();
-    ctx.shadowBlur = 12; ctx.shadowColor = "#bd8cff"; ctx.fillStyle = "#bd8cff";
-    ctx.beginPath(); ctx.arc(26, -10, 5, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#ead7ff"; ctx.lineWidth = 1;
-    const halo = 6.5 + visualPose.release * 2 + visualPose.breath * 0.4;
-    ctx.beginPath(); ctx.arc(26, -10, halo, state.time, state.time + Math.PI * 1.4); ctx.stroke();
-  } else {
-    ctx.strokeStyle = "#8a5a2a"; ctx.lineWidth = 5; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(4, 0); ctx.lineTo(25, 0); ctx.stroke();
-    ctx.fillStyle = "#b9c0c8"; ctx.strokeStyle = "#69737d"; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(17, -3); ctx.lineTo(24, -13); ctx.lineTo(33, -11);
-    ctx.lineTo(28, 0); ctx.lineTo(33, 11); ctx.lineTo(24, 13); ctx.lineTo(17, 3);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-    // Filo gastado y empuñadura, solo en la representacion del arma sostenida.
-    ctx.strokeStyle = barbarianPose && barbarianPose.weight > 0.4 ? "#fff0d4" : "#e0ddd2";
-    ctx.lineWidth = 1.1;
-    ctx.beginPath(); ctx.moveTo(25, -11); ctx.lineTo(30.5, -9.5); ctx.lineTo(26, 0); ctx.lineTo(30.5, 9.5); ctx.lineTo(25, 11); ctx.stroke();
-    ctx.strokeStyle = "#3a2420"; ctx.lineWidth = 1.5;
-    for (let grip = 7; grip <= 16; grip += 3) {
-      ctx.beginPath(); ctx.moveTo(grip - 1, -2); ctx.lineTo(grip + 1, 2); ctx.stroke();
-    }
-    ctx.fillStyle = "#d3b17a";
-    ctx.beginPath(); ctx.arc(23, 0, 1.6, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.restore();
-
-  // Esquiva del mago: al reaparecer parpadea en violeta unos instantes
-  if (p.dashFx === "blink" && p.blinkArrive > 0 && Math.floor(p.blinkArrive * 20) % 2 === 0) {
-    ctx.save();
-    ctx.shadowBlur = 26; ctx.shadowColor = "#bd8cff";
-    ctx.fillStyle = "rgba(215,165,255,0.9)";
-    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-  }
-
-  ctx.globalAlpha = 1;
-}
 
 // ---------------------------------------------------------------- Sangrado
 // Aplica (o renueva) el sangrado a un enemigo o jefe: BLEED_TICKS ticks, uno cada
@@ -1230,74 +634,3 @@ function updateBleeding(dt) {
   for (const bs of state.bosses.slice()) tick(bs, true);
 }
 
-// Latido rojo discreto sobre quien sangra: doble pulso ("lub-dub") sincronizado con cada tick.
-function drawBleedPulse(t) {
-  const b = t.bleed;
-  if (!b) return;
-  const phase = Math.max(0, Math.min(1, 1 - b.next / BLEED_TICK_INTERVAL)); // 0 = recien hubo tick
-  const bump = (x, c, w) => Math.exp(-(((x - c) / w) ** 2));
-  const beat = Math.max(bump(phase, 0.04, 0.09), 0.6 * bump(phase, 0.34, 0.08));
-  ctx.save();
-  ctx.shadowBlur = 8 + beat * 10; ctx.shadowColor = "#ff1a2a";
-  ctx.fillStyle = "rgba(190,0,20," + (0.05 + 0.17 * beat).toFixed(3) + ")";
-  ctx.beginPath(); ctx.arc(t.x, t.y, t.r + 1 + beat * 3, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = "rgba(255,45,55," + (0.22 + 0.5 * beat).toFixed(3) + ")";
-  ctx.lineWidth = 1.5 + beat * 1.5;
-  ctx.beginPath(); ctx.arc(t.x, t.y, t.r + 3 + beat * 5, 0, Math.PI * 2); ctx.stroke();
-  ctx.restore();
-}
-
-// Hacha arrojadiza en vuelo: disco de 50 px (r = b.r) con un hacha doble que gira.
-function drawThrownAxe(b) {
-  const k = b.r / 25;                 // escala respecto al tamano base (r = 25)
-  ctx.save();
-  ctx.translate(b.x, b.y);
-  ctx.shadowBlur = 16; ctx.shadowColor = "#ff3a1a";
-  ctx.fillStyle = "rgba(255,118,89,0.22)";
-  ctx.beginPath(); ctx.arc(0, 0, b.r, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = "rgba(255,208,189,0.75)"; ctx.lineWidth = 2; ctx.stroke();
-  ctx.shadowBlur = 0;
-  ctx.rotate(b.life * 22);            // giro segun el tiempo de vida restante
-  ctx.scale(k, k);
-  ctx.lineCap = "round"; ctx.lineJoin = "miter";
-  for (let n = 0; n < 2; n++) {
-    ctx.strokeStyle = "#8a5a2a"; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(15, 0); ctx.stroke();
-    ctx.fillStyle = "#b9c0c8"; ctx.strokeStyle = "#69737d"; ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(10, -3); ctx.lineTo(15, -12); ctx.lineTo(22, -10);
-    ctx.lineTo(19, 0); ctx.lineTo(22, 10); ctx.lineTo(15, 12); ctx.lineTo(10, 3);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.rotate(Math.PI);
-  }
-  ctx.restore();
-}
-
-// draw a single arrow pointing along its velocity. scale grows for the ultimate.
-function drawArrow(x, y, vx, vy, len, color, scale) {
-  const ang = Math.atan2(vy, vx);
-  const s = scale || 1;
-  const hw = 3.2 * s;   // head half-width
-  const fw = 3.5 * s;   // fletching half-width
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(ang);
-  ctx.shadowBlur = 8 * s; ctx.shadowColor = s > 1 ? "#ff7a2a" : "#ffb347";
-  // shaft
-  ctx.strokeStyle = color || "#e7cda0"; ctx.lineWidth = 2.2 * s; ctx.lineCap = "round";
-  ctx.beginPath(); ctx.moveTo(-len, 0); ctx.lineTo(len * 0.6, 0); ctx.stroke();
-  // arrowhead
-  ctx.fillStyle = "#fff0c2";
-  ctx.beginPath();
-  ctx.moveTo(len, 0);
-  ctx.lineTo(len * 0.5, -hw);
-  ctx.lineTo(len * 0.5, hw);
-  ctx.closePath(); ctx.fill();
-  // fletching (feathers at the tail)
-  ctx.fillStyle = "#c0603a";
-  ctx.beginPath();
-  ctx.moveTo(-len, 0); ctx.lineTo(-len - 4 * s, -fw); ctx.lineTo(-len + 3 * s, 0); ctx.closePath(); ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(-len, 0); ctx.lineTo(-len - 4 * s, fw); ctx.lineTo(-len + 3 * s, 0); ctx.closePath(); ctx.fill();
-  ctx.restore();
-}

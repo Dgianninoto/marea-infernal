@@ -1,18 +1,9 @@
 "use strict";
 /*
  * Marea Infernal - mecanica.js (nucleo del juego)
- * Refactor: el juego estaba en un unico index.html. El CSS y el JS se separaron
- * en archivos externos SIN cambiar la logica (solo se movio codigo).
- *
- * Convencion de ambito compartido (clasico, sin modulos ES para que funcione
- * bajo file:// con doble clic): los simbolos de nivel superior se declaran con
- * `var` / `function`, que en un script clasico se cuelgan del objeto global y
- * por tanto SON visibles entre mecanica.js, personajes.js y enemigos.js.
- * (const/let de nivel superior NO se comparten entre <script> separados.)
- *
- * Orden de carga (ver index.html): mecanica.js -> personajes.js -> enemigos.js.
- * El arranque (state = newState(); requestAnimationFrame(loop);) va al final de
- * enemigos.js para garantizar que todo este definido antes de usarse.
+ * La simulacion usa scripts clasicos con var/function compartidos. La vista 3D
+ * es un modulo independiente en arena3d.js. Servir mediante HTTP con npm start.
+ * index.html define el orden de carga; enemigos.js inicia el estado y el bucle.
  */
 
 
@@ -276,140 +267,27 @@ var distSeg2 = (px, py, ax, ay, bx, by) => {
 var pick = arr => arr[Math.floor(Math.random() * arr.length)];
 
 // ---------------------------------------------------------------- World
-var WALL = 34; // impassable border thickness (matches the drawn stone wall)
+var WALL = 49; // borde interior de la muralla 3D: 15.4 m desde el centro
 var cam = { x: 0, y: 0 };
 
-// ---------------------------------------------------------------- Scenarios / ground textures
-// Each theme's texture is built once onto an offscreen canvas and tiled with
-// createPattern (free per frame). The scenario rotates every 10 waves (Stage 6).
+// ---------------------------------------------------------------- Scenarios
+// El escenario 3D cambia cada diez oleadas.
 var THEMES = [
   { id: "tiles", name: "Páramo de cenizas",   base: "#211109", wall: "#3a2316", merlon: "#4a2e1c", edge: "rgba(255,110,30,0.35)", vignette: "rgba(80,10,0,0.45)" },
   { id: "frost", name: "Cripta de hielo",     base: "#0d1a26", wall: "#1c3346", merlon: "#274a63", edge: "rgba(120,220,255,0.40)", vignette: "rgba(10,30,60,0.55)" },
   { id: "blood", name: "Sangre y obsidiana",  base: "#120a0e", wall: "#241419", merlon: "#311b22", edge: "rgba(150,40,55,0.30)",  vignette: "rgba(35,8,14,0.5)" },
 ];
-var groundPatterns = []; // one CanvasPattern per theme, same index as THEMES
+ // one CanvasPattern per theme, same index as THEMES
 // Exclusive finale scenery; kept outside THEMES so regular waves still rotate through three arenas.
 var FINAL_THEME = { id: "umbral", name: "Bastión del umbral", base: "#151323", wall: "#302b42", merlon: "#494058", edge: "rgba(219,185,117,0.45)", vignette: "rgba(24,10,50,0.5)" };
-var finalGroundPattern;
+
 function activeScenario() {
   return state && state.finalChallenge ? FINAL_THEME : THEMES[state ? state.theme % THEMES.length : 0];
 }
 
-function buildTile(theme) {
-  const TILE = BALDOSA_PX, SUP = TILE * 4;
-  const off = document.createElement("canvas");
-  off.width = SUP; off.height = SUP;
-  const g = off.getContext("2d");
-  g.fillStyle = theme.base;
-  g.fillRect(0, 0, SUP, SUP);
-
-  if (theme.id === "tiles") {
-    texSpeckle(g, SUP, 900, "rgba(255,170,120,", "rgba(0,0,0,");
-    texSlabs(g, SUP, TILE);
-    texGrout(g, SUP, TILE);
-  } else if (theme.id === "frost") {
-    // frozen crypt: deep blue ice with teal pools, frost speckle and glowing cracks
-    texSpeckle(g, SUP, 1000, "rgba(180,235,255,", "rgba(10,30,50,");
-    // icy patches / frozen pools
-    for (let i = 0; i < 55; i++) {
-      const x = Math.random() * SUP, y = Math.random() * SUP, r = 8 + Math.random() * 30;
-      const grd = g.createRadialGradient(x, y, 0, x, y, r);
-      grd.addColorStop(0, "rgba(60,150,200,0.40)");
-      grd.addColorStop(1, "rgba(20,60,100,0)");
-      g.fillStyle = grd;
-      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
-    }
-    // dark fractures plus a few glowing cyan ice veins
-    for (let i = 0; i < 22; i++) texCrack(g, SUP, "rgba(5,20,40,0.5)", 1);
-    for (let i = 0; i < 6; i++) texCrack(g, SUP, "rgba(130,225,255,0.45)", 1.5);
-  } else if (theme.id === "umbral") {
-    // Quiet violet paving and brass seams, distinct from ice and volcanic glass.
-    texSpeckle(g, SUP, 500, "rgba(166,147,195,", "rgba(0,0,0,");
-    for (let y = 0; y < SUP; y += TILE) {
-      for (let x = 0; x < SUP; x += TILE) {
-        g.strokeStyle = "rgba(183,154,103,0.18)"; g.lineWidth = 1;
-        g.strokeRect(x + 4, y + 4, TILE - 8, TILE - 8);
-        g.fillStyle = "rgba(218,192,138,0.25)";
-        g.fillRect(x + TILE / 2 - 2, y + TILE / 2 - 2, 4, 4);
-      }
-    }
-  } else {
-    // blood & obsidian: dark volcanic glass with sparse, dried-blood accents
-    texSpeckle(g, SUP, 600, "rgba(60,20,24,", "rgba(90,30,36,");
-    // fewer, smaller, darker (dried) blood stains — muted garnet, low opacity
-    for (let i = 0; i < 16; i++) {
-      const x = Math.random() * SUP, y = Math.random() * SUP, r = 6 + Math.random() * 20;
-      const grd = g.createRadialGradient(x, y, 0, x, y, r);
-      grd.addColorStop(0, "rgba(90,22,30,0.35)");
-      grd.addColorStop(1, "rgba(40,10,14,0)");
-      g.fillStyle = grd;
-      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
-    }
-    // obsidian facets: cool dark highlights give the glassy stone its character
-    for (let i = 0; i < 80; i++) {
-      const x = Math.random() * SUP, y = Math.random() * SUP, s = 4 + Math.random() * 11;
-      g.fillStyle = "rgba(46,46,56," + (0.12 + Math.random() * 0.22) + ")";
-      g.beginPath(); g.moveTo(x, y); g.lineTo(x + s, y + s * 0.4); g.lineTo(x + s * 0.3, y + s); g.closePath(); g.fill();
-    }
-    // a few faint dried-blood cracks instead of bright red veins
-    for (let i = 0; i < 5; i++) texCrack(g, SUP, "rgba(110,30,38,0.3)", 1);
-  }
-  return ctx.createPattern(off, "repeat");
-}
 
 // shared texture helpers
-function texSpeckle(g, SUP, n, cA, cB) {
-  for (let i = 0; i < n; i++) {
-    const x = Math.random() * SUP, y = Math.random() * SUP, a = Math.random() * 0.06;
-    g.fillStyle = (Math.random() < 0.5 ? cA : cB) + (a + 0.04) + ")";
-    g.fillRect(x, y, Math.random() < 0.8 ? 1 : 2, Math.random() < 0.8 ? 1 : 2);
-  }
-}
-function texCrack(g, SUP, color, w) {
-  g.strokeStyle = color; g.lineWidth = w;
-  let cx = Math.random() * SUP, cy = Math.random() * SUP;
-  g.beginPath(); g.moveTo(cx, cy);
-  const steps = 4 + Math.floor(Math.random() * 5);
-  for (let s = 0; s < steps; s++) { cx += (Math.random() - 0.5) * 50; cy += (Math.random() - 0.5) * 50; g.lineTo(cx, cy); }
-  g.stroke();
-}
-function texSlabs(g, SUP, TILE) {
-  for (let ty = 0; ty < SUP; ty += TILE) {
-    for (let tx = 0; tx < SUP; tx += TILE) {
-      const sh = 0.82 + Math.random() * 0.3;
-      g.fillStyle = "rgb(" + Math.round(58 * sh) + "," + Math.round(32 * sh) + "," + Math.round(22 * sh) + ")";
-      g.fillRect(tx + 2, ty + 2, TILE - 4, TILE - 4);
-      g.fillStyle = "rgba(255,160,90,0.08)";
-      g.fillRect(tx + 2, ty + 2, TILE - 4, 2); g.fillRect(tx + 2, ty + 2, 2, TILE - 4);
-      g.fillStyle = "rgba(0,0,0,0.35)";
-      g.fillRect(tx + 2, ty + TILE - 4, TILE - 4, 2); g.fillRect(tx + TILE - 4, ty + 2, 2, TILE - 4);
-      if (Math.random() < 0.3) {
-        g.strokeStyle = "rgba(0,0,0,0.5)"; g.lineWidth = 1;
-        let cx = tx + 8 + Math.random() * (TILE - 16), cy = ty + 8 + Math.random() * (TILE - 16);
-        g.beginPath(); g.moveTo(cx, cy);
-        const steps = 3 + Math.floor(Math.random() * 3);
-        for (let s = 0; s < steps; s++) { cx += (Math.random() - 0.5) * 20; cy += (Math.random() - 0.5) * 20; g.lineTo(cx, cy); }
-        g.stroke();
-      }
-      if (Math.random() < 0.08) {
-        g.strokeStyle = "rgba(255,110,30,0.5)"; g.lineWidth = 1.5;
-        g.beginPath(); g.moveTo(tx + 12, ty + TILE * 0.3); g.lineTo(tx + TILE - 14, ty + TILE * 0.7); g.stroke();
-      }
-    }
-  }
-}
-function texGrout(g, SUP, TILE) {
-  g.strokeStyle = "rgba(0,0,0,0.55)"; g.lineWidth = 2;
-  for (let t = 0; t <= SUP; t += TILE) {
-    g.beginPath(); g.moveTo(t, 0); g.lineTo(t, SUP); g.stroke();
-    g.beginPath(); g.moveTo(0, t); g.lineTo(SUP, t); g.stroke();
-  }
-}
-function buildAllTextures() {
-  for (const t of THEMES) groundPatterns.push(buildTile(t));
-  finalGroundPattern = buildTile(FINAL_THEME);
-}
-buildAllTextures();
+
 
 // ---------------------------------------------------------------- Equipment system
 // The hero starts with 6 base pieces (one per slot, one stat each). Pieces never drop:
@@ -512,7 +390,7 @@ var WEAPONS = {
   },
 };
 var DASH_COOLDOWN = 2;   // <<< BALANCE: recarga del dash (s), igual para todas las clases
-var selectedWeaponId = "bow";
+var selectedWeaponId = "axe";
 var selectedDifficulty = "normal"; // "easy" | "normal" | "hard" (ver DIFFICULTIES en enemigos.js)
 function getWeapon(id) { return WEAPONS[id] || WEAPONS.bow; }
 
@@ -752,6 +630,7 @@ function newState(weaponId) {
       skillMax: weapon.skills.map(skill => skill.cooldown),
       autoSkillCd: 0,
       nextAutoSkill: 0,
+      action: null,      // gesto de lanzamiento o golpe sismico; reloj de simulacion
     },
     bullets: [],
     bossBullets: [],   // boss + caster projectiles that damage the player
@@ -765,6 +644,7 @@ function newState(weaponId) {
     necroOverMin: 0,    // s que le quedan al minimo de la luz verde
     necroBuffed: false, // luz verde activa (vida x2 en los esqueletos)
     orbs: [],
+    pickupNotice: null,
     dmgStats: [0, 0, 0], // dano real hecho por cada ataque (basico, intermedio, definitivo)
     dpsLog: [],          // golpes recientes {t, d}: dano efectivo (sin sobreataque) para el DPS de los ultimos 15 s
     dpsNext: 1,          // instante de juego de la proxima actualizacion del contador (cada 1 s)
@@ -913,7 +793,7 @@ function spawnObstacles() {
 function rebuildScenarioObstacles() {
   spawnObstacles();
   // Changing scenery must not trap the player or collectible loot.
-  for (const entity of [state.player, ...state.chests, ...state.orbs]) {
+  for (const entity of [state.player, ...state.chests, ...state.orbs, ...state.enemies, ...state.bosses]) {
     const pos = resolveObstacles(entity.x, entity.y, entity.r || 8);
     entity.x = pos.x;
     entity.y = pos.y;
@@ -954,15 +834,20 @@ function pointInObstacle(x, y) {
 
 // Temporary free chests: they live CHEST_LIFE seconds, open with E, and pay (100 + level*50) brasas, boosted by the Brasas bonus.
 // They appear with a 5% chance per batch of enemies, always when the boss dies, and guaranteed after more than 35 batches without one.
-var CHEST_LIFE = 5;
+var CHEST_LIFE = 20;
+var CHEST_INTERACT_RANGE = 110;
 var chestReward = p => Math.round((100 + p.level * 50) * (1 + p.ashBonus));
 var CHEST_CHANCE = 0.05;
 var CHEST_PITY_BATCHES = 35; // si pasan MAS de 35 tandas (1 tanda = 1/5 de oleada) sin cofre, sale uno de inmediato
 var GOBLIN_CHANCE = 0.02; // 2% por tanda de enemigos
 function spawnChest(x, y) {
+  // Keep the complete 3D model clear of columns, including boss drops.
+  for (let i = 0; i < 4; i++) {
+    const safe = resolveObstacles(clamp(x, WALL + 40, WORLD.w - WALL - 40), clamp(y, WALL + 40, WORLD.h - WALL - 40), 40);
+    x = safe.x; y = safe.y;
+  }
   state.chests.push({
-    x: clamp(x, WALL + 40, WORLD.w - WALL - 40),
-    y: clamp(y, WALL + 40, WORLD.h - WALL - 40),
+    x, y,
     r: 22, opened: false, glow: 0, life: CHEST_LIFE,
   });
   Sound.chest();
@@ -983,14 +868,25 @@ function spawnChestNearPlayer() {
   floatText(x, y - 40, "¡Cofre!", "#ffd84d");
 }
 
-function tryOpenChest() {
-  if (!state || !state.running || state.over || paused || invOpen) return;
+function canOpenChest(c) {
+  if (!state || !c || c.opened || c.life <= 0 || !state.chests.includes(c)) return false;
   const p = state.player;
-  for (const c of state.chests) {
-    if (c.opened) continue;
-    if (dist2(p.x, p.y, c.x, c.y) < (c.r + p.r + 24) ** 2) {
+  if (dist2(p.x, p.y, c.x, c.y) > CHEST_INTERACT_RANGE ** 2) return false;
+  // Being close through a column does not count as being within reach.
+  const steps = Math.ceil(Math.hypot(c.x - p.x, c.y - p.y) / 8);
+  for (let i = 1; i < steps; i++) {
+    if (pointInObstacle(p.x + (c.x - p.x) * i / steps, p.y + (c.y - p.y) * i / steps)) return false;
+  }
+  return true;
+}
+function tryOpenChest(target) {
+  if (!state || !state.running || state.over || paused || invOpen) return false;
+  const p = state.player;
+  for (const c of [...state.chests].sort((a, b) => dist2(p.x,p.y,a.x,a.y) - dist2(p.x,p.y,b.x,b.y))) {
+    if (target && target !== c) continue;
+    if (canOpenChest(c)) {
       c.opened = true;
-      c.life = Math.min(c.life, 0.8); // fades out quickly once empty
+      c.life = 1.1; // allow the lid animation to finish before fading
       state.shake = Math.max(state.shake, 8);
       Sound.chest();
       const reward = c.reward || chestReward(p);
@@ -1005,14 +901,33 @@ function tryOpenChest() {
           color: Math.random() < 0.5 ? "#ffd84d" : "#ff7a2a"
         });
       }
-      return;
+      return true;
     }
   }
+  return false;
 }
 
 // ---------------------------------------------------------------- Floating text + loot feed
 function floatText(wx, wy, text, color) {
-  state.floaters.push({ wx, wy, text, color, life: 0.9 });
+  const floater = { wx, wy, text, color, life: 0.9 };
+  if (state.floaters.length >= 128) state.floaters.splice(0, state.floaters.length - 127);
+  state.floaters.push(floater);
+  return floater;
+}
+function creditCollectedPickups(xp, ash) {
+  if (xp > 0) gainXp(xp);
+  if (ash > 0) state.ash += ash;
+  if (!(xp > 0 || ash > 0)) return;
+  const p = state.player;
+  let notice = state.pickupNotice;
+  if (!notice || state.time - notice.last > 0.18 || !state.floaters.includes(notice.floater)) {
+    notice = state.pickupNotice = { xp: 0, ash: 0, last: state.time,
+      floater: floatText(p.x, p.y - 14, "", "#ffc386") };
+    notice.floater.kind = "pickup";
+  }
+  notice.xp += xp; notice.ash += ash; notice.last = state.time;
+  notice.floater.text = [notice.ash > 0 ? "+" + notice.ash + "🔥" : "", notice.xp > 0 ? "+" + notice.xp + " EXP" : ""].filter(Boolean).join(" · ");
+  notice.floater.wx = p.x; notice.floater.wy = p.y - 14; notice.floater.life = 0.9;
 }
 var lootFeed = document.getElementById("loot-feed");
 // ---------------------------------------------------------------- Wave director
@@ -1044,7 +959,7 @@ function startWave() {
   if (newTheme !== state.theme) {
     state.theme = newTheme;
     rebuildScenarioObstacles();
-    showWarning("Nuevo escenario<br><span style='font-size:22px'>" + THEMES[newTheme].name + "</span>");
+    showWarning("Nuevo escenario<br><span class='notice-lg'>" + THEMES[newTheme].name + "</span>");
     state.shake = Math.max(state.shake, 10);
   }
 
@@ -1084,6 +999,8 @@ function onWaveCleared() {
 function restoreIntermissionResources() {
   // descanso: vida al maximo y habilidades (y esquive) recargadas
   const pr = state.player;
+  pr.action=null;
+  state.weaponEffects=state.weaponEffects.filter(e=>e.kind!=='axe-slam'||e.impacted);
   pr.hp = pr.maxHp;
   for (let i = 0; i < 3; i++) pr.skillCd[i] = 0;
   pr.autoSkillCd = 0;
@@ -1097,8 +1014,8 @@ function startIntermission() {
   restoreIntermissionResources();
   // no countdown: the game waits (no new enemies) until the player presses Continue
   const preFinal = state.wave >= BOSS_FINAL_WAVE;
-  if (preFinal) showWarning("¡Prepárate para el Desafío final!<br><span style='font-size:20px'>Revisa tu equipo (I) y continúa cuando estés listo</span>");
-  else showWarning("Pausa<br><span style='font-size:20px'>Revisa tu equipo (I) y continúa cuando estés listo</span>");
+  if (preFinal) showWarning("¡Prepárate para el Desafío final!<br><span class='notice-md'>Revisa tu equipo (I) y continúa cuando estés listo</span>");
+  else showWarning("Pausa<br><span class='notice-md'>Revisa tu equipo (I) y continúa cuando estés listo</span>");
   interPanel.querySelector(".inter-title").textContent = preFinal ? "¡Prepárate para el Desafío final!" : "Intermedio";
   interPanel.querySelector(".inter-sub").innerHTML = preFinal
     ? "Has derrotado al Señor de la Marea. Ahora te esperan <b>tres jefes al azar, todos a la vez y con " + bossHpFor(BOSS_FINAL_HP).toLocaleString("es") + " de vida cada uno</b>. Revisa tu equipo con <kbd>I</kbd> y empieza cuando estés listo."
@@ -1149,6 +1066,7 @@ function update(dt) {
     if (keys["s"] || keys["arrowdown"]) my += 1;
     if (keys["a"] || keys["arrowleft"]) mx -= 1;
     if (keys["d"] || keys["arrowright"]) mx += 1;
+    if (window.Marea3D) { const v = Marea3D.moveVector(mx, my); mx = v.x; my = v.y; }
     const ml = Math.hypot(mx, my);
     if (ml > 1) { mx /= ml; my /= ml; }
     p.x = clamp(p.x + mx * p.speed * dt, WALL + p.r, WORLD.w - WALL - p.r);
@@ -1158,8 +1076,9 @@ function update(dt) {
 
   // aim (en modo tactil no hay raton: tactil.js apunta solo al enemigo mas cercano)
   if (TOUCH_MODE && window.TouchControls) TouchControls.aim(p);
-  const aimWorldX = mouse.x / zoom + cam.x;
-  const aimWorldY = mouse.y / zoom + cam.y;
+  const aim3d = window.Marea3D && Marea3D.aimWorld();
+  const aimWorldX = aim3d ? aim3d.x : mouse.x / zoom + cam.x;
+  const aimWorldY = aim3d ? aim3d.y : mouse.y / zoom + cam.y;
   let ax = aimWorldX - p.x, ay = aimWorldY - p.y;
   const al = Math.hypot(ax, ay) || 1;
   p.aimX = ax / al; p.aimY = ay / al;
@@ -1186,7 +1105,8 @@ function update(dt) {
         if (e.hp > 0 && dist2(p.x, p.y, e.x, e.y) < rangeSq) { threat = true; break; }
       }
     }
-    if (threat) {
+    const casting=state.weaponId==='axe'&&p.action&&state.time-p.action.startedAt<p.action.duration;
+    if (threat&&!casting) {
       if (p.skillCd[0] <= 0) useSkill(0);
       if (p.autoSkillCd <= 0) {
         for (let index = 1; index < 3; index++) {
@@ -1257,7 +1177,7 @@ function update(dt) {
     const tx = chase ? chase.x : p.x, ty = chase ? chase.y : p.y;
     const dx = tx - e.x, dy = ty - e.y;
     const d = chase ? (Math.hypot(dx, dy) || 1) : pd;
-    // enemies ignore obstacles: they walk straight through them
+    // Ground movement respects scenery; chase routes are shared by the crowd.
     // far from the player (>600px): +300% speed (x4) to catch up
     // el Caster no recibe el bono de velocidad por distancia si tiene un esqueleto a 600 px o menos (chase = esqueleto mas cercano que el personaje)
     const casterNearMinion = e.type === "caster" && chase && d <= 600;
@@ -1275,8 +1195,7 @@ function update(dt) {
       if (e.leaping > 0) {
         // mid-leap: fly along the locked velocity (clamped to the arena)
         e.leaping -= dt;
-        e.x = clamp(e.x + e.lvx * dt, WALL + e.r, WORLD.w - WALL - e.r);
-        e.y = clamp(e.y + e.lvy * dt, WALL + e.r, WORLD.h - WALL - e.r);
+        moveHostile(e,e.lvx*dt,e.lvy*dt);
         state.particles.push({ x: e.x, y: e.y, vx: rand(-20, 20), vy: rand(-20, 20), life: 0.2, r: rand(2, 4), color: "#6affa0" });
         handledMove = true;
       } else {
@@ -1297,22 +1216,26 @@ function update(dt) {
       if (d < want - 40) { mvx = -dx / d; mvy = -dy / d; }
       else if (d > want + 40) { mvx = dx / d; mvy = dy / d; }
       else { mvx = -dy / d; mvy = dx / d; }
-      e.x = clamp(e.x + mvx * sp * dt, WALL + e.r, WORLD.w - WALL - e.r);
-      e.y = clamp(e.y + mvy * sp * dt, WALL + e.r, WORLD.h - WALL - e.r);
+      if(d>want+40)navigateHostile(e,tx,ty,sp,dt);
+      else moveHostile(e,mvx*sp*dt,mvy*sp*dt);
       handledMove = true;
       // fire a dodgeable bolt
       e.shootCd -= dt;
+      e.castCharge = d < 520 ? clamp(1 - e.shootCd / 0.65, 0, 1) : 0;
       if (e.shootCd <= 0 && d < 520) {
         e.shootCd = CASTER_SHOOT_CD;
+        e.castCharge = 0;
         const bs = 260;
-        state.bossBullets.push({ x: e.x, y: e.y, vx: (dx / d) * bs, vy: (dy / d) * bs, r: 11, dmg: e.projDmg, life: 3, col: "#7fb3ff" });
+        state.bossBullets.push({ x: e.x, y: e.y, vx: (dx / d) * bs, vy: (dy / d) * bs, r: 11, dmg: e.projDmg, life: 3, visual: "arcane", col: "#7fb3ff" });
         Sound.boss();
       }
     } else if (e.type === "bomber") {
       // plant a telegraphed AoE on the player's position (keeps chasing normally)
       e.bombCd -= dt;
+      e.bombCharge = d < 460 ? clamp(1 - e.bombCd / 3.2, 0, 1) : 0;
       if (e.bombCd <= 0 && d < 460) {
         e.bombCd = rand(2.6, 3.8);
+        e.bombCharge = 0;
         state.aoes.push({ x: tx, y: ty, r: 70, warn: 1.1, active: 0, dmg: e.aoeDmg, hit: false });
       }
     }
@@ -1326,6 +1249,7 @@ function update(dt) {
           // el jugador es el punto medio: nueva pos = 2*jugador - pos actual (dentro de la arena)
           e.x = clamp(2 * p.x - e.x, WALL + e.r, WORLD.w - WALL - e.r);
           e.y = clamp(2 * p.y - e.y, WALL + e.r, WORLD.h - WALL - e.r);
+          placeHostile(e);
           e.tpCharge = 0;
           e.tpArrive = TP_ARRIVE_TIME; // parpadea en blanco sin hacer dano
         }
@@ -1339,8 +1263,7 @@ function update(dt) {
     }
 
     if (!handledMove) {
-      e.x += (dx / d) * sp * dt;
-      e.y += (dy / d) * sp * dt;
+      navigateHostile(e,tx,ty,sp,dt);
     }
     // contact damage (el duende no daña al jugador)
     if (e.type !== "goblin" && !(e.tpArrive > 0) && pd < e.r + p.r && p.inv <= 0) e.hitHeroAt = state.time;   // agresor: los esqueletos del Nigromante lo fijan (aunque el debug invulnerable evite el daño)
@@ -1408,6 +1331,7 @@ function update(dt) {
           const offA = Math.random() * Math.PI * 2;
           boss.leapTx = clamp(p.x + Math.cos(offA) * BOSS_LEAP_R, WALL + boss.r, WORLD.w - WALL - boss.r);
           boss.leapTy = clamp(p.y + Math.sin(offA) * BOSS_LEAP_R, WALL + boss.r, WORLD.h - WALL - boss.r);
+          const landing={x:boss.leapTx,y:boss.leapTy,r:boss.r};placeHostile(landing);boss.leapTx=landing.x;boss.leapTy=landing.y;
           const ldx = boss.leapTx - boss.x, ldy = boss.leapTy - boss.y, ld = Math.hypot(ldx, ldy) || 1;
           boss.leapTime = Math.max(0.05, ld / BOSS_LEAP_SPEED);
           boss.lvx = (ldx / ld) * BOSS_LEAP_SPEED;
@@ -1421,10 +1345,10 @@ function update(dt) {
 
     // Movimiento normal solo cuando no está saltando
     if ((!boss.hasLeap || boss.leaping <= 0) && !(boss.beamLock > 0) && !boss.trio) {
-      if (bd > 180) { boss.x += (bdx / bd) * boss.speed * dt; boss.y += (bdy / bd) * boss.speed * dt; }
+      if (bd > 180) navigateHostile(boss,p.x,p.y,boss.speed,dt);
       boss.x = clamp(boss.x, WALL + boss.r, WORLD.w - WALL - boss.r);
       boss.y = clamp(boss.y, WALL + boss.r, WORLD.h - WALL - boss.r);
-      // los jefes NO colisionan con los objetos del mapa (solo con los muros del borde): atraviesan los obstaculos
+      placeHostile(boss);
     }
 
     // contact damage
@@ -1444,7 +1368,7 @@ function update(dt) {
       const n = 7;
       for (let i = 0; i < n; i++) {
         const a = base + (i - (n - 1) / 2) * 0.22;
-        state.bossBullets.push({ x: boss.x, y: boss.y, vx: Math.cos(a) * 300, vy: Math.sin(a) * 300, r: 9, dmg: boss.dmg * (16 / 26), life: 3 }); // escala con la oleada igual que el resto de ataques del jefe
+        state.bossBullets.push({ x: boss.x, y: boss.y, vx: Math.cos(a) * 300, vy: Math.sin(a) * 300, r: 9, dmg: boss.dmg * (16 / 26), life: 3, visual: "fire" }); // escala con la oleada igual que el resto de ataques del jefe
       }
       Sound.boss();
     }
@@ -1607,6 +1531,9 @@ function update(dt) {
     }
   }
 
+  // Credit the whole frame once; thousands of arrivals share one notice.
+  let collectedXp = 0, collectedAsh = 0;
+  const pickupMagnet = magnetRadius(p);
   // orbs: magnet + collect
   for (const o of state.orbs) {
     if (o.pull) {
@@ -1618,15 +1545,15 @@ function update(dt) {
       o.y += ((p.y - o.y) / pd) * step;
       if (dist2(o.x, o.y, p.x, p.y) < (p.r + o.r) ** 2) {
         o.dead = true;
-        if (o.kind === "xp") gainXp(o.val);
-        else if (o.kind === "ash") { const g = Math.round(o.val * (1 + p.ashBonus)); state.ash += g; floatText(p.x, p.y - 14, "+" + g + "🔥", "#ff9d4d"); }
+        if (o.kind === "xp") collectedXp += o.val;
+        else if (o.kind === "ash") collectedAsh += Math.round(o.val * (1 + p.ashBonus));
       }
       continue;
     }
     o.vx *= 0.9; o.vy *= 0.9;
     o.x += o.vx * dt; o.y += o.vy * dt;
     const d2 = dist2(o.x, o.y, p.x, p.y);
-    const magnet = magnetRadius(p); // 150 px + 15 px por nivel (desde el nivel 2)
+    const magnet = pickupMagnet; // level changes apply to the next frame
     if (d2 < magnet * magnet) {
       const d = Math.sqrt(d2) || 1;
       const pull = (1 - d / magnet) * 520;
@@ -1635,10 +1562,12 @@ function update(dt) {
     }
     if (d2 < (p.r + o.r) ** 2) {
       o.dead = true;
-      if (o.kind === "xp") gainXp(o.val);
-      else if (o.kind === "ash") { const g = Math.round(o.val * (1 + p.ashBonus)); state.ash += g; floatText(p.x, p.y - 14, "+" + g + "🔥", "#ff9d4d"); }
+      if (o.kind === "xp") collectedXp += o.val;
+      else if (o.kind === "ash") collectedAsh += Math.round(o.val * (1 + p.ashBonus));
     }
   }
+
+  creditCollectedPickups(collectedXp, collectedAsh);
 
   // cleanup
   state.bullets = state.bullets.filter(b => b.life > 0 && b.x > cam.x - 60 && b.x < cam.x + VW + 60 && b.y > cam.y - 60 && b.y < cam.y + VH + 60);
@@ -1650,7 +1579,7 @@ function update(dt) {
   for (const c of state.chests) {
     c.life -= dt;
     if (!c.opened) {
-      const near = dist2(p.x, p.y, c.x, c.y) < (c.r + p.r + 24) ** 2;
+      const near = canOpenChest(c);
       c.glow = clamp(c.glow + (near ? 1 : -1) * dt * 4, 0, 1);
     }
   }
@@ -1677,377 +1606,9 @@ function update(dt) {
 }
 
 // ---------------------------------------------------------------- Render
-function draw() {
-  ctx.clearRect(0, 0, W, H);
-  locatorCtx.clearRect(0, 0, W, H);
+// El modulo arena3d.js instala el renderizador cuando termina de cargar.
+function draw() {}
 
-  let sx = 0, sy = 0;
-  if (state.shake > 0) { sx = rand(-state.shake, state.shake); sy = rand(-state.shake, state.shake); }
-  ctx.save();
-  ctx.scale(zoom, zoom);
-  ctx.translate(-cam.x + sx, -cam.y + sy);
-
-  drawGround();
-
-  // obstacles (cover)
-  for (const o of state.obstacles) drawObstacle(o);
-
-  // ground AoE zones (drawn on the floor, under entities)
-  for (const z of state.aoes) drawAoe(z);
-  for (const z of state.beams) drawBeam(z);
-
-  // chests
-  for (const c of state.chests) drawChest(c);
-  drawStagePortal();
-
-  // orbs
-  for (const o of state.orbs) drawOrb(o);
-
-  // particles (behind entities-ish)
-  for (const pt of state.particles) {
-    ctx.globalAlpha = clamp(pt.life * 2, 0, 1);
-    ctx.fillStyle = pt.color;
-    ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-
-  // enemies
-  drawTrios();
-  drawBossTrio();
-  for (const e of state.enemies) { drawEnemy(e); if (e.bleed) drawBleedPulse(e); }
-
-  // boss
-  for (const bs of state.bosses) { drawBoss(bs); if (bs.bleed) drawBleedPulse(bs); }
-  drawWeaponEffects();
-  drawNecromancer();
-
-  // boss + caster projectiles
-  for (const bb of state.bossBullets) {
-    ctx.save();
-    const col = bb.col || "#ff6a4a";
-    ctx.shadowBlur = 14; ctx.shadowColor = bb.col || "#ff2a1a";
-    ctx.fillStyle = col;
-    ctx.beginPath(); ctx.arc(bb.x, bb.y, bb.r, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-  }
-
-  // bullets
-  for (const b of state.bullets) {
-    if (b.kind === "orb") {
-      ctx.save();
-      ctx.shadowBlur = 18; ctx.shadowColor = b.color || "#bd8cff";
-      ctx.fillStyle = b.color || "#bd8cff";
-      ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#fff0ff";
-      ctx.beginPath(); ctx.arc(b.x - b.r * 0.25, b.y - b.r * 0.25, Math.max(2, b.r * 0.28), 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-    } else if (b.kind === "axe") {
-      drawThrownAxe(b);
-    } else if (b.big) drawArrow(b.x, b.y, b.vx, b.vy, 24, b.color || "#ff7a2a", 2.4);
-    else drawArrow(b.x, b.y, b.vx, b.vy, 11, b.color || "#e7cda0", 1);
-  }
-
-  // player
-  drawPlayer(state.player);
-
-  // floaters (world-space text)
-  for (const f of state.floaters) {
-    ctx.globalAlpha = clamp(f.life / 0.9, 0, 1);
-    ctx.fillStyle = f.color;
-    ctx.font = "bold " + Math.round(15 / zoom) + "px 'Trebuchet MS', sans-serif";
-    ctx.textAlign = "center";
-    ctx.shadowBlur = 4; ctx.shadowColor = "#000";
-    const rise = (0.9 - f.life) * 46;
-    ctx.fillText(f.text, f.wx, f.wy - rise);
-    ctx.shadowBlur = 0;
-  }
-  ctx.globalAlpha = 1;
-  ctx.textAlign = "left";
-
-  ctx.restore();
-
-  // scenario vignette
-  const vigColor = activeScenario().vignette;
-  const grad = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75);
-  grad.addColorStop(0, "rgba(0,0,0,0)");
-  grad.addColorStop(1, vigColor);
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, W, H);
-  drawGoblinIndicator(locatorCtx);
-}
-
-function drawGround() {
-  // floor: cached pattern for the active scenario theme
-  const ti = state ? state.theme % THEMES.length : 0;
-  const theme = activeScenario();
-  const pat = state && state.finalChallenge ? finalGroundPattern : groundPatterns[ti];
-  if (pat) {
-    ctx.save();
-    ctx.fillStyle = pat;
-    ctx.fillRect(0, 0, WORLD.w, WORLD.h);
-    ctx.restore();
-  } else {
-    ctx.fillStyle = theme.base;
-    ctx.fillRect(0, 0, WORLD.w, WORLD.h);
-  }
-
-  if (theme.id === "umbral") {
-    // Inlaid concentric rings are floor decoration, with no combat effects.
-    const cx = WORLD.w / 2, cy = WORLD.h / 2;
-    ctx.save();
-    ctx.strokeStyle = "rgba(210,178,117,0.18)"; ctx.lineWidth = 4;
-    for (const r of [340, 390, 960]) {
-      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
-    }
-    ctx.lineWidth = 6;
-    for (let i = 0; i < 16; i++) {
-      const a = i * Math.PI / 8;
-      ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * 350, cy + Math.sin(a) * 350);
-      ctx.lineTo(cx + Math.cos(a) * 378, cy + Math.sin(a) * 378); ctx.stroke();
-    }
-    ctx.restore();
-  }
-  drawWallBorder(theme);
-}
-
-// Battlemented stone wall around the whole arena, tinted to the active theme.
-function drawWallBorder(theme) {
-  const T = WALL, merlon = 40, gap = 26;
-  ctx.save();
-
-  ctx.fillStyle = theme.wall;
-  ctx.fillRect(0, 0, WORLD.w, T);
-  ctx.fillRect(0, WORLD.h - T, WORLD.w, T);
-  ctx.fillRect(0, 0, T, WORLD.h);
-  ctx.fillRect(WORLD.w - T, 0, T, WORLD.h);
-
-  ctx.strokeStyle = theme.edge;
-  ctx.lineWidth = 3;
-  ctx.strokeRect(T, T, WORLD.w - T * 2, WORLD.h - T * 2);
-
-  ctx.strokeStyle = "rgba(0,0,0,0.5)";
-  ctx.lineWidth = 2;
-  const block = 60;
-  ctx.beginPath();
-  for (let x = 0; x < WORLD.w; x += block) {
-    ctx.moveTo(x, 0); ctx.lineTo(x, T);
-    ctx.moveTo(x, WORLD.h - T); ctx.lineTo(x, WORLD.h);
-  }
-  for (let y = 0; y < WORLD.h; y += block) {
-    ctx.moveTo(0, y); ctx.lineTo(T, y);
-    ctx.moveTo(WORLD.w - T, y); ctx.lineTo(WORLD.w, y);
-  }
-  ctx.stroke();
-
-  ctx.fillStyle = theme.merlon;
-  const step = merlon + gap;
-  for (let x = 0; x < WORLD.w; x += step) {
-    ctx.fillRect(x, -10, merlon, 14);
-    ctx.fillRect(x, WORLD.h - 4, merlon, 14);
-  }
-  for (let y = 0; y < WORLD.h; y += step) {
-    ctx.fillRect(-10, y, 14, merlon);
-    ctx.fillRect(WORLD.w - 4, y, 14, merlon);
-  }
-
-  const tower = 46;
-  for (const corner of [[0, 0], [WORLD.w, 0], [0, WORLD.h], [WORLD.w, WORLD.h]]) {
-    const cx = corner[0], cy = corner[1];
-    ctx.fillStyle = theme.merlon;
-    ctx.beginPath(); ctx.arc(cx, cy, tower, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "rgba(0,0,0,0.5)"; ctx.lineWidth = 3; ctx.stroke();
-    ctx.fillStyle = theme.edge;
-    ctx.beginPath(); ctx.arc(cx, cy, tower * 0.55, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.restore();
-}
-
-
-
-// Scenario-specific materials; the outer border matches the solid collision footprint.
-function drawObstacle(o) {
-  ctx.save();
-  const theme = activeScenario().id;
-  if (theme === "umbral") {
-    ctx.fillStyle = "#373247"; ctx.strokeStyle = "#0d0c16"; ctx.lineWidth = 3;
-    ctx.fillRect(o.x, o.y, o.w, o.h); ctx.strokeRect(o.x, o.y, o.w, o.h);
-    ctx.fillStyle = "#66566f";
-    ctx.fillRect(o.x + 7, o.y + 7, o.w - 14, o.h - 14);
-    ctx.fillStyle = "#272536";
-    ctx.fillRect(o.x + 14, o.y + 14, o.w - 28, o.h - 28);
-    ctx.strokeStyle = "#bb9f67"; ctx.lineWidth = 3;
-    ctx.strokeRect(o.x + 10, o.y + 10, o.w - 20, o.h - 20);
-    for (const sx of [0, 1]) for (const sy of [0, 1]) {
-      ctx.fillStyle = "#d6bf87";
-      ctx.fillRect(o.x + (sx ? o.w - 18 : 6), o.y + (sy ? o.h - 18 : 6), 12, 12);
-    }
-    ctx.fillStyle = "rgba(0,0,0,0.35)";
-    ctx.fillRect(o.x + 2, o.y + o.h - 6, o.w - 4, 4);
-    ctx.restore();
-    return;
-  }
-  const frost = theme === "frost", blood = theme === "blood";
-  ctx.fillStyle = frost ? "#294f68" : blood ? "#302332" : "#3a2a20";
-  ctx.strokeStyle = frost ? "#102330" : blood ? "#100b15" : "#0a0604";
-  ctx.lineWidth = 3;
-  ctx.fillRect(o.x, o.y, o.w, o.h);
-  ctx.strokeRect(o.x, o.y, o.w, o.h);
-  if (frost) {
-    // Broad translucent facets inside the ice's solid outline.
-    ctx.fillStyle = "#497e99";
-    ctx.beginPath();
-    ctx.moveTo(o.x + 4, o.y + 4);
-    ctx.lineTo(o.x + o.w - 4, o.y + 4);
-    ctx.lineTo(o.x + o.w * 0.62, o.y + o.h * 0.56);
-    ctx.lineTo(o.x + 4, o.y + o.h - 4);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = "#8ccfe2"; ctx.lineWidth = 2;
-    ctx.strokeRect(o.x + 7, o.y + 7, o.w - 14, o.h - 14);
-    ctx.beginPath();
-    ctx.moveTo(o.x + o.w * 0.55, o.y + 8);
-    ctx.lineTo(o.x + o.w * 0.38, o.y + o.h * 0.4);
-    ctx.lineTo(o.x + o.w * 0.65, o.y + o.h * 0.62);
-    ctx.lineTo(o.x + o.w * 0.45, o.y + o.h - 8);
-    ctx.stroke();
-  } else if (blood) {
-    // Cut obsidian with a crimson inset and a central ritual diamond.
-    ctx.strokeStyle = "#69516c"; ctx.lineWidth = 2;
-    ctx.strokeRect(o.x + 6, o.y + 6, o.w - 12, o.h - 12);
-    const cx = o.x + o.w / 2, cy = o.y + o.h / 2;
-    const r = Math.min(o.w, o.h) * 0.24;
-    ctx.fillStyle = "#751f3b";
-    ctx.strokeStyle = "#dd6174";
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r * 0.65, cy);
-    ctx.lineTo(cx, cy + r); ctx.lineTo(cx - r * 0.65, cy);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(cx, o.y + 10); ctx.lineTo(cx, cy - r);
-    ctx.moveTo(cx, cy + r); ctx.lineTo(cx, o.y + o.h - 10);
-    ctx.stroke();
-  } else {
-    // Ashen ruins: staggered mortar joints make the walls read as masonry.
-    ctx.strokeStyle = "#211710"; ctx.lineWidth = 2;
-    for (let row = 0, y = o.y + 26; y < o.y + o.h - 4; y += 26, row++) {
-      ctx.beginPath(); ctx.moveTo(o.x + 3, y); ctx.lineTo(o.x + o.w - 3, y); ctx.stroke();
-      for (let x = o.x + (row % 2 ? 18 : 38); x < o.x + o.w - 4; x += 48) {
-        ctx.beginPath(); ctx.moveTo(x, y - 23); ctx.lineTo(x, y); ctx.stroke();
-      }
-    }
-  }
-  ctx.fillStyle = frost ? "#a5dfed" : blood ? "#8a647e" : "rgba(255,180,110,0.25)";
-  ctx.fillRect(o.x + 2, o.y + 2, o.w - 4, 3);
-  ctx.fillStyle = "rgba(0,0,0,0.30)";
-  ctx.fillRect(o.x + 2, o.y + o.h - 5, o.w - 4, 3);
-  ctx.restore();
-}
-
-
-
-
-// Chest artwork is cached once and works when the game is opened via file://.
-var chestSprites = Object.create(null);
-for (const kind of ["closed", "open"]) {
-  const img = new Image();
-  const sprite = chestSprites[kind] = { image: img, ready: false };
-  img.onload = () => { sprite.ready = true; };
-  img.src = "assets/chest/" + kind + ".svg";
-}
-
-function drawChestSprite(c, kind) {
-  const sprite = chestSprites[kind];
-  if (!sprite.ready) return false;
-  const size = c.r * 2.5 * 1.30; // artwork only: preserve pickup range and chest lifetime
-  ctx.drawImage(sprite.image, c.x - size / 2, c.y - size * 0.55, size, size);
-  return true;
-}
-
-function drawChest(c) {
-  ctx.save();
-  if (c.opened) ctx.globalAlpha = clamp(c.life / 0.8, 0, 1);
-  else if (c.life < 1.5 && Math.floor(performance.now() / 120) % 2 === 0) ctx.globalAlpha = 0.35; // blink before vanishing
-  drawChestBody(c);
-  ctx.restore();
-}
-function drawChestBody(c) {
-  const t = performance.now() / 500;
-  if (c.opened) {
-    if (!drawChestSprite(c, "open")) {
-      ctx.fillStyle = "#1a0f08";
-      ctx.strokeStyle = "#3a2010"; ctx.lineWidth = 3;
-      roundRect(c.x - c.r, c.y - c.r * 0.6, c.r * 2, c.r * 1.4, 5);
-      ctx.fill(); ctx.stroke();
-    }
-    ctx.fillStyle = "#6a4a30"; ctx.font = "bold " + Math.round(12 / zoom) + "px sans-serif"; ctx.textAlign = "center";
-    ctx.fillText("vacío", c.x, c.y + 4); ctx.textAlign = "left";
-    return;
-  }
-  const pulse = 0.5 + Math.sin(t) * 0.3 + c.glow * 0.4;
-  ctx.save();
-  ctx.shadowBlur = 20 + c.glow * 20;
-  ctx.shadowColor = "#ffb347";
-  if (!drawChestSprite(c, "closed")) {
-    // body
-    ctx.fillStyle = "#6a3a12";
-    roundRect(c.x - c.r, c.y - c.r * 0.6, c.r * 2, c.r * 1.4, 5); ctx.fill();
-    // lid
-    ctx.fillStyle = "#8a5020";
-    roundRect(c.x - c.r, c.y - c.r * 0.9, c.r * 2, c.r * 0.5, 5); ctx.fill();
-    // lock & trim
-    ctx.fillStyle = "#ffd84d";
-    ctx.globalAlpha = pulse;
-    ctx.beginPath(); ctx.arc(c.x, c.y - c.r * 0.25, 5, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = "#3a2010"; ctx.lineWidth = 3;
-    roundRect(c.x - c.r, c.y - c.r * 0.9, c.r * 2, c.r * 1.4, 5); ctx.stroke();
-  }
-  ctx.restore();
-
-  // reward + label
-  const rewardVal = c.reward || chestReward(state.player);
-  ctx.fillStyle = "#ffd84d";
-  ctx.font = "bold " + Math.round(13 / zoom) + "px sans-serif"; ctx.textAlign = "center";
-  ctx.fillText("🔥 " + rewardVal + "  ·  " + Math.max(0, c.life).toFixed(1) + "s", c.x, c.y + c.r + 18 / zoom);
-  ctx.fillStyle = "#fff0c2";
-  ctx.font = "bold " + Math.round(12 / zoom) + "px sans-serif";
-  ctx.fillText("[E]", c.x, c.y + c.r + 34 / zoom);
-  ctx.textAlign = "left";
-}
-
-function drawOrb(o) {
-  ctx.save();
-  let color = "#5aa0ff";
-  if (o.kind === "xp") color = "#6fe06f";
-  else if (o.kind === "ash") color = "#ff9d4d";
-  else if (o.kind === "loot") color = "#3d9bff"; // ground loot is always blue
-  const t = performance.now() / 300;
-  // xp y brasas se dibujan un 30 % mas pequenas (solo el dibujo: el radio de recogida o.r no cambia)
-  const pulse = (1 + Math.sin(t + o.x) * 0.12) * ((o.kind === "xp" || o.kind === "ash") ? 0.7 : 1);
-  if (o.kind === "xp" || o.kind === "ash") ctx.globalAlpha = 0.55; // brasas y experiencia en el suelo mas translucidas
-  ctx.shadowBlur = o.kind === "loot" ? 16 : 8;
-  ctx.shadowColor = color;
-  ctx.fillStyle = color;
-  if (o.kind === "loot") {
-    // diamond for loot
-    ctx.translate(o.x, o.y);
-    ctx.rotate(Math.PI / 4);
-    const s = o.r * pulse;
-    ctx.fillRect(-s, -s, s * 2, s * 2);
-  } else {
-    ctx.beginPath(); ctx.arc(o.x, o.y, o.r * pulse, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.restore();
-}
-
-function roundRect(x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
 
 // ---------------------------------------------------------------- HUD binding
 var el = id => document.getElementById(id);
@@ -2167,7 +1728,9 @@ for (const [id, fn] of [["dbg-wave", debugNextWave], ["dbg-final", debugFinalCha
   if (typeof spawnGoblinNearPlayer === "function") spawnGoblinNearPlayer();
 }], ["dbg-level", () => {
   if (!state || !state.running || state.over) return;
-  gainXp(state.player.xpNext - state.player.xp); // justo la XP que falta: sube exactamente 1 nivel
+  gainXp(state.player.xpNext - state.player.xp); // exactamente un nivel
+  updateHud(); // tambien al estar pausado: update() no refresca el HUD
+  if (invOpen) renderInventory();
 }]]) {
   const b = el(id);
   b.addEventListener("mousedown", e => e.preventDefault()); // keep focus off the button so Space/E don't trigger it
@@ -2185,6 +1748,12 @@ el("dbg-skelhp").addEventListener("click", () => {
 });
 
 var debugPanel = el("debug-panel");
+// Actions collapse the panel; selects stay open until their action is chosen.
+debugPanel.addEventListener("click", e => {
+  if (!e.target.closest("button")) return;
+  debugPanel.open = false;
+  focusGameCanvas();
+});
 document.addEventListener("click", e => {
   if (!debugPanel.contains(e.target)) debugPanel.open = false;
 });
@@ -2226,7 +1795,7 @@ function itemCard(item) {
   const plusFull = totalPts >= MAX_PLUS;
   div.innerHTML =
     `<div class="item-head" style="color:${tier.color}">${item.icon} ${item.name}
-      <span style="color:var(--muted);font-weight:normal;font-size:11px">(${item.slotLabel} · ${tier.name} · +${totalPts}/${MAX_PLUS} · rareza ×${RARITY_MULT[item.level]})</span>
+      <span class='item-meta'>(${item.slotLabel} · ${tier.name} · +${totalPts}/${MAX_PLUS} · rareza ×${RARITY_MULT[item.level]})</span>
     </div>`;
 
   // one row per stat: current value -> value with +1 point, and its own "+1" button
@@ -2235,7 +1804,7 @@ function itemCard(item) {
     const row = document.createElement("div");
     row.className = "item-stat";
     row.innerHTML = `<span class="item-affixes"><span style="color:${meta.color}">${meta.fmt(statCur(item, st))} ${meta.label}</span>`
-      + ` ${plusFull ? "" : `<span style="color:#6affa0">→ ${meta.fmt(statValue(item, st, st.points + 1, item.level))}</span>`} <span style="color:var(--muted)">(${st.points} pts)</span></span>`;
+      + ` ${plusFull ? "" : `<span class='text-green'>→ ${meta.fmt(statValue(item, st, st.points + 1, item.level))}</span>`} <span class='text-muted'>(${st.points} pts)</span></span>`;
     const ptBtn = document.createElement("button");
     ptBtn.className = "mini equip";
     const pc = pointCost(item);
@@ -2302,6 +1871,7 @@ function updateBossBars() {
   }
   list.forEach((b, i) => {
     const row = bossMultiEl.children[i];
+    row.querySelector('.bm-name').textContent=b.name;
     row.classList.toggle("dead", b.hp <= 0);
     row.querySelector(".bm-fill").style.width = clamp(b.hp / b.maxHp * 100, 0, 100) + "%";
   });
@@ -2370,9 +1940,9 @@ function skillBoxes(p) {
       const arcTxt = arc >= Math.PI * 2 - 0.001 ? "360°" : Math.round(arc * 180 / Math.PI) + "°";
       const R = SEISMIC_RINGS;
       return [
-        { tag: rateTag, lines: [`Barrido en sentido horario de <b>${arcTxt}</b> y <b>${baldosas(range)}</b> de radio. Daño: <b>${f1(d)}</b> (100 % del Daño) a cada enemigo que toca, una vez por barrido. El arco crece con el Daño hasta cerrar el círculo.`] },
+        { tag: rateTag, lines: [`Barrido frontal de <b>${arcTxt}</b> y <b>${baldosas(range)}</b> de radio. Daño: <b>${f1(d)}</b> (100 % del Daño) a cada enemigo que toca, una vez por barrido. La dirección se fija al atacar. El arco crece con el Daño hasta 160°.`] },
         { tag: cd(1), lines: [`Lanza <b>3 hachas</b> que atraviesan: dos de ${baldosas(50)} (${baldosas(250)} de recorrido) y una de ${baldosas(100)} (${baldosas(375)}). Cada impacto hace <b>${pc(0.25)}</b> (25 %) y causa sangrado: <b>${pc(BLEED_TICK_RATIO)}</b> cada ${BLEED_TICK_INTERVAL} s durante ${BLEED_TICK_INTERVAL * BLEED_TICKS} s.`] },
-        { tag: cd(2), lines: [`Onda de <b>${baldosas(SEISMIC_RADIUS)}</b> de radio en tres anillos: <b>×${R[0].mult}</b> (${f1(d * R[0].mult)}) en el interior, <b>×${R[1].mult}</b> (${f1(d * R[1].mult)}) en el central y <b>×${R[2].mult}</b> (${f1(d * R[2].mult)}) en el exterior.`] },
+        { tag: cd(2), lines: [`Levanta el hacha y golpea el suelo tras <b>0,24 s</b>. Onda de <b>${baldosas(SEISMIC_RADIUS)}</b> de radio en tres anillos: <b>×${R[0].mult}</b> (${f1(d * R[0].mult)}) en el interior, <b>×${R[1].mult}</b> (${f1(d * R[1].mult)}) en el central y <b>×${R[2].mult}</b> (${f1(d * R[2].mult)}) en el exterior.`] },
       ];
     }
     case "necro": {
@@ -2477,6 +2047,7 @@ function updateHud() {
   updateBossBars();
 
   levelTxt.textContent = p.level;
+  el("dbg-level").textContent = "+ Nivel · " + p.level;
   ashTxt.textContent = state.ash;
   waveTxt.textContent = state.finalChallenge ? "FINAL" : state.wave + " / " + BOSS_FINAL_WAVE;
   killsTxt.textContent = state.kills;
@@ -2505,7 +2076,7 @@ var overScreen = el("over-screen");
 var pauseScreen = el("pause-screen");
 
 // ---------------------------------------------------------------- Scoreboard (localStorage)
-var SCORE_KEY = "mareaInfernalScores";
+var SCORE_KEY = "mareasInfernales2PrototypeScores";
 var MAX_SCORES = 10;
 
 function loadScores() {
@@ -2527,75 +2098,12 @@ function bestScore(diff) {
   const s = loadScores().filter(x => !diff || scoreDiff(x) === diff);
   return s.length ? Math.max.apply(null, s.map(x => x.score || 0)) : 0;
 }
-// ---- Ranking global (Supabase). La clave "publishable" es publica por diseno: la
-// seguridad la dan las politicas RLS de la tabla (ver supabase-setup.sql).
-var SUPABASE_URL = "https://bpempqucqtitqzaihtoc.supabase.co";
-var SUPABASE_KEY = "sb_publishable_5Lw10GaXnWv75Sf1BUrnvw_yrUAW7nQ";
-var globalScores = null;          // ultimo top global traido (null = aun no / sin conexion)
-var sbPending = Promise.resolve(); // cola de envios, para no leer el ranking antes de que llegue la partida
-
-function sbRequest(path, opts) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 6000);
-  return fetch(SUPABASE_URL + "/rest/v1/" + path, Object.assign({ signal: ctrl.signal }, opts, {
-    headers: Object.assign({ apikey: SUPABASE_KEY, "Content-Type": "application/json" }, opts && opts.headers),
-  })).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r; })
-    .finally(() => clearTimeout(timer));
-}
+// Las puntuaciones se guardan exclusivamente en este navegador.
 // Clase jugada, segun el arma elegida (bow / staff / axe / necro).
 var CLASS_LABELS = { bow: "🏹 Arquero", staff: "🪄 Mago", axe: "🪓 Bárbaro", necro: "💀 Nigromante" };
 
-function sbInsertScore(entry) {
-  const row = {
-    name: String(entry.name || "Anónimo").slice(0, 14), score: entry.score | 0, wave: entry.wave | 0,
-    level: entry.level | 0, kills: entry.kills | 0, ash: entry.ash | 0,
-    weapon: String(entry.weapon || "").slice(0, 10), // clase jugada; columna `weapon` en supabase-setup.sql
-    bosses: entry.bosses | 0,           // jefes derrotados; columna `bosses` en supabase-setup.sql
-    boss: (entry.bosses | 0) > 0,
-    victory: !!entry.victory,           // partida ganada (Desafio final superado); columna `victory` en supabase-setup.sql
-    difficulty: scoreDiff(entry),       // easy / normal / hard; columna `difficulty` en supabase-setup.sql
-  };
-  const post = body => sbRequest("scores", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(body) });
-  const strip = (r, keys) => { const c = Object.assign({}, r); keys.forEach(k => delete c[k]); return c; };
-  // si faltan columnas nuevas en la tabla, reintenta sin ellas para no perder la partida:
-  // completo -> sin `weapon` -> sin `weapon`, `bosses` ni `victory`. Solo las partidas en Dificil (la dificultad por
-  // defecto de la tabla) pueden enviarse tambien sin `difficulty`: asi una partida Facil/Normal nunca se cuela en el ranking Dificil.
-  const attempts = [row, strip(row, ["weapon"]), strip(row, ["weapon", "bosses", "victory"])];
-  if (row.difficulty === "hard") attempts.push(strip(row, ["difficulty"]), strip(row, ["difficulty", "weapon"]), strip(row, ["difficulty", "weapon", "bosses", "victory"]));
-  const tryPost = i => post(attempts[i]).catch(err => { if (i + 1 < attempts.length) return tryPost(i + 1); throw err; });
-  sbPending = sbPending
-    .then(() => tryPost(0))
-    .catch(() => {}); // sin conexion: la partida igual queda en el ranking local
-}
-// Top global de UNA dificultad. Devuelve la lista (o null si no hay conexion); no toca la variable globalScores.
-async function fetchGlobalScores(diff) {
-  await sbPending;
-  diff = DIFFICULTIES[diff] ? diff : "hard";
-  const base = "name,score,wave,level,kills,ash,boss";
-  const q = (cols, filter) => "scores?select=" + cols + ",created_at" + filter + "&order=score.desc&limit=" + MAX_SCORES;
-  const withDiff = "&difficulty=eq." + diff;
-  // se prueba de la consulta completa a las mas simples (por si faltan columnas nuevas en la tabla)
-  const tries = [
-    [base + ",bosses,victory,weapon,difficulty", withDiff],
-    [base + ",bosses,victory,difficulty", withDiff],
-    [base + ",difficulty", withDiff],
-  ];
-  // sin la columna `difficulty` todas las partidas son de la dificultad original: solo se muestran en Dificil
-  if (diff === "hard") tries.push([base + ",bosses,victory,weapon", ""], [base + ",bosses,victory", ""], [base, ""]);
-  let rows = null, failed = true;
-  for (const [cols, filter] of tries) {
-    try { rows = await (await sbRequest(q(cols, filter))).json(); failed = false; break; } catch (e) { /* siguiente */ }
-  }
-  if (failed) {
-    // si ni la consulta con `difficulty` ni las simples funcionan: sin conexion (Dificil) o columna ausente (Facil/Normal)
-    return diff === "hard" ? null : [];
-  }
-  return rows.map(x => Object.assign({}, x, { date: Date.parse(x.created_at) }));
-}
-
 // Add a run to the board. Returns the saved entry (so we can highlight it).
-// localOnly = true: solo ranking local del dispositivo, NO se envia al ranking global.
-function addScore(entry, localOnly) {
+function addScore(entry) {
   const list = loadScores();
   list.push(entry);
   list.sort((a, b) => b.score - a.score);
@@ -2603,33 +2111,20 @@ function addScore(entry, localOnly) {
   const counts = {};
   const kept = list.filter(s => { const d = scoreDiff(s); counts[d] = (counts[d] || 0) + 1; return counts[d] <= MAX_SCORES; });
   saveScores(kept);
-  if (!localOnly) sbInsertScore(entry);
   return entry;
 }
-// Que ranking se muestra: "global" (Supabase) o "local" (este dispositivo). Se recuerda mientras dure la sesion.
-var scoresMode = "global";
-var scoresDiff = "hard";   // dificultad del ranking que se esta viendo
-var globalLoading = false;
+var scoresDiff = "hard"; // dificultad del ranking local
 function renderScores(highlightId) {
-  const isGlobal = scoresMode === "global";
-  const list = isGlobal ? (globalScores || []) : loadScores().filter(s => scoreDiff(s) === scoresDiff);
+  const list = loadScores().filter(s => scoreDiff(s) === scoresDiff);
   document.querySelectorAll("[data-sdiff]").forEach(b => b.classList.toggle("active", b.dataset.sdiff === scoresDiff));
   const st = el("scores-status");
-  if (st) st.textContent = !isGlobal ? "💾 Solo este dispositivo"
-    : globalLoading ? "⏳ Cargando ranking global…"
-    : globalScores ? "🌐 Ranking global" : "⚠️ Sin conexión al ranking global";
-  // la pestaña activa usa el estilo principal; la otra, el secundario
-  el("scores-tab-global").classList.toggle("btn-sec", !isGlobal);
-  el("scores-tab-local").classList.toggle("btn-sec", isGlobal);
-  el("btn-clear-scores").style.display = isGlobal ? "none" : ""; // Borrar solo afecta al ranking local
+  if (st) st.textContent = "💾 Solo este dispositivo";
   const table = el("scores-table");
   table.innerHTML = "";
   if (list.length === 0) {
     const e = document.createElement("div");
     e.className = "scores-empty";
-    e.textContent = isGlobal && !globalScores
-      ? (globalLoading ? "Buscando el ranking…" : "No se pudo conectar. Revisa tu conexión o mira el ranking Local.")
-      : "Aún no hay puntuaciones. ¡Sé el primero en caer con honor!";
+    e.textContent = "Aún no hay puntuaciones. ¡Sé el primero en caer con honor!";
     table.appendChild(e);
     return;
   }
@@ -2656,30 +2151,15 @@ var pendingRun = null;
 
 // ---------------------------------------------------------------- Menu navigation
 var menuViews = { home: el("menu-home"), weapons: el("menu-weapons"), howto: el("menu-howto"), scores: el("menu-scores") };
-// Cambia entre ranking global y local. El global se vuelve a pedir cada vez que se abre.
-function openScoresTab(mode) {
-  scoresMode = mode;
-  if (mode === "global") {
-    const d = scoresDiff;
-    globalLoading = true;
-    globalScores = null;
-    renderScores();
-    fetchGlobalScores(d).then(rows => {
-      if (scoresDiff !== d || scoresMode !== "global") return; // el jugador ya cambio de dificultad o de pestaña
-      globalScores = rows;
-      globalLoading = false;
-      if (!menuViews.scores.classList.contains("hidden")) renderScores();
-    });
-  } else {
-    renderScores();
-  }
-}
 function showMenuView(name) {
   for (const k in menuViews) menuViews[k].classList.toggle("hidden", k !== name);
-  if (name === "scores") { scoresDiff = selectedDifficulty; openScoresTab(scoresMode); } // abre en la ultima dificultad elegida/jugada
+  menuScreen.scrollTop = 0;
+  menuScreen.querySelector(".menu-card").scrollTop = 0;
+  if (name === "scores") { scoresDiff = selectedDifficulty; renderScores(); } // abre en la ultima dificultad elegida/jugada
   if (name === "home") el("menu-best").textContent = bestScore().toLocaleString();
 }
 function openMenu() {
+  document.body.classList.add("in-menu");
   state.running = false;
   closeInventory();
   overScreen.classList.add("hidden");
@@ -2704,6 +2184,12 @@ function resumeGame() {
 
 // ---------------------------------------------------------------- Start / end
 function startGame(weaponId) {
+  if (!window.Marea3D || !Marea3D.ready) return;
+  debugInfAsh = false; debugGod = false;
+  el("dbg-ash").setAttribute("aria-pressed", "false");
+  el("dbg-god").setAttribute("aria-pressed", "false");
+  el("dbg-ash").classList.remove("on"); el("dbg-god").classList.remove("on");
+  debugPanel.open = false;
   pendingRun = null; // una partida anterior sin guardar se descarta
   Sound.resume(); // unlock audio on user gesture
   if (typeof weaponId === "string") selectedWeaponId = getWeapon(weaponId).id;
@@ -2724,6 +2210,7 @@ function startGame(weaponId) {
   clearKeyboardInput();
   focusGameCanvas();
   menuScreen.classList.add("hidden");
+  document.body.classList.remove("in-menu");
   overScreen.classList.add("hidden");
   pauseScreen.classList.add("hidden");
   bossWrap.style.display = "none";
@@ -2849,11 +2336,10 @@ document.querySelectorAll("[data-weapon]").forEach(button => {
 });
 el("btn-how").addEventListener("click", () => showMenuView("howto"));
 el("btn-scores").addEventListener("click", () => showMenuView("scores"));
-el("scores-tab-global").addEventListener("click", () => openScoresTab("global"));
-el("scores-tab-local").addEventListener("click", () => openScoresTab("local"));
+el("scores-tab-local").addEventListener("click", () => renderScores());
 document.querySelectorAll("[data-sdiff]").forEach(b => b.addEventListener("click", () => {
   scoresDiff = DIFFICULTIES[b.dataset.sdiff] ? b.dataset.sdiff : "hard";
-  openScoresTab(scoresMode);
+  renderScores();
 }));
 document.querySelectorAll("[data-back]").forEach(b => b.addEventListener("click", () => showMenuView("home")));
 el("btn-clear-scores").addEventListener("click", () => {
@@ -2863,6 +2349,7 @@ el("btn-clear-scores").addEventListener("click", () => {
 
 // ---- pause buttons
 el("btn-resume").addEventListener("click", resumeGame);
+el("btn-pause-restart").addEventListener("click", () => startGame("axe"));
 el("btn-pause-menu").addEventListener("click", () => { endGameToMenu(); });
 
 // leaving to the menu mid-run: la partida se descarta, no se guarda ningun puntaje
@@ -2878,6 +2365,7 @@ function endGameToMenu() {
 // ---- game over buttons
 el("restart-btn").addEventListener("click", startGame);
 el("over-scores-btn").addEventListener("click", () => {
+  document.body.classList.add("in-menu");
   // el puntaje solo se guarda si el jugador pulsa "Guardar"; aqui la partida sin guardar se descarta
   pendingRun = null;
   overScreen.classList.add("hidden");
@@ -2897,8 +2385,14 @@ el("name-input").addEventListener("keydown", e => {
 el("menu-best").textContent = bestScore().toLocaleString();
 
 // ---------------------------------------------------------------- Loop
-var last = performance.now();
+var last = performance.now(), nextPresentation = 0;
 function loop(now) {
+  requestAnimationFrame(loop);
+  if(document.hidden){last=now;nextPresentation=0;Music.setPlaying(false);return;}
+  const active=state&&state.running&&!state.over&&!paused&&!invOpen;
+  const interval=1000/(active?60:20);
+  if(now+.1<nextPresentation)return;
+  nextPresentation=(now-nextPresentation>interval?now:nextPresentation)+interval;
   let dt = (now - last) / 1000;
   last = now;
   if (dt > 0.05) dt = 0.05; // clamp big frame gaps
@@ -2910,6 +2404,5 @@ function loop(now) {
   if (state && state.running) {
     if (!invOpen && !paused) update(dt); // inventory and pause menu freeze the action
     draw();
-  }
-  requestAnimationFrame(loop);
+  } else if(window.Marea3D?.ready) draw();
 }

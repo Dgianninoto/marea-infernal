@@ -9,13 +9,18 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <title>Marea Infernal</title>
-  <link rel="stylesheet" href="css/estilos.css?v=270" />
+  <meta name="marea-build" content="a237091bb914" />
+  <title>Mareas Infernales · El abismo despierta</title>
+  <link rel="stylesheet" href="css/estilos.css?v=a237091bb914" />
+  <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
 
-<body>
+<body class="in-menu">
   <div id="game-wrap">
+    <canvas id="scene-3d" aria-label="Arena tridimensional"></canvas>
     <canvas id="game"></canvas>
+    <div id="loading-3d" role="status"><span class="loading-dot"></span><strong>Abriendo el santuario</strong><span id="loading-status">Preparando los héroes y la arena…</span></div>
+    <div id="view-tools"><button id="view-zoom-out" type="button" title="Alejar cámara">−</button><span>Vista 3D</span><button id="view-zoom-in" type="button" title="Acercar cámara">+</button></div>
     <canvas id="locator-layer" aria-hidden="true"></canvas>
     <details id="debug-panel">
       <summary>Debug ▾</summary>
@@ -27,13 +32,15 @@
         <button id="dbg-goblin" type="button">Invocar Krampus</button>
         <button id="dbg-level" type="button">+ Nivel</button>
         <button id="dbg-skelhp" type="button" aria-pressed="false">Vida esqueletos</button>
+        <label for="dbg-map-select">Escenarios</label>
+        <select id="dbg-map-select" aria-label="Escenario de prueba"></select>
+        <button id="dbg-map-preview" type="button">Ver escenario</button>
+        <label for="dbg-boss-select">Jefes</label>
+        <select id="dbg-boss-select" aria-label="Jefe de prueba"></select>
+        <button id="dbg-boss-spawn" type="button">Invocar jefe</button>
       </div>
     </details>
-    <!-- NOTA PARA QUIEN EDITE ESTE ARCHIVO (Claude): por CADA salida/entrega que se haga de este proyecto
-         hay que SUMAR 1 al numero de build de la linea de abajo. Actual: 269 -> la proxima entrega 270,
-         luego 271, 272, etc. (se muestra como 0.269, 0.270, 0.271...). Actualiza este comentario tambien.
-         La etiqueta NO lleva fecha. -->
-    <div id="build-tag">Build 0.269</div>
+    <div id="build-tag">2.0 · Cuatro héroes</div>
 
 
     <!-- Boss bar -->
@@ -66,24 +73,24 @@
 
         <div class="panel tide-panel">
           <div id="tide-timer">OLEADA 1</div>
-          <div id="wave-progress" style="font-size:12px;color:var(--muted);letter-spacing:1px;margin-bottom:4px">0 / 0
+          <div class="wave-progress-label" id="wave-progress">0 / 0
           </div>
           <div class="ash"><span>🔥</span><span id="ash-txt">0</span><span
-              style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px">cenizas</span></div>
+ class="ash-label"             >cenizas</span></div>
           <button id="inv-btn">🎒 Inventario (I)</button>
         </div>
 
-        <div class="panel" style="text-align:right">
-          <div class="stat-row" style="justify-content:flex-end"><span class="stat-label">Oleada</span><b id="wave-txt"
-              style="color:var(--ember-glow)">1</b></div>
-          <div class="stat-row" style="justify-content:flex-end"><span class="stat-label">Bajas</span><b
+        <div class="panel hud-summary">
+          <div class="stat-row stat-row-end"><span class="stat-label">Oleada</span><b class="text-ember" id="wave-txt"
+             >1</b></div>
+          <div class="stat-row stat-row-end"><span class="stat-label">Bajas</span><b
               id="kills-txt">0</b></div>
-          <div class="stat-row" style="justify-content:flex-end"><span class="stat-label">Mejoras</span><b
+          <div class="stat-row stat-row-end"><span class="stat-label">Mejoras</span><b
               id="loot-txt">0</b></div>
-          <div class="stat-row" style="justify-content:flex-end"><span class="stat-label">Poder</span><b id="power-txt"
-              style="color:#ffd84d">0</b></div>
-          <div class="stat-row" style="justify-content:flex-end" title="Daño efectivo (sin sobreataque) de los últimos 15 s ÷ 15"><span class="stat-label">DPS</span><b id="dps-txt"
-              style="color:#ff9d2e">0</b></div>
+          <div class="stat-row stat-row-end"><span class="stat-label">Poder</span><b class="text-gold" id="power-txt"
+             >0</b></div>
+          <div class="stat-row stat-row-end" title="Daño efectivo (sin sobreataque) de los últimos 15 s ÷ 15"><span class="stat-label">DPS</span><b class="text-fire" id="dps-txt"
+             >0</b></div>
         </div>
       </div>
 
@@ -177,21 +184,32 @@
     <!-- Main menu overlay -->
     <div class="overlay" id="menu-screen">
       <div class="card menu-card">
-        <h1>Marea Infernal</h1>
+        <div class="prototype-eyebrow"><span></span> EL ABISMO DESPIERTA <span></span></div>
+        <h1><span class="title-prefix">Mareas</span> <span class="title-main">Infernales</span><span class="version-mark">2.0</span></h1>
 
         <!-- HOME view -->
         <div class="menu-view" id="menu-home">
           <div class="home-grid">
             <div class="home-main">
-              <p class="big">Sobrevive a la marea. Masacra demonios. Saquea el infierno.</p>
+              <p class="big">La marea vuelve a reclamar sus almas.</p>
+              <p class="prototype-note">Cuatro héroes ante el abismo. Elegí tu camino, dominá la arena y sobreviví al infierno.</p>
               <div class="menu-buttons">
-                <button class="btn" id="btn-play">▶ Jugar</button>
-                <button class="btn btn-sec" id="btn-how">📖 Cómo jugar</button>
-                <button class="btn btn-sec" id="btn-scores">🏆 Puntuaciones</button>
+                <button class="btn" id="btn-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8 10-8 10L4 12Z"/><path d="m10 8 6 4-6 4Z"/></svg><span class="button-copy">Jugar<small>Elegí a tu héroe</small></span><span class="button-arrow" aria-hidden="true">→</span></button>
+                <button class="btn btn-sec" id="btn-how"><span class="nav-symbol" aria-hidden="true">◇</span> Cómo jugar <span class="button-arrow" aria-hidden="true">→</span></button>
+                <button class="btn btn-sec" id="btn-scores"><span class="nav-symbol" aria-hidden="true">♜</span> Puntuaciones <span class="button-arrow" aria-hidden="true">→</span></button>
                 <button class="btn btn-sec touch-only" type="button" data-fullscreen>Pantalla completa</button>
               </div>
             </div>
             <aside class="home-side">
+              <div class="infernal-emblem" aria-hidden="true">
+                <svg viewBox="0 0 240 260" fill="none"><defs><linearGradient id="seal-metal" x1="120" y1="5" x2="120" y2="250" gradientUnits="userSpaceOnUse"><stop stop-color="#f4d39a"/><stop offset=".5" stop-color="#916038"/><stop offset="1" stop-color="#382017"/></linearGradient><linearGradient id="seal-flame" x1="120" y1="50" x2="120" y2="213" gradientUnits="userSpaceOnUse"><stop stop-color="#ffb15c"/><stop offset=".5" stop-color="#d93a22"/><stop offset="1" stop-color="#6b1014"/></linearGradient></defs>
+                <path d="m120 12 81 49v112l-81 72-81-72V61Z" stroke="url(#seal-metal)" stroke-width="2"/><path d="m120 27 68 41v99l-68 60-68-60V68Z" stroke="#7c3d29"/>
+                <circle cx="120" cy="130" r="85" stroke="#6c3324"/><circle cx="120" cy="130" r="77" stroke="#87472b" stroke-dasharray="2 12" stroke-width="3"/>
+                <path d="M125 52c12 38-28 50-8 79 3-20 17-28 23-40 5 23 34 37 29 73-4 29-25 48-51 48-32 0-53-24-51-52 2-25 20-40 23-60 8 11 10 20 9 30 17-24 5-44 26-78Z" fill="url(#seal-flame)" stroke="#eaa561" stroke-width="1.5"/>
+                <path d="M123 139c-2 20 20 26 17 44-2 13-10 23-22 23-13 0-24-10-23-24 1-13 12-18 14-33 6 7 7 15 7 22 8-11 2-18 7-32Z" fill="#f4c078"/>
+                <path d="m120 2 5 9-5 9-5-9Zm0 234 5 9-5 13-5-13ZM26 125l9 5-9 5-9-5Zm188 0 9 5-9 5-9-5Z" fill="#b07b4c"/></svg>
+                <span>EL SANTUARIO CAERÁ.<br>VOS DECIDÍS CUÁNDO.</span>
+              </div>
               <div class="best-box">
                 <div class="best-label">Mejor puntuación</div>
                 <div class="best-val" id="menu-best">0</div>
@@ -211,8 +229,8 @@
 
         <!-- Weapon selection view -->
         <div class="menu-view hidden" id="menu-weapons">
-          <h2>Elige tu arma</h2>
-          <p class="weapon-intro">Elige con cuidado: tu héroe define tu estilo de combate y no se puede cambiar durante la partida.</p>
+          <h2>Elegí tu héroe</h2>
+          <p class="weapon-intro">Cuatro caminos hacia el mismo infierno. Elegí tu dificultad y entrá al santuario.</p>
           <div class="diff-row" role="group" aria-label="Dificultad">
             <span class="diff-label">Dificultad</span>
             <button type="button" class="diff-btn" data-diff="easy" title="Bichos sin multiplicador de vida ni daño; jefes con 50 % menos de vida">Fácil</button>
@@ -259,7 +277,7 @@
               <p>Magia oscura, esqueletos aliados y un aura de veneno acumulable.</p>
               <ul>
                 <li>Siega espectral: barrido en arco</li>
-                <li>Hueste: 1 esqueleto cada 3 bajas</li>
+                <li>Hueste: invoca arqueros espectrales</li>
                 <li>Aura pestilente: veneno que se acumula</li>
               </ul>
               <button class="btn weapon-start" data-weapon="necro">Jugar con nigromante</button>
@@ -273,55 +291,55 @@
           <h2>Cómo jugar</h2>
           <div class="howto-body">
             <div class="howto-text">
-              <p><b style="color:var(--ember-glow)">Objetivo.</b> Sobrevive tantas oleadas como puedas: no hay límite
+              <p><b class="text-ember">Objetivo.</b> Sobrevive tantas oleadas como puedas: no hay límite
                 de tiempo y solo pierdes si te quedas sin vida. Cada oleada es más dura. Sube de nivel con la
                 <b>experiencia</b>, reúne <b>cenizas candentes</b> 🔥 y mejora tu equipo con el <b>botín</b>.</p>
-              <p><b style="color:var(--ember-glow)">Héroes.</b> Elige uno antes de jugar; no se puede cambiar durante la
+              <p><b class="text-ember">Héroes.</b> Elige uno antes de jugar; no se puede cambiar durante la
                 partida. Cada héroe tiene tres ataques automáticos (básico, intermedio y definitivo) con su propio
                 cooldown: tú solo te mueves y apuntas con el ratón, que orienta los ataques frontales (los circulares
                 salen desde ti).</p>
-              <p><b style="color:#ffd84d">🏹 Arquero.</b> Combate a distancia con 120 de vida base y 12 de daño. Dispara flechas
+              <p><b class="text-gold">🏹 Arquero.</b> Combate a distancia con 120 de vida base y 12 de daño. Dispara flechas
                 rápidas (3,1 por segundo), un abanico de flechas y una flecha devastadora que atraviesa a todos los enemigos. Su stat
                 propio es el <b>Crítico</b>.</p>
-              <p><b style="color:#bd8cff">🪄 Mago.</b> El más frágil (80 de vida) pero con más daño base (25). Lanza (1,7 ataques por segundo) un
+              <p><b class="text-arcane">🪄 Mago.</b> El más frágil (80 de vida) pero con más daño base (25). Lanza (1,7 ataques por segundo) un
                 orbe arcano guiado, una salva de orbes en abanico y un meteorito que marca un círculo antes de caer. Su
                 <b>Poder</b> (en lugar de Crítico) agranda el meteorito y añade orbes a la salva. Su esquiva es un
                 <b>parpadeo arcano</b>: desapareces mientras te desplazas y llega un 25 %
                 más lejos.</p>
-              <p><b style="color:#ff7659">🪓 Bárbaro.</b> Cuerpo a cuerpo y muy resistente: 200 de vida, 30 de daño, 1,6 ataques por segundo y
+              <p><b class="text-barbarian">🪓 Bárbaro.</b> Cuerpo a cuerpo y muy resistente: 200 de vida, 30 de daño, 1,6 ataques por segundo y
                 regeneración de 1/s, pero más lento. Su <b>Bloqueo</b> (en lugar de Crítico) da probabilidad de reducir
-                a la mitad el daño recibido. El tajo es un barrido en sentido horario: su arco crece con el daño hasta cerrar el círculo de 360° (con 100 de daño) y, desde ahí, crece su radio; el hacha arrojadiza lanza tres hachas que
+                a la mitad el daño recibido. El tajo barre hacia adelante: su arco empieza en 120° y crece hasta 160° con 100 de daño; después aumenta su radio. La dirección queda fijada al iniciar cada golpe. El hacha arrojadiza lanza tres hachas que
                 atraviesan y hacen sangrar (50 % de su daño cada 0,5 s durante 8 s) y el golpe sísmico daña en tres anillos
                 (×2 exterior, ×4 central, ×7 interior).</p>
-              <p><b style="color:#9fe6b2">💀 Nigromante.</b> Tiene 95 de vida y 62 de daño base. Pelea con un barrido de guadaña, invoca
+              <p><b class="text-soul">💀 Nigromante.</b> Tiene 95 de vida y 62 de daño base. Pelea con un barrido de guadaña, invoca
                 esqueletos y envenena a los enemigos cercanos con su Aura pestilente (el detalle de cada habilidad está
                 en el inventario, <kbd>I</kbd>). Cada 3 bajas levantan un esqueleto espectral durante 10 segundos, hasta tantos
                 aliados como su <b>Mando</b> (8 de base, +1 por punto gastado, multiplicado por la rareza); la Hueste espectral
                 invoca tres arqueros y comparte ese máximo; los esqueletos de más no aparecen en el mapa: esperan en una reserva (la cuenta pasa del límite) y entran uno a uno cuando muere un aliado. Mientras la cuenta esté por encima del límite (mínimo 5 s) se enciende una luz verde que duplica la vida de todos. Los aliados atraviesan obstáculos (también las flechas de los arqueros) y sí reciben daño de los enemigos.
                 Su stat especial es <b>Mando</b> (en lugar de Crítico) y su Recarga sube un +5 % por punto en vez de un +10 %, y su Velocidad (botas) sube +1 por punto en vez de +2.</p>
-              <p><b style="color:var(--ember-glow)">Esquiva.</b> Pulsa <kbd>Espacio</kbd> para hacer un dash con una
+              <p><b class="text-ember">Esquiva.</b> Pulsa <kbd>Espacio</kbd> para hacer un dash con una
                 breve invulnerabilidad. Tiene tiempo de recarga.</p>
-              <p><b style="color:var(--ember-glow)">Botín y equipo.</b> Empiezas con 6 piezas (una por ranura). Abre tu
+              <p><b class="text-ember">Botín y equipo.</b> Empiezas con 6 piezas (una por ranura). Abre tu
                 mochila con <kbd>I</kbd>: a la izquierda de la ventana verás un cuadro por cada habilidad de tu héroe con lo
                 que hace y sus valores actuales; dentro, tus estadísticas y tus piezas. Gasta cenizas: cada punto de stat sube la pieza +1 (cuesta 30, 50, 100, 250 o 2500 cenizas según la rareza de la pieza: Común, Mágico, Raro, Legendario o Único).
                 Al llegar a +5 puedes subir su rareza (Común → Único), y el indicador vuelve a +0 (conservas los stats
                 ya comprados) para repetir el ciclo en el rango superior.</p>
-              <p><b style="color:var(--ember-glow)">Rareza.</b> La rareza de una pieza multiplica <b>todos sus
+              <p><b class="text-ember">Rareza.</b> La rareza de una pieza multiplica <b>todos sus
                 stats</b>:
-                <span style="color:#d9d2c6">Común ×1</span> ·
-                <span style="color:#5aa0ff">Mágico ×1,5</span> ·
-                <span style="color:#ffd84d">Raro ×2</span> ·
-                <span style="color:#ff7a2a">Legendario ×3</span> ·
-                <span style="color:#c9622b">Único ×5</span>.
+                <span class="text-common">Común ×1</span> ·
+                <span class="text-blue">Mágico ×1,5</span> ·
+                <span class="text-gold">Raro ×2</span> ·
+                <span class="text-legendary">Legendario ×3</span> ·
+                <span class="text-unique">Único ×5</span>.
                 Subirla cuesta 200, 350, 750 y 2000 cenizas (de un nivel al siguiente), así que es la mejora más
                 potente del equipo.</p>
-              <p><b style="color:var(--ember-glow)">Cofres.</b> Aparecen con un 5% de probabilidad en cada tanda de
+              <p><b class="text-ember">Cofres.</b> Aparecen con un 5% de probabilidad en cada tanda de
                 enemigos y siempre al matar al jefe. Duran solo 5 segundos: acércate y pulsa <kbd>E</kbd> para abrirlos
                 gratis y recibir 100 + (nivel × 50) cenizas, aumentadas por tu bonus de Brasas.</p>
-              <p><b style="color:#ffd84d">Duende del Tesoro.</b> Con poca probabilidad aparece un duende que huye de
+              <p><b class="text-gold">Duende del Tesoro.</b> Con poca probabilidad aparece un duende que huye de
                 ti dejando cenizas. No hace daño, pero acaba escapando por un portal dorado: si lo golpeas mientras lo
                 abre, lo interrumpes; tras unos 25 s ya no se puede detener. Derrótalo para ganar 200 cenizas.</p>
-              <p><b style="color:#ff5050">Los jefes.</b> Aparece uno distinto cada 10 oleadas: Kraken Abisal (10),
+              <p><b class="text-danger">Los jefes.</b> Aparece uno distinto cada 10 oleadas: Kraken Abisal (10),
                 Coloso Abisal (20), Medusa de Magma (30), Ídolo Rúnico (40) y el Señor de la Marea (50). Desde la
                 oleada 20 saltan para aplastar; desde la 30 invocan lluvia de fuego. Al derrotarlos dejan un cofre.
                 Tras la oleada 50 hay una última <b>pausa</b> (“Prepárate para el Desafío final”) y, al continuar,
@@ -360,7 +378,6 @@
         <div class="menu-view hidden" id="menu-scores">
           <h2>Puntuaciones</h2>
           <div class="scores-tabs">
-            <button class="btn btn-small" id="scores-tab-global">🌐 Global</button>
             <button class="btn btn-small btn-sec" id="scores-tab-local">💾 Local</button>
           </div>
           <div class="diff-row" role="group" aria-label="Dificultad del ranking">
@@ -386,6 +403,7 @@
         <p>La marea aguarda tu regreso.</p>
         <div class="menu-buttons">
           <button class="btn" id="btn-resume">▶ Reanudar</button>
+          <button class="btn btn-sec" id="btn-pause-restart">⟳ Reiniciar partida</button>
           <button class="btn btn-sec" id="btn-pause-menu">🏠 Menú principal</button>
         </div>
         <p class="menu-foot">Salir al menú termina la partida actual.</p>
@@ -400,10 +418,10 @@
         <div class="inv-cols">
           <div class="inv-left">
             <div class="inv-sub">Estadísticas</div>
-            <div class="stat-legend"><b style="color:#5aa0ff">■</b> Nivel (base) &nbsp; <b style="color:#ff9d4d">■</b>
+            <div class="stat-legend"><b class="text-blue">■</b> Nivel (base) &nbsp; <b class="text-orange">■</b>
               Equipo</div>
             <div id="stats-panel"></div>
-            <div class="inv-sub" id="skills-sub" style="margin-top:16px" hidden>Habilidades</div>
+            <div class="inv-sub skills-heading" id="skills-sub" hidden>Habilidades</div>
           </div>
           <div>
             <div class="inv-sub">Equipo · mejóralo con brasas</div>
@@ -419,7 +437,7 @@
     <!-- Game over overlay -->
     <div class="overlay hidden" id="over-screen">
       <canvas id="fireworks"></canvas>
-      <div class="card" style="position:relative;z-index:1">
+      <div class="card over-card">
         <h2 id="over-title">Has caído</h2>
         <p id="over-sub">La marea te ha consumido. Esto es lo que lograste:</p>
         <div class="stats-grid">
@@ -431,7 +449,7 @@
           <div>Puntuación <b id="final-score">0</b></div>
         </div>
         <div id="dmg-breakdown"></div>
-        <p id="best-score" style="color:var(--ember-glow)"></p>
+        <p class="text-ember" id="best-score"></p>
         <div class="name-row" id="name-row">
           <label for="name-input">Tu nombre:</label>
           <input id="name-input" type="text" maxlength="14" placeholder="Héroe" autocomplete="off" />
@@ -446,17 +464,17 @@
     </div>
   </div>
 
-  <!-- Orden de carga clasico (sin modulos ES para que funcione bajo file://):
-     mecanica.js define el nucleo y los simbolos globales (var/function);
-     personajes.js y enemigos.js los usan. enemigos.js arranca el juego al final. -->
-  <script src="js/mecanica.js?v=1"></script>
-  <script src="js/musica.js"></script>
-  <script src="js/portal.js"></script>
-  <script src="js/personajes.js"></script>
-  <script src="js/jefes.js"></script>
-  <script src="js/nigromante.js"></script>
-  <script src="js/enemigos.js"></script>
-  <script src="js/tactil.js?v=268"></script>
+  <!-- Simulacion en scripts clasicos; vista 3D en un modulo independiente. -->
+  <script src="js/mecanica.js?v=a237091bb914"></script>
+  <script src="js/enemy-navigation.js?v=a237091bb914"></script>
+  <script src="js/musica.js?v=a237091bb914"></script>
+  <script src="js/portal.js?v=a237091bb914"></script>
+  <script src="js/personajes.js?v=a237091bb914"></script>
+  <script src="js/jefes.js?v=a237091bb914"></script>
+  <script src="js/nigromante.js?v=a237091bb914"></script>
+  <script src="js/enemigos.js?v=a237091bb914"></script>
+  <script src="js/tactil.js?v=a237091bb914"></script>
+  <script type="module" src="js/arena3d.js?v=a237091bb914"></script>
 </body>
 
 </html>

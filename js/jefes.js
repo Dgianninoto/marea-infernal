@@ -1,7 +1,6 @@
-/* Jefes de Marea Infernal: un jefe distinto cada 10 oleadas (10, 20, 30, 40 y 50).
- * Los sprites son archivos SVG en assets/bosses (funciona bajo file://). Se rasterizan una vez
- * a un canvas pequeño y drawBoss (enemigos.js) los dibuja desde ahi.
- * La oleada BOSS_FINAL_WAVE cierra el juego: al caer su jefe hay victoria. */
+/* Jefes: progresion, habilidades y parametros de combate.
+ * Despues de la etapa 50 se abre el desafio final contra tres jefes.
+ * Los modelos y su animacion pertenecen a content3d.js. */
 var BOSS_FINAL_WAVE = 50;      // oleada del Desafio final
 var BOSS_FINAL_SPEED = 160;     // <<< BALANCE: velocidad (px/s) de los jefes del Desafio final
 var BOSS_FINAL_COUNT = 3;      // jefes del Desafio final (los 3 de BOSS_FINAL_ROSTER) que hay que derrotar
@@ -41,23 +40,19 @@ var BOSS_FINAL_HP = 300000;    // vida fija de CADA jefe del desafio final (no d
 // (nivel + arma al ritmo de cenizas del sistema +5 / valor por punto x2). Ya no escala con la oleada.
 // En el Desafio final cada jefe tiene BOSS_FINAL_HP, sea cual sea.
 var BOSS_ROSTER = [
-  { id: "B1", name: "Kraken Abisal", hp: 3000, spritePath: "assets/bosses/kraken-abisal.svg" },
-  { id: "B2", name: "Coloso Abisal", hp: 20000, spritePath: "assets/bosses/coloso-abisal.svg" },
-  { id: "B3", name: "Medusa de Magma", hp: 90000, spritePath: "assets/bosses/medusa-magma.svg" },
-  { id: "C1", name: "Ídolo Rúnico", hp: 150000, spritePath: "assets/bosses/idolo-runico.svg" },
-  { id: "C2", name: "Señor de la Marea", hp: 250000, spritePath: "assets/bosses/senor-marea.svg" },
+  { id: "B1", name: "Kraken Abisal", hp: 3000 },
+  { id: "B2", name: "Coloso Abisal", hp: 20000 },
+  { id: "B3", name: "Medusa de Magma", hp: 90000 },
+  { id: "C1", name: "Ídolo Rúnico", hp: 150000 },
+  { id: "C2", name: "Señor de la Marea", hp: 250000 },
 ];
 // Jefes EXCLUSIVOS del Desafio final (oleada 50): variantes del Senor de la Marea en 3 colores, con nombre propio.
 // Salen los 3 a la vez. Su vida es BOSS_FINAL_HP y su dano BOSS_FINAL_DMG_MULT; 'glow' es el color de su aura.
 var BOSS_FINAL_ROSTER = [
-  { id: "F1", name: "Dagh'Nuul, el Ahogado", hp: BOSS_FINAL_HP, glow: "#5ad0ff", spritePath: "assets/bosses/dagh-nuul.svg" },
-  { id: "F2", name: "Yth'Korra, Voz del Vacío", hp: BOSS_FINAL_HP, glow: "#c77dff", spritePath: "assets/bosses/yth-korra.svg" },
-  { id: "F3", name: "Zul'Gathor, Devorador de Mareas", hp: BOSS_FINAL_HP, glow: "#ffc24a", spritePath: "assets/bosses/zul-gathor.svg" },
+  { id: "F1", name: "Dagh'Nuul, el Ahogado", hp: BOSS_FINAL_HP, glow: "#5ad0ff" },
+  { id: "F2", name: "Yth'Korra, Voz del Vacío", hp: BOSS_FINAL_HP, glow: "#c77dff" },
+  { id: "F3", name: "Zul'Gathor, Devorador de Mareas", hp: BOSS_FINAL_HP, glow: "#ffc24a" },
 ];
-var BOSS_SPRITE_PX = 256; // lado del sprite rasterizado (viewBox 244 u)
-var BOSS_SPRITE_UNITS = 244;
-var BOSS_BODY_UNITS = 96; // radio del cuerpo en unidades del SVG: se hace coincidir con boss.r
-
 // Desafio final: los jefes son las variantes de BOSS_FINAL_ROSTER (en orden aleatorio, que cambia sus posiciones iniciales).
 function pickFinalBosses() {
   const pool = BOSS_FINAL_ROSTER.slice();
@@ -70,25 +65,6 @@ function bossForWave(w) {
   return BOSS_ROSTER[i];
 }
 
-(function loadBossSprites() {
-  for (const b of BOSS_ROSTER.concat(BOSS_FINAL_ROSTER)) {
-    b.sprite = null; b.flashSprite = null;
-    const img = new Image();
-    img.onload = function () {
-      const c = document.createElement("canvas"); c.width = c.height = BOSS_SPRITE_PX;
-      c.getContext("2d").drawImage(img, 0, 0, BOSS_SPRITE_PX, BOSS_SPRITE_PX);
-      // silueta blanca para el destello al recibir dano
-      const f = document.createElement("canvas"); f.width = f.height = BOSS_SPRITE_PX;
-      const fx = f.getContext("2d");
-      fx.drawImage(c, 0, 0);
-      fx.globalCompositeOperation = "source-atop";
-      fx.fillStyle = "rgba(255,255,255,0.85)";
-      fx.fillRect(0, 0, BOSS_SPRITE_PX, BOSS_SPRITE_PX);
-      b.sprite = c; b.flashSprite = f;
-    };
-    img.src = b.spritePath;
-  }
-})();
 
 // ---------------------------------------------------------------- Fuegos artificiales (pantalla de victoria)
 // Canvas propio dentro de #over-screen; se detiene solo cuando la pantalla se oculta.

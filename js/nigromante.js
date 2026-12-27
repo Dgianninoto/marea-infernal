@@ -26,7 +26,7 @@ var NECRO_MINION_ATTACK_CD_BY_RARITY = [1, 0.8, 0.6, 0.4, 0.2];
 // Siega espectral: arco fijo (ya no depende del Daño). Empieza a NECRO_SWEEP_INNER px del personaje y mide NECRO_SWEEP_LENGTH px de largo.
 var NECRO_SWEEP_ARC = 70 * Math.PI / 180;  // <<< BALANCE: apertura del barrido (rad)
 var NECRO_SWEEP_INNER = 120;               // <<< BALANCE: distancia (px) a la que empieza el arco
-var NECRO_SWEEP_TIME = 0.15;               // <<< BALANCE: s que tarda el barrido en recorrer su arco (el del Barbaro tarda AXE_SWEEP_TIME = 0.22)
+var NECRO_SWEEP_TIME = 0.26;               // tramo activo, precedido por 0.10 s de preparacion y seguido por 0.20 s de recuperacion
 var NECRO_SWEEP_DMG_MULT = 2;               // <<< BALANCE: la Siega espectral hace 2x el daño del arma
 var NECRO_SWEEP_LENGTH = 55;               // <<< BALANCE: largo (px) del arco; llega hasta INNER + LENGTH = 175 px
 // Aura pestilente: pasiva y permanente alrededor del Nigromante. Cada enemigo dentro acumula cargas de veneno.
@@ -39,16 +39,6 @@ var NECRO_ARCHER_SCALE = 1.2;          // <<< BALANCE: tamaño de los esqueletos
 var NECRO_ARCHER_R = 10 * NECRO_ARCHER_SCALE;               // radio del esqueleto arquero (Hueste)
 var NECRO_KILLS_PER_SKELETON = 3;   // contador oculto: la baja que completa 3 bajas levanta un esqueleto con la vida maxima de ese bicho
 var NECRO_HUESTE_COUNT = 3;         // <<< BALANCE: esqueletos que invoca cada lanzamiento de Hueste (no depende de las bajas)
-var NECRO_POISON_DOT_R = 4;                       // radio (px) de cada bolita de veneno
-var NECRO_POISON_DOT_STEP = 30 * Math.PI / 180;   // separacion angular entre bolitas de veneno
-var necroSprites = Object.create(null);
-// "skeleton-archer": esqueleto arquero con yelmo, hombreras y arco, solo para los esqueletos invocados con Hueste espectral.
-for (const name of ["necromancer", "skeleton", "skeleton-archer"]) {
-  const image = new Image();
-  const sprite = necroSprites[name] = { image, ready: false };
-  image.onload = () => { sprite.ready = true; };
-  image.src = "assets/necro/" + name + ".svg";
-}
 
 // Maximo de esqueletos simultaneos = stat Mando (base 8, +1 por punto gastado en la pieza de arma).
 function necroMinionCap() {
@@ -150,7 +140,7 @@ function useNecromancerSkill(index, angle) {
     const arc = NECRO_SWEEP_ARC, inner = NECRO_SWEEP_INNER, range = NECRO_SWEEP_INNER + NECRO_SWEEP_LENGTH;
     state.weaponEffects.push({
       kind: "axe-sweep", x: p.x, y: p.y, radius: 0, color: "#9fe6b2",
-      duration: NECRO_SWEEP_TIME + AXE_SWEEP_FADE, life: NECRO_SWEEP_TIME + AXE_SWEEP_FADE,
+      duration: 0.10 + NECRO_SWEEP_TIME + 0.20, life: 0.10 + NECRO_SWEEP_TIME + 0.20, windup: 0.10, fadeTime: 0.20,
       sweepTime: NECRO_SWEEP_TIME, start: angle - arc / 2, arc, range, inner, prog: 0, edgeColor: "#d0f2a0",
       damage: p.dmg * NECRO_SWEEP_DMG_MULT, hit: new Set(), opacity: axeSweepOpacity(),
     });
@@ -201,24 +191,6 @@ function updateNecromancerPoison(dt) {
       }
     }
   } finally { dmgSkill = previousSkill; }
-}
-
-function drawNecromancerAura() {
-  const p = state.player, r = necroAuraRadius(), t = performance.now() / 1000;
-  ctx.save();
-  ctx.translate(p.x, p.y);
-  const grad = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r);
-  grad.addColorStop(0, "rgba(135,201,79,0.015)");
-  grad.addColorStop(1, "rgba(135,201,79,0.085)");   // mas transparente que antes (0.03 -> 0.16)
-  ctx.fillStyle = grad;
-  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = "rgba(196,239,140,0.55)";
-  for (let i = 0; i < 12; i++) {                      // motas de veneno que giran lentamente dentro del aura
-    const a = i * Math.PI * 2 / 12 + t * 0.35 * (i % 2 ? 1 : -1);
-    const rr = r * (0.35 + 0.6 * ((i * 0.37 + t * 0.12) % 1));
-    ctx.beginPath(); ctx.arc(Math.cos(a) * rr, Math.sin(a) * rr, 2.2, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.restore();
 }
 
 function hurtNecromancerMinion(m, amount) {
@@ -381,7 +353,7 @@ function collideEnemiesWithMinions() {
       if (d >= min) continue;
       if (d < 0.001) { const t = Math.random() * Math.PI * 2; dx = Math.cos(t); dy = Math.sin(t); d = 1; }
       const push = (min - d) / d;
-      e.x += dx * push * 0.65; e.y += dy * push * 0.65;
+      moveHostile(e,dx*push*.65,dy*push*.65);
       m.x -= dx * push * 0.35; m.y -= dy * push * 0.35;
       e.x = clamp(e.x, WALL + e.r, WORLD.w - WALL - e.r); e.y = clamp(e.y, WALL + e.r, WORLD.h - WALL - e.r);
       m.x = clamp(m.x, WALL + m.r, WORLD.w - WALL - m.r); m.y = clamp(m.y, WALL + m.r, WORLD.h - WALL - m.r);
@@ -472,125 +444,3 @@ function updateNecromancer(dt) {
   state.minions = state.minions.filter(m => m.life > 0);
 }
 
-function drawNecromancer() {
-  if (state.weaponId !== "necro") return;
-  drawNecromancerAura();
-  for (const target of state.enemies.concat(state.bosses)) {
-    if (!target.necroPoison || target.hp <= 0) continue;
-    const stacks = target.necroPoison.stacks;
-    ctx.save();
-    ctx.strokeStyle = "rgba(166,230,95," + Math.min(1, 0.55 + stacks * 0.08) + ")"; ctx.lineWidth = 2 + Math.min(3, stacks * 0.3);
-    ctx.shadowColor = "#8ad84f"; ctx.shadowBlur = 8;
-    ctx.beginPath(); ctx.arc(target.x, target.y, target.r + 4, 0, Math.PI * 2); ctx.stroke();
-    ctx.shadowBlur = 0;                                                       // cargas de veneno: una bolita verde fija por carga
-    const baseR = target.r + 4;
-    ctx.fillStyle = "#8ad84f"; ctx.strokeStyle = "rgba(0,0,0,0.6)"; ctx.lineWidth = 1;
-    for (let ring = 0; ring * 12 < stacks; ring++) {                         // 12 bolitas por vuelta; si hay mas cargas se abre otro anillo
-      const count = Math.min(12, stacks - ring * 12), rr = baseR + ring * 6;
-      for (let i = 0; i < count; i++) {
-        const a = -Math.PI / 2 + (i - (count - 1) / 2) * NECRO_POISON_DOT_STEP;   // una cada 30 grados, grupo centrado arriba
-        ctx.beginPath(); ctx.arc(target.x + Math.cos(a) * rr, target.y + Math.sin(a) * rr, NECRO_POISON_DOT_R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      }
-    }
-    ctx.restore();
-  }
-  for (const m of state.minions) {
-    ctx.save();
-    ctx.globalAlpha = Math.min(1, m.life / 0.8);
-    const archer = m.archer;                           // esqueleto arquero (Hueste): sprite mas grande
-    const k = archer ? NECRO_ARCHER_SCALE : m.r / NECRO_SKELETON_R;      // escala de los nacidos de bajas: el tamaño del bicho que les dio la vida
-    ctx.fillStyle = "rgba(0,0,0,0.35)";
-    ctx.beginPath(); ctx.ellipse(m.x, m.y + 11 * k, (archer ? 14 : 12) * k, (archer ? 6 : 5.4) * k, 0, 0, Math.PI * 2); ctx.fill();
-    if (m.buffed) {                                     // luz verde: la cuenta supera el limite (vida x2)
-      const gr = (archer ? 32 : 28) * k, pulse = 0.5 + 0.5 * Math.sin(performance.now() / 260 + m.x * 0.03);
-      const g = ctx.createRadialGradient(m.x, m.y - 2, 2, m.x, m.y - 2, gr);
-      g.addColorStop(0, "rgba(150,255,185," + (0.5 + 0.25 * pulse) + ")"); g.addColorStop(1, "rgba(150,255,185,0)");
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(m.x, m.y - 2, gr, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.shadowColor = m.inv > 0 ? "#ff5a5a" : (m.buffed ? "#7dffa8" : "#9fe6b2"); ctx.shadowBlur = m.swing > 0 || m.inv > 0 ? 18 : (m.buffed ? 12 : 5);
-    const bob = Math.sin(performance.now() / 160 + m.x * 0.02) * 2;
-    const sprite = archer ? necroSprites["skeleton-archer"] : necroSprites.skeleton;
-    if (archer && sprite.ready) ctx.drawImage(sprite.image, m.x - 24 * k, m.y - 33 * k + bob, 48 * k, 48 * k);
-    else if (sprite.ready) ctx.drawImage(sprite.image, m.x - 18 * k, m.y - 18.4 * k + bob, 36 * k, 36 * k);   // el centro del cuerpo del sprite cae justo sobre m.y, el centro del area de colision
-    else { ctx.fillStyle = "#dce8c5"; ctx.beginPath(); ctx.arc(m.x, m.y, 9 * k, 0, Math.PI * 2); ctx.fill(); }
-    ctx.restore();
-    if (m.hp < m.maxHp) {                               // barra de vida solo cuando ya recibio daño
-      ctx.save();
-      const bw = 24 * k, by = m.y - (archer ? 38 : 31) * k;
-      ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(m.x - bw / 2, by, bw, 3);
-      ctx.fillStyle = "#9fe6b2"; ctx.fillRect(m.x - bw / 2, by, bw * clamp(m.hp / m.maxHp, 0, 1), 3);
-      ctx.restore();
-    }
-    if (typeof debugMinionHp !== "undefined" && debugMinionHp) {   // debug: vida actual en grande y, debajo, segundos que le quedan
-      ctx.save();
-      ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 1.5;   // area de colision real (radio m.r)
-      ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.stroke();
-      ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.lineJoin = "round";
-      const ty = m.y - (archer ? 42 : 35) * k;
-      ctx.font = "bold 18px sans-serif"; ctx.lineWidth = 4; ctx.strokeStyle = "#000"; ctx.fillStyle = "#fff35c";
-      const hpTxt = String(Math.ceil(Math.max(0, m.hp)));
-      ctx.strokeText(hpTxt, m.x, ty); ctx.fillText(hpTxt, m.x, ty);
-      if (isFinite(m.life)) {
-        ctx.font = "bold 12px sans-serif"; ctx.lineWidth = 3; ctx.fillStyle = "#9fe6b2";
-        const tTxt = m.life.toFixed(1) + " s";
-        ctx.textBaseline = "top"; ctx.strokeText(tTxt, m.x, ty + 2); ctx.fillText(tTxt, m.x, ty + 2);
-      }
-      ctx.restore();
-    }
-  }
-}
-
-function drawBodyNecromancer(pose) {
-  ctx.fillStyle = "rgba(0,0,0,0.35)";
-  ctx.beginPath(); ctx.ellipse(0, 16.5, 18.7, 8.8, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.save();
-  // Humo dibujado al vuelo: no crea particulas ni afecta las invocaciones.
-  if (pose) {
-    for (let i = 0; i < 3; i++) {
-      ctx.save();
-      const drift = (pose.time * 0.35 + i / 3) % 1;
-      ctx.globalAlpha *= 0.18 * (1 - drift);
-      ctx.strokeStyle = "#a4d5b4"; ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      const x = Math.sin(pose.time * 1.2 + i * 2) * (9 + drift * 6);
-      ctx.moveTo(x - 3, 19 - drift * 30);
-      ctx.quadraticCurveTo(x + 5, 10 - drift * 30, x, 3 - drift * 30); ctx.stroke();
-      ctx.restore();
-    }
-    ctx.translate(pose.x, pose.y); ctx.rotate(pose.lean);
-    ctx.scale(1 + pose.breath * 0.005, 1 - pose.breath * 0.009);
-    ctx.fillStyle = "#29463a"; ctx.strokeStyle = "#628c71"; ctx.lineWidth = 0.8;
-    ctx.beginPath(); ctx.moveTo(-12, 6); ctx.lineTo(12, 6);
-    ctx.lineTo(16 + pose.cloth, 24); ctx.lineTo(6, 20); ctx.lineTo(-4 + pose.cloth, 26);
-    ctx.lineTo(-17 + pose.cloth, 22); ctx.closePath(); ctx.fill(); ctx.stroke();
-  }
-  ctx.shadowColor = "#9fe6b2"; ctx.shadowBlur = 8;
-  if (necroSprites.necromancer.ready) ctx.drawImage(necroSprites.necromancer.image, -28.6, -30.6, 57.2, 57.2);   // skin un 10 % mas grande (52 -> 57.2)
-  else { ctx.fillStyle = "#537663"; ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill(); }
-  if (pose) {
-    ctx.fillStyle = "#b6f2ca"; ctx.shadowBlur = 4 + (pose.breath + 1) * 2;
-    ctx.beginPath(); ctx.arc(0, 10, 1.7 + pose.release * 0.5, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.restore();
-}
-
-function drawNecromancerWeapon(pose) {
-  ctx.strokeStyle = "#292d30"; ctx.lineWidth = 6; ctx.lineCap = "round";
-  ctx.beginPath(); ctx.moveTo(2, 14); ctx.lineTo(26, -15); ctx.stroke();
-  ctx.strokeStyle = "#a5b7a0"; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(2, 14); ctx.lineTo(26, -15); ctx.stroke();
-  ctx.fillStyle = "#d3e5c6"; ctx.strokeStyle = "#26362f"; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(22, -17); ctx.quadraticCurveTo(43, -19, 42, 7);
-  ctx.quadraticCurveTo(34, -7, 22, -10); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = "#98edb0"; ctx.shadowColor = "#9fe6b2"; ctx.shadowBlur = 10;
-  ctx.beginPath(); ctx.arc(25, -13, 3, 0, Math.PI * 2); ctx.fill();
-  if (pose) {
-    ctx.strokeStyle = "#e0f5cb"; ctx.lineWidth = 0.8;
-    ctx.beginPath(); ctx.moveTo(25, -16); ctx.quadraticCurveTo(37, -15, 40, 1); ctx.stroke();
-    ctx.fillStyle = "#b0e7c0";
-    for (let i = 0; i < 2; i++) {
-      const a = pose.time * 1.1 + i * Math.PI;
-      ctx.beginPath(); ctx.arc(25 + Math.cos(a) * 5, -13 + Math.sin(a) * 5, 0.8, 0, Math.PI * 2); ctx.fill();
-    }
-  }
-}

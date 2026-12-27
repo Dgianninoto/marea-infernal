@@ -2,7 +2,7 @@
 /*
  * Marea Infernal - enemigos.js (demonios / enemigos)
  * Tipos y spawning (spawnEnemy), separacion/colisiones (separateEnemies, enemySeq,
- * ENEMY_DMG_MULT), IA de muerte (killEnemy), render (drawEnemy, drawAoe) y el jefe
+ * ENEMY_DMG_MULT), IA de muerte (killEnemy) y el jefe
  * Senor de la Marea con su escalado por oleada (spawnBoss, killBoss, drawBoss).
  * Depende de simbolos globales de mecanica.js y personajes.js (var/function).
  * Ultimo archivo cargado: arranca el juego al final.
@@ -111,8 +111,7 @@ function updateTrios(dt) {
       g.members.forEach(m => {
         const a = m.trio.a0 + m.trio.sweep * ease;       // el que se queda (sweep 0) conserva su angulo
         const R = m.trio.R + TRIO_RETREAT * ease;        // y todos retroceden TRIO_RETREAT px alejandose del jugador
-        m.x = clamp(p.x + Math.cos(a) * R, WALL + m.r, WORLD.w - WALL - m.r);
-        m.y = clamp(p.y + Math.sin(a) * R, WALL + m.r, WORLD.h - WALL - m.r);
+        moveHostile(m,p.x+Math.cos(a)*R-m.x,p.y+Math.sin(a)*R-m.y);
         state.particles.push({ x: m.x, y: m.y, vx: rand(-25, 25), vy: rand(-25, 25), life: 0.3, r: rand(3, 5), color: m.type === "bomber" ? "#ffd24a" : "#7fb3ff" });
       });
       if (g.burst > 0) g.burst -= dt;
@@ -148,50 +147,6 @@ function updateTrios(dt) {
 }
 
 // Efectos del trio por debajo de los bichos: lineas de union durante la carga, onda y guia del arco al dispersarse
-function drawTrios() {
-  if (!state.trios || !state.trios.length) return;
-  const p = state.player;
-  for (const g of state.trios) {
-    if (g.done) continue;
-    const [A, B, C] = g.members;
-    ctx.save();
-    if (g.phase === "charge") {
-      const k = clamp(g.t / TRIO_CHARGE, 0, 1);
-      const pulse = 0.5 + 0.5 * Math.sin(g.t * 30);
-      ctx.lineWidth = 2 + k * 2;
-      ctx.strokeStyle = "rgba(255,230,140," + (0.35 + 0.4 * pulse) + ")";
-      ctx.shadowBlur = 14; ctx.shadowColor = "#ffd24a";
-      ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.lineTo(C.x, C.y); ctx.closePath(); ctx.stroke();
-      for (const m of g.members) {
-        ctx.strokeStyle = m.type === "bomber" ? "rgba(255,210,74,0.9)" : "rgba(127,179,255,0.9)";
-        ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(m.x, m.y, m.r + 6 + (1 - k) * 16, 0, Math.PI * 2); ctx.stroke();
-      }
-    } else {
-      // guia del arco que recorre cada uno (horario / antihorario) con el jugador de centro
-      const k = clamp(g.t / TRIO_MOVE, 0, 1);
-      ctx.globalAlpha = 0.55 * (1 - k * 0.6);
-      ctx.lineWidth = 3; ctx.setLineDash([10, 8]);
-      for (const m of g.members) {
-        if (!m.trio || !m.trio.sweep) continue;
-        ctx.strokeStyle = m.trio.dir > 0 ? "#ffd24a" : "#7fb3ff";
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, m.trio.R + TRIO_RETREAT * k * k * (3 - 2 * k), m.trio.a0, m.trio.a0 + m.trio.sweep, m.trio.sweep < 0);
-        ctx.stroke();
-      }
-      ctx.setLineDash([]);
-      // onda de choque en el punto de partida
-      if (g.burst > 0) {
-        const b = 1 - g.burst / 0.45;
-        ctx.globalAlpha = 1 - b;
-        ctx.strokeStyle = "#fff"; ctx.lineWidth = 4;
-        ctx.shadowBlur = 20; ctx.shadowColor = "#ffd24a";
-        ctx.beginPath(); ctx.arc(A.x, A.y, 20 + b * 110, 0, Math.PI * 2); ctx.stroke();
-      }
-    }
-    ctx.restore();
-  }
-}
 
 // ---------------------------------------------------------------- Trio de jefes (Desafio final)
 // Misma habilidad que el trio dorado/azul, para los 3 jefes del Desafio final (constantes BOSS_TRIO_* en jefes.js).
@@ -242,8 +197,7 @@ function updateBossTrio(dt) {
       g.members.forEach(m => {
         const a = m.trio.a0 + m.trio.sweep * ease;       // el que se queda (sweep 0) conserva su angulo
         const R = m.trio.R + BOSS_TRIO_RETREAT * ease;   // y todos retroceden BOSS_TRIO_RETREAT px alejandose del jugador
-        m.x = clamp(p.x + Math.cos(a) * R, WALL + m.r, WORLD.w - WALL - m.r);
-        m.y = clamp(p.y + Math.sin(a) * R, WALL + m.r, WORLD.h - WALL - m.r);
+        moveHostile(m,p.x+Math.cos(a)*R-m.x,p.y+Math.sin(a)*R-m.y);
         state.particles.push({ x: m.x + rand(-m.r, m.r) * 0.6, y: m.y + rand(-m.r, m.r) * 0.6, vx: rand(-30, 30), vy: rand(-30, 30), life: 0.35, r: rand(4, 8), color: m.def.glow || "#ffd24a" });
       });
       if (g.burst > 0) g.burst -= dt;
@@ -270,53 +224,6 @@ function updateBossTrio(dt) {
   members.forEach((m, i) => { m.trio = { dir: i === 0 ? 0 : dirs[i - 1], a0: 0, R: 0, sweep: 0 }; });
   state.bossTrio = { members, phase: "charge", t: 0, burst: 0 };
   trioSnd("trioCharge", members[0].x, members[0].y);
-}
-
-// Efectos del trio de jefes bajo los sprites: union y auras durante el aviso, y arcos + onda al moverse
-function drawBossTrio() {
-  const g = state.bossTrio;
-  if (!g) return;
-  const p = state.player;
-  const [A, B, C] = g.members;
-  ctx.save();
-  if (g.phase === "charge") {
-    const k = clamp(g.t / BOSS_TRIO_CHARGE, 0, 1);
-    const pulse = 0.5 + 0.5 * Math.sin(g.t * 30);
-    ctx.lineWidth = 3 + k * 3;
-    ctx.strokeStyle = "rgba(255,255,255," + (0.3 + 0.4 * pulse) + ")";
-    ctx.shadowBlur = 18; ctx.shadowColor = "#ffffff";
-    ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.lineTo(C.x, C.y); ctx.closePath(); ctx.stroke();
-    for (const m of g.members) {
-      const col = m.def.glow || "#ffd24a";
-      ctx.strokeStyle = col; ctx.shadowColor = col;
-      ctx.globalAlpha = 0.6 + 0.4 * pulse;
-      ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.arc(m.x, m.y, m.r + 12 + (1 - k) * 34, 0, Math.PI * 2); ctx.stroke();
-    }
-  } else {
-    // guia del arco que recorre cada uno (horario / antihorario) con el jugador de centro
-    const k = clamp(g.t / BOSS_TRIO_MOVE, 0, 1);
-    ctx.globalAlpha = 0.6 * (1 - k * 0.6);
-    ctx.lineWidth = 5; ctx.setLineDash([14, 10]);
-    for (const m of g.members) {
-      if (!m.trio || !m.trio.sweep) continue;
-      const col = m.def.glow || "#ffd24a";
-      ctx.strokeStyle = col; ctx.shadowBlur = 16; ctx.shadowColor = col;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, m.trio.R + BOSS_TRIO_RETREAT * k * k * (3 - 2 * k), m.trio.a0, m.trio.a0 + m.trio.sweep, m.trio.sweep < 0);
-      ctx.stroke();
-    }
-    ctx.setLineDash([]);
-    // onda de choque en el jefe que se queda
-    if (g.burst > 0) {
-      const b = 1 - g.burst / 0.5;
-      ctx.globalAlpha = 1 - b;
-      ctx.strokeStyle = "#fff"; ctx.lineWidth = 5;
-      ctx.shadowBlur = 24; ctx.shadowColor = A.def.glow || "#ffd24a";
-      ctx.beginPath(); ctx.arc(A.x, A.y, A.r + b * 200, 0, Math.PI * 2); ctx.stroke();
-    }
-  }
-  ctx.restore();
 }
 
 function separateEnemies() {
@@ -353,8 +260,8 @@ function separateEnemies() {
             const me = e.r * e.r, mo = o.r * o.r;       // "mass" ~ area
             const pe = overlap * mo / (me + mo);         // e moves away from o
             const po = overlap * me / (me + mo);         // o moves away from e
-            e.x -= nx * pe; e.y -= ny * pe;
-            o.x += nx * po; o.y += ny * po;
+            moveHostile(e,-nx*pe,-ny*pe);
+            moveHostile(o,nx*po,ny*po);
           }
         }
       }
@@ -371,13 +278,14 @@ function separateEnemies() {
       let d = Math.sqrt(d2);
       if (d < 0.001) { dx = 1; dy = 0; d = 1; }
       const push = min - d;
-      e.x += (dx / d) * push; e.y += (dy / d) * push;
+      moveHostile(e,(dx/d)*push,(dy/d)*push);
     }
   }
   // keep everyone inside the arena
   for (const e of list) {
     e.x = clamp(e.x, WALL + e.r, WORLD.w - WALL - e.r);
     e.y = clamp(e.y, WALL + e.r, WORLD.h - WALL - e.r);
+    placeHostile(e);
   }
 }
 
@@ -481,6 +389,7 @@ function spawnEnemy() {
   }
   e.r *= ENEMY_SIZE_MULT;
   e.speed *= 0.75 * 1.1; // -25% from the original, then +10% (net x0.825)
+  placeHostile(e);
   state.enemies.push(e);
 }
 
@@ -497,7 +406,7 @@ function startFinalChallenge() {
   state.finalBossList = [];
   const a0 = rand(0, Math.PI * 2);
   defs.forEach((d, i) => spawnBoss(d, i + 1, defs.length, a0 + i * (Math.PI * 2 / defs.length)));
-  showWarning("\u00a1DESAF\u00cdO FINAL!<br><span style='color:#ff3a1a;font-size:20px'>" + defs.map(d => d.name).join(" \u00b7 ") + "</span><br><span style='font-size:16px'>" + bossHpFor(BOSS_FINAL_HP).toLocaleString("es") + " de vida cada uno</span>");
+  showWarning("\u00a1DESAF\u00cdO FINAL!<br><span class='notice-final'>" + defs.map(d => d.name).join(" \u00b7 ") + "</span><br><span class='notice-xs'>" + bossHpFor(BOSS_FINAL_HP).toLocaleString("es") + " de vida cada uno</span>");
   floatText(state.player.x, state.player.y - 56, "DESAF\u00cdO FINAL", "#ff5050");
   state.shake = 24;
   updateHud();
@@ -518,9 +427,9 @@ function spawnBoss(forcedDef, finalIdx, finalTotal, angle) {
   const def = forcedDef || bossForWave(w);
   const bossHp = bossHpFor(isFinal ? BOSS_FINAL_HP : def.hp);
   let title = "\u00a1" + def.name + "<br>ha despertado!";
-  if (isFinal) title = "\u00a1DESAFÍO FINAL " + finalIdx + "/" + finalTotal + "!<br><span style='color:" + (def.glow || "#ff3a1a") + ";font-size:20px'>" + def.name + " \u2014 " + bossHp.toLocaleString("es") + " de vida</span>";
-  else if (hasLeap && hasBombs) title = "\u00a1" + def.name + "<br><span style='color:#ff9d4d;font-size:18px'>\u2014 Salto, lluvia de fuego y rayo \u2014</span>";
-  else if (hasLeap)             title = "\u00a1" + def.name + "<br><span style='color:#6affa0;font-size:18px'>\u2014 Salto aplastante \u2014</span>";
+  if (isFinal) title = `¡DESAFÍO FINAL ${finalIdx}/${finalTotal}!<br><span class="notice-md boss-glow boss-glow-${def.id}">${def.name} — ${bossHp.toLocaleString("es")} de vida</span>`;
+  else if (hasLeap && hasBombs) title = "\u00a1" + def.name + "<br><span class='notice-skills'>\u2014 Salto, lluvia de fuego y rayo \u2014</span>";
+  else if (hasLeap)             title = "\u00a1" + def.name + "<br><span class='notice-leap'>\u2014 Salto aplastante \u2014</span>";
 
   const boss = {
     x, y,
@@ -544,6 +453,7 @@ function spawnBoss(forcedDef, finalIdx, finalTotal, angle) {
     trio: null,                         // estado del trio de jefes (solo Desafio final)
     trioCd: isFinal ? 4 : Infinity,     // enfriamiento del trio
   };
+  placeHostile(boss);
   state.bosses.push(boss);
   if (isFinal) state.finalBossList.push(boss);
   state.boss = state.bosses[0] || null;
@@ -592,7 +502,7 @@ function killBoss(boss) {
   if (state.bosses.length === 0) bossWrap.style.display = "none";
   spawnChest(boss.x, boss.y);
   floatText(boss.x, boss.y - 60, "¡Cofre del jefe!", "#ffd84d");
-  showWarning(boss.isFinal && state.bosses.length > 0 ? "¡" + boss.def.name + "<br>derrotado!<br><span style='font-size:16px'>Quedan " + state.bosses.length + "</span>" : "¡" + boss.def.name + "<br>derrotado!");
+  showWarning(boss.isFinal && state.bosses.length > 0 ? "¡" + boss.def.name + "<br>derrotado!<br><span class='notice-xs'>Quedan " + state.bosses.length + "</span>" : "¡" + boss.def.name + "<br>derrotado!");
   state.shake = 22;
   Sound.bossdie();
   gainXp(boss.xp);
@@ -613,275 +523,6 @@ function killBoss(boss) {
     state.victoryDelay = 3;
     state.enemies = []; state.bossBullets = []; state.aoes = []; state.beams = []; state.toSpawn = 0; state.alive = 0;
   }
-}
-
-// Load once; cache a white silhouette for damage and teleport flashes.
-// Relative image URLs also work when index.html is opened directly via file://.
-var enemySprites = Object.create(null);
-for (const type of ["imp", "hound", "brute", "leaper", "bomber", "caster"]) {
-  const img = new Image();
-  const sprite = enemySprites[type] = { image: img, white: null, ready: false };
-  img.onload = () => {
-    const white = document.createElement("canvas");
-    white.width = white.height = 192;
-    const tint = white.getContext("2d");
-    tint.drawImage(img, 0, 0, 192, 192);
-    tint.globalCompositeOperation = "source-in";
-    tint.fillStyle = "#fff";
-    tint.fillRect(0, 0, 192, 192);
-    sprite.white = white;
-    sprite.ready = true;
-  };
-  img.src = "assets/enemies/" + type + ".svg?v=266";
-}
-
-function drawEnemySprite(e) {
-  const sprite = enemySprites[e.type];
-  if (!sprite || !sprite.ready) return false;
-  // Artwork has padding inside its viewBox: visible body stays near the collision radius.
-  const size = e.r * 2.4;
-  const x = e.x - size / 2, y = e.y - size / 2;
-  ctx.save();
-  ctx.shadowColor = e.color;
-  ctx.shadowBlur = 6;
-  ctx.drawImage(e.flash > 0 ? sprite.white : sprite.image, x, y, size, size);
-  let glow = 0;
-  if (e.tpCharge > 0) {
-    const k = clamp(1 - e.tpCharge / TP_CHARGE_TIME, 0, 1);
-    glow = 0.55 + 0.45 * k;
-    ctx.shadowBlur = 22 + k * 22;
-  }
-  if (e.tpArrive > 0 && Math.floor(e.tpArrive * 20) % 2 === 0) {
-    glow = 0.9;
-    ctx.shadowBlur = 26;
-  }
-  if (glow > 0) {
-    ctx.globalAlpha = glow;
-    ctx.shadowColor = "#fff";
-    ctx.drawImage(sprite.white, x, y, size, size);
-  }
-  ctx.restore();
-  return true;
-}
-
-function drawEnemy(e) {
-  if (e.type === "goblin") {
-    drawGoblin(e);
-    return;
-  }
-  const hasSprite = drawEnemySprite(e);
-  // Keep the original body as a fallback while images load or if a file is missing.
-  if (!hasSprite) {
-    ctx.save();
-    if (e.flash > 0) ctx.globalAlpha = 0.9;
-    // spiky demon body
-    const spikes = e.type === "brute" ? 8 : 6;
-    ctx.beginPath();
-    for (let i = 0; i < spikes * 2; i++) {
-      const ang = (i / (spikes * 2)) * Math.PI * 2;
-      const rr = (i % 2 === 0) ? e.r : e.r * 0.62;
-      const px = e.x + Math.cos(ang) * rr;
-      const py = e.y + Math.sin(ang) * rr;
-      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-    }
-    ctx.closePath();
-    // thick black outline so enemies read clearly against floor and loot
-    ctx.lineJoin = "round";
-    ctx.lineWidth = 3.5; ctx.strokeStyle = "#000"; ctx.stroke();
-    // fill with glow
-    ctx.shadowBlur = 10; ctx.shadowColor = e.color;
-    ctx.fillStyle = e.flash > 0 ? "#fff" : e.color;
-    ctx.fill();
-    // cargando el teletransporte: brilla en blanco (pulso rapido)
-    if (e.tpCharge > 0) {
-      const k = 1 - e.tpCharge / TP_CHARGE_TIME; // 0 -> 1 mientras carga
-      ctx.shadowBlur = 22 + k * 22; ctx.shadowColor = "#fff";
-      ctx.fillStyle = "rgba(255,255,255," + (0.55 + 0.45 * k) + ")";
-      ctx.fill();
-    }
-    // recien reaparecido: parpadea en blanco (inofensivo)
-    if (e.tpArrive > 0 && Math.floor(e.tpArrive * 20) % 2 === 0) {
-      ctx.shadowBlur = 26; ctx.shadowColor = "#fff";
-      ctx.fillStyle = "rgba(255,255,255,0.9)";
-      ctx.fill();
-    }
-    ctx.restore();
-    // eyes
-    ctx.fillStyle = "#ffe36a";
-    const ex = e.x, ey = e.y;
-    ctx.beginPath(); ctx.arc(ex - e.r * 0.3, ey - e.r * 0.1, e.r * 0.14, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(ex + e.r * 0.3, ey - e.r * 0.1, e.r * 0.14, 0, Math.PI * 2); ctx.fill();
-  }
-  // per-type cue so the special enemies read at a glance
-  if (e.type === "leaper") {
-    // ring around the body; brighter while mid-leap
-    ctx.strokeStyle = e.leaping > 0 ? "rgba(140,255,180,0.9)" : "rgba(110,255,160,0.35)";
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 5, 0, Math.PI * 2); ctx.stroke();
-  } else if (e.type === "caster" && !hasSprite) {
-    // arcane core
-    ctx.fillStyle = "rgba(127,179,255,0.9)";
-    ctx.beginPath(); ctx.arc(e.x, e.y, e.r * 0.3, 0, Math.PI * 2); ctx.fill();
-  } else if (e.type === "bomber") {
-    // pulsing warning dot on top
-    const t = performance.now() / 200;
-    ctx.fillStyle = "rgba(255,180,60," + (0.5 + Math.sin(t) * 0.4) + ")";
-    ctx.beginPath(); ctx.arc(e.x, e.y - e.r - 6, 4, 0, Math.PI * 2); ctx.fill();
-  }
-  // hp bar
-  if (e.hp < e.maxHp) {
-    const w = e.r * 2;
-    ctx.fillStyle = "rgba(0,0,0,0.6)";
-    ctx.fillRect(e.x - w / 2, e.y - e.r - 10, w, 4);
-    ctx.fillStyle = "#e0241c";
-    ctx.fillRect(e.x - w / 2, e.y - e.r - 10, w * clamp(e.hp / e.maxHp, 0, 1), 4);
-  }
-}
-
-// Memoria exclusiva del dibujo: no añade propiedades ni modifica temporizadores de combate.
-var dangerVisualDurations = new WeakMap();
-function dangerWarningProgress(z) {
-  if (!(z.warn > 0)) return 1;
-  let duration = dangerVisualDurations.get(z);
-  if (!duration || z.warn > duration) {
-    duration = z.warn;
-    dangerVisualDurations.set(z, duration);
-  }
-  return clamp(1 - z.warn / duration, 0, 1);
-}
-
-function drawDangerCircle(x, y, radius, progress, landing) {
-  ctx.save();
-  ctx.fillStyle = "rgba(18,6,8,0.24)";
-  ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = "rgba(255,83,48," + (0.12 + progress * 0.12) + ")";
-  ctx.beginPath(); ctx.arc(x, y, radius * progress, 0, Math.PI * 2); ctx.fill();
-  // Borde oscuro continuo debajo del aviso discontinuo: se ve sobre hielo, fuego y sangre.
-  ctx.setLineDash([]); ctx.strokeStyle = "rgba(12,5,7,0.95)"; ctx.lineWidth = 7;
-  ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.stroke();
-  ctx.setLineDash([10, 6]); ctx.strokeStyle = "#ff9b70"; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.strokeStyle = "#fff0ce"; ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.arc(x, y, Math.max(1, radius - 5), -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2); ctx.stroke();
-  if (landing) {
-    // Cuatro flechas interiores identifican el aterrizaje sin agrandar el area marcada.
-    ctx.strokeStyle = "#ffe3bf"; ctx.lineWidth = 2.5;
-    for (let i = 0; i < 4; i++) {
-      ctx.save(); ctx.translate(x, y); ctx.rotate(i * Math.PI / 2);
-      const outer = radius * 0.70, inner = radius * 0.52, width = Math.min(9, radius * 0.12);
-      ctx.beginPath(); ctx.moveTo(outer, -width); ctx.lineTo(inner, 0); ctx.lineTo(outer, width); ctx.stroke();
-      ctx.restore();
-    }
-  }
-  ctx.restore();
-}
-
-function drawAoe(z) {
-  if (z.warn > 0) {
-    drawDangerCircle(z.x, z.y, z.r, dangerWarningProgress(z), false);
-    return;
-  }
-  ctx.save();
-  ctx.setLineDash([]);
-  ctx.shadowBlur = 18; ctx.shadowColor = "#ff7a2a";
-  ctx.fillStyle = "rgba(255,138,58," + (0.35 + clamp(z.active / 0.35, 0, 1) * 0.45) + ")";
-  ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.fill();
-  // El borde sigue visible durante toda la fase activa, aunque el interior se desvanezca.
-  ctx.shadowBlur = 0; ctx.strokeStyle = "#190708"; ctx.lineWidth = 7;
-  ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = "#ffe4b5"; ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.stroke();
-  ctx.restore();
-}
-
-// Rayo del jefe: durante el aviso se ve el rectangulo por donde saldra y se va rellenando; al dispararse brilla.
-function drawBeam(z) {
-  ctx.save();
-  ctx.translate(z.x, z.y); ctx.rotate(z.ang);
-  const L = z.len, W = z.w;
-  if (z.warn > 0) {
-    const prog = clamp(1 - z.warn / z.warnMax, 0, 1);
-    ctx.fillStyle = "rgba(18,6,8,0.35)";
-    ctx.fillRect(0, -W / 2, L, W);
-    ctx.fillStyle = "rgba(255,60,40," + (0.12 + prog * 0.28) + ")";
-    ctx.fillRect(0, -W * prog / 2, L, W * prog);
-    ctx.setLineDash([]); ctx.strokeStyle = "#160609"; ctx.lineWidth = 7;
-    ctx.strokeRect(0, -W / 2, L, W);
-    ctx.strokeStyle = "#ffa37b";
-    ctx.lineWidth = 3; ctx.setLineDash([14, 8]);
-    ctx.strokeRect(0, -W / 2, L, W);
-    ctx.setLineDash([]);
-    // Flechas dentro del corredor muestran el recorrido del rayo.
-    ctx.strokeStyle = "rgba(255,235,204," + (0.45 + prog * 0.4) + ")"; ctx.lineWidth = 2;
-    const arrow = Math.min(8, W * 0.22);
-    for (let x = 28; x + arrow < L; x += 64) {
-      ctx.beginPath(); ctx.moveTo(x - arrow, -arrow); ctx.lineTo(x, 0); ctx.lineTo(x - arrow, arrow); ctx.stroke();
-    }
-  } else {
-    ctx.setLineDash([]);
-    ctx.globalAlpha = 0.45 + clamp(z.active / z.activeMax, 0, 1) * 0.55;
-    ctx.shadowBlur = 30; ctx.shadowColor = "#ff4a2a";
-    ctx.fillStyle = "#ff4a2a";
-    ctx.fillRect(0, -W / 2, L, W);
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = "#fff4d0";
-    ctx.fillRect(0, -W * 0.2, L, W * 0.4);
-    ctx.globalAlpha = 1; ctx.strokeStyle = "#180608"; ctx.lineWidth = 6;
-    ctx.strokeRect(0, -W / 2, L, W);
-    ctx.strokeStyle = "#ffd5a8"; ctx.lineWidth = 2;
-    ctx.strokeRect(0, -W / 2, L, W);
-  }
-  ctx.restore();
-}
-
-function drawBoss(b) {
-  const t = performance.now() / 300;
-  ctx.save();
-
-  // Indicador de aterrizaje: zona del impacto (radio BOSS_LEAP_R) en el suelo, con un circulo interior que crece hasta llenarla
-  if (b.hasLeap && b.leaping > 0 && b.leapTx != null) {
-    const prog = clamp(1 - b.leaping / (BOSS_LEAP_WARN + (b.leapTime || 0.4)), 0, 1);
-    drawDangerCircle(b.leapTx, b.leapTy, BOSS_LEAP_R, prog, true);
-  }
-
-  // Indicador de salto: sombra verde bajo el jefe cuando salta
-  if (b.hasLeap && b.leaping > 0) {
-    ctx.save();
-    const leapPulse = 0.5 + Math.sin(t * 8) * 0.4;
-    ctx.strokeStyle = "rgba(106,255,160," + leapPulse + ")";
-    ctx.lineWidth = 4;
-    ctx.shadowBlur = 18; ctx.shadowColor = "#6affa0";
-    ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 10, 0, Math.PI * 2); ctx.stroke();
-    ctx.restore();
-  }
-
-  // Anillo de lluvia de fuego pulsante cuando hasBombs y en cooldown bajo
-  if (b.hasBombs && b.bombRainCd < 3.5 && b.leaping <= 0) {
-    ctx.save();
-    const firePulse = 0.3 + Math.sin(t * 5) * 0.3;
-    ctx.strokeStyle = "rgba(255,157,77," + (firePulse + 0.4) + ")";
-    ctx.lineWidth = 3.5;
-    ctx.shadowBlur = 22; ctx.shadowColor = "#ff9d4d";
-    ctx.setLineDash([8, 5]);
-    ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 16, 0, Math.PI * 2); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.restore();
-  }
-
-  // Sprite SVG del jefe (rasterizado en jefes.js). Escala: el cuerpo del SVG coincide con b.r.
-  const def = b.def, spr = def && (b.flash > 0 ? def.flashSprite : def.sprite);
-  const size = BOSS_SPRITE_UNITS * (b.r / BOSS_BODY_UNITS);
-  const pulse = 1 + Math.sin(t * 2) * 0.025 + (b.leaping > 0 ? 0.08 : 0);
-  ctx.shadowBlur = 36 + (b.hasBombs ? 14 : 0);
-  ctx.shadowColor = (def && def.glow) || (b.hasBombs ? "#ff6a00" : (b.hasLeap ? "#6affa0" : "#ff2a1a"));
-  if (spr) {
-    ctx.drawImage(spr, b.x - size * pulse / 2, b.y - size * pulse / 2, size * pulse, size * pulse);
-  } else { // el sprite aun no cargo: circulo de respaldo
-    ctx.fillStyle = b.flash > 0 ? "#fff" : b.color;
-    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.restore();
 }
 
 // ---------------------------------------------------------------- Duende del Tesoro (Goblin de Diablo)
@@ -920,6 +561,7 @@ function spawnGoblin(x, y) {
     wasChanneling: false, portalTick: 0.4, // sonidos del portal
   };
   state.enemies.push(e);
+  placeHostile(e);
   if (Sound && Sound.goblin) Sound.goblin();
   for (let i = 0; i < 24; i++) {
     const a = rand(0, Math.PI * 2), s = rand(50, 200);
@@ -1059,8 +701,7 @@ function updateGoblin(e, dt, p, dx, dy, d) {
   if (!channeling) {
     e.vx = fleeX * moveSpd;
     e.vy = fleeY * moveSpd;
-    e.x += e.vx * dt;
-    e.y += e.vy * dt;
+    moveHostile(e,e.vx*dt,e.vy*dt);
     if (fleeX !== 0) e.facing = fleeX > 0 ? 1 : -1;
   } else {
     e.vx = 0;
@@ -1156,7 +797,7 @@ function killGoblin(e) {
 
   gainXp(e.xp || 100);
   state.shake = Math.max(state.shake, 14);
-  floatText(e.x, e.y - 45, "¡DUENDE ANIQUILADO! +" + totalAsh + "🔥", "#ffd84d");
+  floatText(e.x, e.y - 45, "¡KRAMPUS DERROTADO! +" + totalAsh + "🔥", "#ffd84d");
 
   // Lluvia explosiva de orbes de ceniza que suman 200 (afectados por bonus de cenizas)
   const orbCount = 10;
@@ -1200,312 +841,6 @@ function killGoblin(e) {
       color: pick(["#ffd84d", "#ff9d4d", "#ff5252", "#2ecc71", "#ffffff", "#f1c40f", "#e056fd"])
     });
   }
-}
-
-function drawSparkle(ctx, x, y, size) {
-  ctx.beginPath();
-  ctx.moveTo(x, y - size);
-  ctx.lineTo(x + size * 0.3, y - size * 0.3);
-  ctx.lineTo(x + size, y);
-  ctx.lineTo(x + size * 0.3, y + size * 0.3);
-  ctx.lineTo(x, y + size);
-  ctx.lineTo(x - size * 0.3, y + size * 0.3);
-  ctx.lineTo(x - size, y);
-  ctx.lineTo(x - size * 0.3, y - size * 0.3);
-  ctx.closePath();
-  ctx.fill();
-}
-
-// Screen-space locator: only appears once the entire goblin is outside the viewport.
-function goblinIndicatorPosition(e) {
-  const gx = (e.x - cam.x) * zoom;
-  const gy = (e.y - (e.hopHeight || 0) - cam.y) * zoom;
-  const extent = 40 * (e.r / 18) * zoom;
-  if (gx + extent >= 0 && gx - extent <= W && gy + extent >= 0 && gy - extent <= H) return null;
-  // Leave room for the top HUD and bottom ability dock; sizes remain in screen pixels.
-  const left = Math.min(44, W * 0.15), right = W - left;
-  const top = Math.min(96, H * 0.2), bottom = H - Math.min(140, H * 0.2);
-  const cx = (left + right) / 2, cy = (top + bottom) / 2;
-  const dx = gx - cx, dy = gy - cy;
-  const tx = dx ? (dx > 0 ? right - cx : left - cx) / dx : Infinity;
-  const ty = dy ? (dy > 0 ? bottom - cy : top - cy) / dy : Infinity;
-  const t = Math.min(tx, ty);
-  const x = cx + dx * t, y = cy + dy * t;
-  return { x, y, angle: Math.atan2(gy - y, gx - x) };
-}
-
-function drawGoblinIndicator(ctx) {
-  const goblin = state.enemies.find(e => e.type === "goblin" && e.hp > 0);
-  if (!goblin) return;
-  const pos = goblinIndicatorPosition(goblin);
-  if (!pos) return;
-  ctx.save();
-  ctx.translate(pos.x, pos.y);
-  ctx.shadowColor = "#ffe287"; ctx.shadowBlur = 14;
-  ctx.fillStyle = "rgba(20,12,8,0.9)";
-  ctx.strokeStyle = "#ffd84d"; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(0, 0, 19, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.save();
-  ctx.rotate(pos.angle);
-  ctx.fillStyle = "#ffd84d";
-  ctx.beginPath(); ctx.moveTo(13, 0); ctx.lineTo(-8, -9);
-  ctx.lineTo(-4, 0); ctx.lineTo(-8, 9); ctx.closePath(); ctx.fill();
-  ctx.restore();
-  ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center";
-  ctx.lineWidth = 4; ctx.strokeStyle = "#140c08";
-  ctx.strokeText("Krampus", 0, 36);
-  ctx.fillStyle = "#ffe59b"; ctx.fillText("Krampus", 0, 36);
-  ctx.restore();
-}
-
-// Krampus: cache the artwork and its damage silhouette once; goblin behavior stays unchanged.
-var goblinSprite = { image: new Image(), white: null, ready: false };
-goblinSprite.image.onload = () => {
-  const white = document.createElement("canvas");
-  white.width = white.height = 192;
-  const tint = white.getContext("2d");
-  tint.drawImage(goblinSprite.image, 0, 0, 192, 192);
-  tint.globalCompositeOperation = "source-in";
-  tint.fillStyle = "#fff";
-  tint.fillRect(0, 0, 192, 192);
-  goblinSprite.white = white;
-  goblinSprite.ready = true;
-};
-goblinSprite.image.src = "assets/goblin/krampus.svg";
-
-function drawGoblin(e) {
-  // Sombra dinámica en el suelo según la altura del salto
-  const hopH = e.hopHeight || 0;
-  const shadowScale = clamp(1 - (hopH / 30), 0.45, 1);
-  ctx.save();
-  ctx.fillStyle = "rgba(0,0,0," + (0.45 * shadowScale) + ")";
-  ctx.beginPath();
-  ctx.ellipse(e.x, e.y + 6, (e.r + 2) * shadowScale, ((e.r + 2) * 0.45) * shadowScale, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-
-  // Portal de escape dimensional si está canalizando
-  if (e.channeling) {
-    const t = performance.now() / 200;
-    ctx.save();
-    ctx.translate(e.x, e.y + 4);
-    ctx.scale(1, 0.45);
-    const PR = 75; // radio del portal: ~150 px de ancho (ovalado por el scale vertical)
-    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, PR);
-    grad.addColorStop(0, "rgba(255, 244, 176, 0.9)");
-    grad.addColorStop(0.6, "rgba(241, 196, 15, 0.55)");
-    grad.addColorStop(1, "rgba(255, 216, 77, 0)");
-    ctx.fillStyle = grad;
-    ctx.beginPath(); ctx.arc(0, 0, PR, 0, Math.PI * 2); ctx.fill();
-
-    ctx.rotate(t);
-    ctx.strokeStyle = "rgba(255, 244, 176, 0.85)";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    for (let a = 0; a < Math.PI * 4; a += 0.2) {
-      const pr = 6 + a * 5.4;
-      const px = Math.cos(a) * pr, py = Math.sin(a) * pr;
-      if (a === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-    }
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  // Dibujo del Duende
-  ctx.save();
-  ctx.translate(e.x, e.y - hopH);
-  ctx.scale(e.r / 18, e.r / 18);
-  if (e.facing === -1) {
-    ctx.scale(-1, 1);
-  }
-
-  // Deformación de salto y aterrizaje (squash & stretch)
-  const sinHop = Math.sin(e.hopPhase || 0);
-  let sx = 1, sy = 1;
-  if (sinHop > 0.35) {
-    sx = 0.88; sy = 1.14; // estiramiento en el aire
-  } else if (sinHop < 0.1 && sinHop > -0.3) {
-    sx = 1.15; sy = 0.88; // aplastamiento al aterrizar
-  }
-  ctx.scale(sx, sy);
-
-  ctx.shadowColor = "#ffe17a";
-  ctx.shadowBlur = 12;
-
-  if (e.flash > 0) ctx.globalAlpha = 0.85;
-
-  if (goblinSprite.ready) {
-    ctx.drawImage(e.flash > 0 ? goblinSprite.white : goblinSprite.image, -36, -36, 64, 64);
-    // Keep the glint on the treasure, following the jump and facing direction.
-    const sparkleTime = performance.now() / 250;
-    ctx.save();
-    ctx.globalAlpha *= 0.5 + Math.sin(sparkleTime) * 0.5;
-    ctx.fillStyle = "#fff2c5";
-    drawSparkle(ctx, -16, -27, 3 + Math.sin(sparkleTime));
-    ctx.restore();
-  } else {
-    // 1. Saco de botín gigante sobrecargado en la espalda
-    ctx.save();
-    const jiggle = Math.sin((e.hopPhase || 0) * 0.8) * 0.1;
-    ctx.rotate(jiggle - 0.15);
-
-    ctx.shadowColor = "#ffd84d";
-    ctx.shadowBlur = 12;
-
-    // Cuerpo del saco de cuero
-    const sackGrad = ctx.createRadialGradient(-10, -8, 2, -10, -6, 20);
-    sackGrad.addColorStop(0, "#a06535");
-    sackGrad.addColorStop(0.7, "#6b3e1b");
-    sackGrad.addColorStop(1, "#42220c");
-    ctx.fillStyle = sackGrad;
-    ctx.strokeStyle = "#2e1506";
-    ctx.lineWidth = 2;
-
-    ctx.beginPath();
-    ctx.ellipse(-12, -4, 15, 17, -0.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Costuras del saco
-    ctx.strokeStyle = "#d4a373";
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(-16, -6); ctx.lineTo(-12, -2);
-    ctx.moveTo(-15, -3); ctx.lineTo(-13, -5);
-    ctx.stroke();
-
-    // Cuerda dorada del saco
-    ctx.fillStyle = "#ffd84d";
-    ctx.fillRect(-15, -19, 8, 3.5);
-
-    // Monedas y gemas desbordándose
-    ctx.fillStyle = "#ffe066";
-    ctx.beginPath(); ctx.arc(-13, -22, 3.2, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(-9, -21, 2.8, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(-15, -20, 2.5, 0, Math.PI * 2); ctx.fill();
-
-    // Rubí brillante
-    ctx.fillStyle = "#ff3366";
-    ctx.beginPath();
-    ctx.moveTo(-11, -25); ctx.lineTo(-8, -22); ctx.lineTo(-11, -19); ctx.lineTo(-14, -22);
-    ctx.closePath(); ctx.fill();
-
-    // Esmeralda brillante
-    ctx.fillStyle = "#00e676";
-    ctx.beginPath();
-    ctx.moveTo(-7, -23); ctx.lineTo(-5, -20); ctx.lineTo(-7, -17); ctx.lineTo(-9, -20);
-    ctx.closePath(); ctx.fill();
-
-    // Brillo titilante
-    const sparkleTime = performance.now() / 250;
-    const sparkleAlpha = 0.5 + Math.sin(sparkleTime) * 0.5;
-    ctx.fillStyle = "rgba(255, 255, 255, " + sparkleAlpha + ")";
-    drawSparkle(ctx, -10, -26, 4 + Math.sin(sparkleTime) * 1.5);
-
-    ctx.restore();
-
-    // 2. Patas y cuerpo del Duende
-    const legSwing = Math.sin((e.hopPhase || 0) * 1.2) * 5;
-    ctx.fillStyle = "#1e392a";
-    ctx.beginPath(); ctx.ellipse(-6 + legSwing, 12, 4.5, 3, 0.2, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(6 - legSwing, 12, 4.5, 3, -0.2, 0, Math.PI * 2); ctx.fill();
-
-    // Túnica carmesí
-    ctx.fillStyle = "#8e1b24";
-    ctx.strokeStyle = "#38070b";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(-3, 0); ctx.lineTo(9, 1); ctx.lineTo(7, 10); ctx.lineTo(-5, 9);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-
-    // Cinturón dorado
-    ctx.fillStyle = "#d4af37";
-    ctx.fillRect(-4, 5, 12, 2.5);
-
-    // Brazo sujetando la correa
-    ctx.fillStyle = "#27ae60";
-    ctx.strokeStyle = "#145a32";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.ellipse(3, 4, 3.5, 5, 0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-    // 3. Cabeza y rostro del Duende
-    ctx.save();
-    ctx.translate(5, -6);
-
-    // Orejas puntiagudas características
-    ctx.fillStyle = "#27ae60";
-    ctx.strokeStyle = "#145a32";
-    ctx.beginPath();
-    ctx.moveTo(-4, -1); ctx.lineTo(-15, -6); ctx.lineTo(-4, 4);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#e07b89";
-    ctx.beginPath();
-    ctx.moveTo(-4, 0); ctx.lineTo(-12, -5); ctx.lineTo(-4, 3);
-    ctx.closePath(); ctx.fill();
-
-    // Cabeza base
-    ctx.fillStyle = e.flash > 0 ? "#ffffff" : "#2ecc71";
-    ctx.strokeStyle = "#145a32";
-    ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.ellipse(0, 0, 8.5, 7.5, 0.1, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-    // Nariz curva prominente
-    ctx.fillStyle = "#27ae60";
-    ctx.beginPath(); ctx.moveTo(4, 0); ctx.lineTo(12, 2); ctx.lineTo(4, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
-
-    // Ojos brillantes amarillos
-    ctx.fillStyle = "#fff066";
-    ctx.shadowColor = "#ffd84d";
-    ctx.shadowBlur = 6;
-    ctx.beginPath(); ctx.ellipse(3, -2, 3.2, 4, 0.1, 0, Math.PI * 2); ctx.fill();
-
-    // Pupila mirando hacia atrás (al jugador)
-    ctx.fillStyle = "#111";
-    ctx.shadowBlur = 0;
-    ctx.beginPath(); ctx.arc(1.8, -2, 1.4, 0, Math.PI * 2); ctx.fill();
-
-    // Sonrisa pícara con colmillo
-    ctx.strokeStyle = "#145a32";
-    ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.arc(2, 4, 4, 0.2, Math.PI * 0.8); ctx.stroke();
-
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath(); ctx.moveTo(3, 4); ctx.lineTo(4, 6.5); ctx.lineTo(5, 4); ctx.closePath(); ctx.fill();
-
-    // Pequeña capucha
-    ctx.fillStyle = "#8e1b24";
-    ctx.beginPath(); ctx.moveTo(-5, -6); ctx.lineTo(1, -12); ctx.lineTo(6, -6); ctx.closePath(); ctx.fill();
-
-    ctx.restore(); // fin cabeza
-  }
-  ctx.restore(); // fin cuerpo duende
-
-  // Interfaz flotante: Nombre + Barra de vida
-  const barW = 36;
-  const barY = e.y - hopH - 26 * (e.r / 18);
-
-  ctx.fillStyle = "rgba(0,0,0,0.7)";
-  roundRect(e.x - barW / 2 - 2, barY - 12, barW + 4, 18, 3);
-  ctx.fill();
-
-  ctx.fillStyle = "#ffd84d";
-  ctx.font = "bold 9px sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText("💰 Krampus 💰", e.x, barY - 3);
-
-  ctx.fillStyle = "rgba(40, 10, 10, 0.8)";
-  ctx.fillRect(e.x - barW / 2, barY, barW, 3.5);
-  ctx.fillStyle = "#2ecc71";
-  const hpPct = clamp(e.hp / e.maxHp, 0, 1);
-  ctx.fillRect(e.x - barW / 2, barY, barW * hpPct, 3.5);
-
-  if (e.channeling) {
-    ctx.fillStyle = "#ff7675";
-    ctx.font = "bold 10px sans-serif";
-    ctx.fillText("¡Portal! " + Math.max(0, GOBLIN_PORTAL_CHANNEL - e.portalTime).toFixed(1) + "s", e.x, barY - 14);
-  }
-
-  ctx.textAlign = "left";
 }
 
 // ---------------------------------------------------------------- Arranque

@@ -1,0 +1,67 @@
+{
+  "B1": {
+    "file": "boss-b1.glb",
+    "height": 4.105742931365967,
+    "name": "Kraken Abisal"
+  },
+  "krampus": {
+    "file": "krampus.glb",
+    "height": 3.220745801925659,
+    "name": "Krampus, el Saqueador"
+  },
+  "B2": {
+    "file": "boss-b2.glb",
+    "height": 3.7884113788604736,
+    "name": "Coloso Abisal",
+    "locomotion": "walk",
+    "gait": "heavy",
+    "revision": 2
+  },
+  "B3": {
+    "file": "boss-b3.glb",
+    "height": 3.7165939807891846,
+    "name": "Medusa de Magma",
+    "locomotion": "walk",
+    "gait": "agile",
+    "revision": 2
+  },
+  "C1": {
+    "file": "boss-c1.glb",
+    "height": 4.209254741668701,
+    "name": "Idolo Runico",
+    "locomotion": "walk",
+    "gait": "stalk",
+    "revision": 2
+  },
+  "C2": {
+    "file": "boss-c2.glb",
+    "height": 4.208741664886475,
+    "name": "Senor de la Marea",
+    "locomotion": "walk",
+    "gait": "regal",
+    "revision": 2
+  },
+  "F1": {
+    "file": "boss-f1.glb",
+    "height": 3.2352733612060547,
+    "name": "Dagh'Nuul, el Ahogado",
+    "locomotion": "walk",
+    "gait": "limp",
+    "revision": 2
+  },
+  "F2": {
+    "file": "boss-f2.glb",
+    "height": 3.575000047683716,
+    "name": "Yth'Korra, Voz del Vacio"
+  },
+  "F3": {
+    "file": "boss-f3.glb",
+    "height": 2.2894585132598877,
+    "name": "Zul'Gathor, Devorador de Mareas"
+  },
+  "chest": {
+    "file": "chest.glb",
+    "height": 0.7041323781013489,
+    "name": "Cofre de cenizas"
+  }
+}

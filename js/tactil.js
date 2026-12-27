@@ -167,7 +167,7 @@
     if (state.running && !state.over) {
       for (var i = 0; i < state.chests.length; i++) {
         var c = state.chests[i];
-        if (!c.opened && dist2(p.x, p.y, c.x, c.y) < (c.r + p.r + 24) * (c.r + p.r + 24)) { near = true; break; }
+        if (canOpenChest(c)) { near = true; break; }
       }
     }
     if (near !== lastChest) { chestBtn.hidden = !near; lastChest = near; }
