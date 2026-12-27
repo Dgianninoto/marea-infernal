@@ -4,13 +4,13 @@
 // Physics uses the actual radius; the coarse grid only chooses a safe detour.
 var hostileNavigation = { obstacles: null, grids: new Map() };
 function hostilePathClear(x, y, tx, ty, r) {
-  const dx = tx - x, dy = ty - y;
+  const dx = tx - x, dy = ty - y,length2=dx*dx+dy*dy,limit=r*r-.001;
   for (const o of state.obstacles) {
     if(Math.max(x,tx)<o.x-r||Math.min(x,tx)>o.x+o.w+r||Math.max(y,ty)<o.y-r||Math.min(y,ty)>o.y+o.h+r)continue;
     let lo = 0, hi = 1;
-    const bounds = [[x, dx, o.x-r, o.x+o.w+r], [y, dy, o.y-r, o.y+o.h+r]];
     let hit = true;
-    for (const [p, d, min, max] of bounds) {
+    for (let axis=0;axis<2;axis++) {
+      const p=axis?y:x,d=axis?dy:dx,min=axis?o.y:o.x,max=axis?o.y+o.h:o.x+o.w;
       if (Math.abs(d) < 1e-9) { if (p < min || p > max) { hit = false; break; } }
       else {
         let a = (min-p)/d, b = (max-p)/d;
@@ -20,6 +20,16 @@ function hostilePathClear(x, y, tx, ty, r) {
       }
     }
     if (hit) return false;
+    // Exact capsule clearance, rather than an expanded square: a body touching
+    // a wall or a rounded corner must still be able to leave along a tangent.
+    const ax=x-clamp(x,o.x,o.x+o.w),ay=y-clamp(y,o.y,o.y+o.h);
+    const bx=tx-clamp(tx,o.x,o.x+o.w),by=ty-clamp(ty,o.y,o.y+o.h);
+    if(Math.min(ax*ax+ay*ay,bx*bx+by*by)<limit)return false;
+    for(let corner=0;corner<4;corner++){
+      const cx=(corner&1)?o.x+o.w:o.x,cy=(corner&2)?o.y+o.h:o.y;
+      const t=length2?clamp(((cx-x)*dx+(cy-y)*dy)/length2,0,1):0;
+      const ex=cx-x-t*dx,ey=cy-y-t*dy;if(ex*ex+ey*ey<limit)return false;
+    }
   }
   return true;
 }
@@ -121,7 +131,7 @@ function navigateHostile(e, tx, ty, speed, dt) {
       const i=y*g.cols+x;if(field[i]<0)continue;
       const px=(x+.5)*g.cell,py=(y+.5)*g.cell,d=Math.hypot(px-e.x,py-e.y);
       const score=field[i]*g.cell+d*.7;
-      if(score<best&&hostilePathClear(e.x,e.y,px,py,e.r+.5)){best=score;wx=px;wy=py;}
+      if(score<best&&hostilePathClear(e.x,e.y,px,py,e.r)){best=score;wx=px;wy=py;}
     }
   }
   const dx=wx-e.x,dy=wy-e.y,d=Math.hypot(dx,dy),step=Math.min(d,speed*dt);

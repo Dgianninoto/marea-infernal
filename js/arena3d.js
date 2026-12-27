@@ -1,18 +1,18 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {createCombatParticles} from './combat-particles3d.js?v=a237091bb914';
-import {createArrowProjectiles} from './arrow-projectiles3d.js?v=a237091bb914';
-import {createEnemySignals} from './enemy-signals3d.js?v=a237091bb914';
-import {createNecroSignals} from './necro-signals3d.js?v=a237091bb914';
-import {PlayableHeroes} from './playable-heroes3d.js?v=a237091bb914';
-import {drawPlayerProjectile,drawClassEffect} from './class-effects3d.js?v=a237091bb914';
-import {createMotion,updateMotion,enemyBone,animateEnemyBone,skillPose,smooth} from './animation.js?v=a237091bb914';
-import {WorldContent,drawGroundFracture} from './content3d.js?v=a237091bb914';
-import {createInfernalEnvironment} from './environment3d.js?v=a237091bb914';
-import {createScenarios} from './scenarios3d.js?v=a237091bb914';
-import {createSpecialEnemy} from './special-enemies3d.js?v=a237091bb914';
-import {createAnimatedWorld,createHostileProjectiles} from './animated-world3d.js?v=a237091bb914';
+import {createCombatParticles} from './combat-particles3d.js?v=3881ce5e41c7';
+import {createArrowProjectiles} from './arrow-projectiles3d.js?v=3881ce5e41c7';
+import {createEnemySignals} from './enemy-signals3d.js?v=3881ce5e41c7';
+import {createNecroSignals} from './necro-signals3d.js?v=3881ce5e41c7';
+import {PlayableHeroes} from './playable-heroes3d.js?v=3881ce5e41c7';
+import {drawPlayerProjectile,drawClassEffect} from './class-effects3d.js?v=3881ce5e41c7';
+import {createMotion,updateMotion,enemyBone,animateEnemyBone,skillPose,smooth} from './animation.js?v=3881ce5e41c7';
+import {WorldContent,drawGroundFracture} from './content3d.js?v=3881ce5e41c7';
+import {createInfernalEnvironment} from './environment3d.js?v=3881ce5e41c7';
+import {createScenarios} from './scenarios3d.js?v=3881ce5e41c7';
+import {createSpecialEnemy} from './special-enemies3d.js?v=3881ce5e41c7';
+import {createAnimatedWorld,createHostileProjectiles} from './animated-world3d.js?v=3881ce5e41c7';
 
 // El combate sigue en las coordenadas originales; Blender usa metros.
 const S=32/2600, HALF=1300;
@@ -122,6 +122,7 @@ async function boot(){
   const scenarios=createScenarios({scene,arena:assets.arena,manifest,S,toX,toZ,environment,sun,warm});
   api.scenario=scenarios.state;
   api.colliders=manifest.colliders;
+  api.boundaries=window.arenaLimits;
   const mapSelect=document.getElementById('dbg-map-select');
   for(const theme of [...window.THEMES,window.FINAL_THEME]){
     const option=document.createElement('option');option.value=theme.id;option.textContent=theme.name;mapSelect.append(option);

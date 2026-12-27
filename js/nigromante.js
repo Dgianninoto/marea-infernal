@@ -109,7 +109,7 @@ function registerNecromancerKill(target) {
 
 function pushNecromancerMinion(skill, hp, x, y, attackCd, radius, perm) {
   const r = skill === 1 ? NECRO_ARCHER_R : (radius > 0 ? radius : NECRO_SKELETON_R);   // los nacidos de bajas tienen el tamaño del bicho que les da la vida
-  const px = clamp(x, WALL + r, WORLD.w - WALL - r), py = clamp(y, WALL + r, WORLD.h - WALL - r);
+  const safe = resolveArenaLimits(x,y,r),px=safe.x,py=safe.y;
   const maxHp = Math.max(1, hp || 1);
   state.minions.push({ x: px, y: py, r, life: skill === 1 || perm ? Infinity : necroMinionLife(), perm: !!perm, attackCd, swing: 0, skill, archer: skill === 1, hp: maxHp, maxHp, baseMaxHp: maxHp, buffed: false, inv: 0 });   // archer: esqueleto arquero de Hueste (dispara); el resto pelea cuerpo a cuerpo
   weaponBurst(px, py, 18, "#9fe6b2", 6);
@@ -440,6 +440,7 @@ function updateNecromancer(dt) {
   }
   separateNecromancerMinions();
   collideEnemiesWithMinions();
+  for(const m of state.minions){const safe=resolveArenaLimits(m.x,m.y,m.r);m.x=safe.x;m.y=safe.y;}
   updateNecromancerMinionDamage(dt);
   state.minions = state.minions.filter(m => m.life > 0);
 }

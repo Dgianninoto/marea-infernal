@@ -22,4 +22,7 @@ El ranking se guarda en el dispositivo. Los modelos detallados y herramientas
 de Blender se mantienen en el proyecto de desarrollo y no se descargan al jugar.
 Las versiones anteriores siguen disponibles en el historial Git.
 
-Build web: a237091bb914. Perfil de modelos: web-low.
+Build web: 3881ce5e41c7. Perfil de modelos: web-low.
+
+El santuario queda fuera del area jugable desde el primer escalon hasta la muralla.
+No se permiten apariciones ni teletransportes detras del altar.

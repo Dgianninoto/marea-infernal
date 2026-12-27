@@ -6,6 +6,15 @@ const PALETTES={
   blood:{stone:'#654450',dark:'#21111e',metal:'#87525d',glow:'#ff4c4c',vein:'#b71732',sky:'#170912',ambient:'#ba9ab8'},
   umbral:{stone:'#706381',dark:'#211b35',metal:'#b6a06b',glow:'#ddb4ff',vein:'#864bdc',sky:'#100d24',ambient:'#bbace1'}
 };
+export function createArenaLimits(manifest,S,world={w:2600,h:2600}){
+  const steps=manifest.colliders.filter(o=>o.name.startsWith('Escalon del santuario'));
+  if(!steps.length)throw new Error('Faltan las huellas de la escalinata del santuario');
+  const minX=Math.min(...steps.map(o=>o.minX)),maxX=Math.max(...steps.map(o=>o.maxX));
+  const front=Math.min(...steps.map(o=>o.minY)),frontY=world.h/2-front/S;
+  // Extend the solid northwards beyond the world. There is no rear face inside
+  // the arena onto which a spawn or overlap correction could eject an actor.
+  return [{name:'Limite / santuario',x:world.w/2+minX/S,y:-world.h,w:(maxX-minX)/S,h:world.h+frontY}];
+}
 export function createScenarios({scene,arena,manifest,S,toX,toZ,environment,sun,warm}){
   const interior=arena.getObjectByName('Obstaculos_interiores');
   if(!interior)throw new Error('Falta la arquitectura separada para los escenarios');
@@ -14,11 +23,13 @@ export function createScenarios({scene,arena,manifest,S,toX,toZ,environment,sun,
     x:o.minX/S+1300,y:-o.maxY/S+1300,w:(o.maxX-o.minX)/S,h:(o.maxY-o.minY)/S,name:o.name
   }));
   const original=manifest.colliders.map(o=>({x:o.minX/S+1300,y:-o.maxY/S+1300,w:(o.maxX-o.minX)/S,h:(o.maxY-o.minY)/S,name:o.name}));
+  window.arenaLimits=createArenaLimits(manifest,S,window.WORLD);
   const pools=new Map();let current=null;
   const originals=new Map();arena.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])if(!originals.has(m))originals.set(m,{color:m.color.clone(),emissive:m.emissive.clone(),roughness:m.roughness});});
   window.spawnObstacles=()=>{
     if(window.activeScenario().id==='tiles')window.state.obstacles=original.map(o=>({...o}));
     else{originalSpawn();window.state.obstacles.push(...fixed.map(o=>({...o})));}
+    window.state.obstacles.push(...window.arenaLimits.map(o=>({...o})));
     sync();
   };
   function build(id,obstacles){

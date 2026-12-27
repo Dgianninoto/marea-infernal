@@ -268,6 +268,7 @@ var pick = arr => arr[Math.floor(Math.random() * arr.length)];
 
 // ---------------------------------------------------------------- World
 var WALL = 49; // borde interior de la muralla 3D: 15.4 m desde el centro
+var arenaLimits = []; // recortes del recinto que tampoco atraviesan las invocaciones
 var cam = { x: 0, y: 0 };
 
 // ---------------------------------------------------------------- Scenarios
@@ -802,8 +803,8 @@ function rebuildScenarioObstacles() {
 
 // Push a circle (entity of radius r at x,y) out of any obstacle it overlaps.
 // Returns the corrected {x, y}.
-function resolveObstacles(x, y, r) {
-  for (const o of state.obstacles) {
+function resolveObstacles(x, y, r, obstacles = state.obstacles) {
+  for (const o of obstacles) {
     // closest point on the rect to the circle center
     const nx = clamp(x, o.x, o.x + o.w), ny = clamp(y, o.y, o.y + o.h);
     const dx = x - nx, dy = y - ny;
@@ -822,6 +823,10 @@ function resolveObstacles(x, y, r) {
     }
   }
   return { x, y };
+}
+
+function resolveArenaLimits(x, y, r) {
+  return resolveObstacles(clamp(x,WALL+r,WORLD.w-WALL-r),clamp(y,WALL+r,WORLD.h-WALL-r),r,arenaLimits);
 }
 
 // True if a point (arrow tip) is inside any obstacle.
