@@ -2118,18 +2118,32 @@ function addScore(entry) {
   saveScores(kept);
   return entry;
 }
-var scoresDiff = "hard"; // dificultad del ranking local
+var scoresDiff = "hard"; // dificultad del ranking seleccionado
 function renderScores(highlightId) {
-  const list = loadScores().filter(s => scoreDiff(s) === scoresDiff);
+  const isGlobal = scoresMode === "global";
+  const list = isGlobal ? (globalScores || []) : loadScores().filter(s => scoreDiff(s) === scoresDiff);
   document.querySelectorAll("[data-sdiff]").forEach(b => b.classList.toggle("active", b.dataset.sdiff === scoresDiff));
   const st = el("scores-status");
-  if (st) st.textContent = "💾 Solo este dispositivo";
+  if (st) st.textContent = !isGlobal ? "💾 Solo este dispositivo"
+    : globalLoading ? "⏳ Cargando ranking global…"
+    : globalScoresError ? "⚠️ No se pudo cargar el ranking global. Puedes reintentar."
+    : "🌐 Ranking global";
+  for (const mode of ["global", "local"]) {
+    const button = el("scores-tab-" + mode), active = scoresMode === mode;
+    button.classList.toggle("btn-sec", !active);
+    button.setAttribute("aria-pressed", String(active));
+  }
+  el("btn-clear-scores").hidden = isGlobal;
+  el("scores-retry").hidden = !isGlobal || !globalScoresError || globalLoading;
   const table = el("scores-table");
   table.innerHTML = "";
   if (list.length === 0) {
     const e = document.createElement("div");
     e.className = "scores-empty";
-    e.textContent = "Aún no hay puntuaciones. ¡Sé el primero en caer con honor!";
+    e.textContent = isGlobal ? (globalLoading ? "Buscando puntuaciones…"
+      : globalScoresError ? "El ranking local sigue disponible."
+      : "Todavía no hay puntuaciones globales en esta dificultad.")
+      : "Aún no hay puntuaciones. ¡Sé el primero en caer con honor!";
     table.appendChild(e);
     return;
   }
@@ -2160,7 +2174,7 @@ function showMenuView(name) {
   for (const k in menuViews) menuViews[k].classList.toggle("hidden", k !== name);
   menuScreen.scrollTop = 0;
   menuScreen.querySelector(".menu-card").scrollTop = 0;
-  if (name === "scores") { scoresDiff = selectedDifficulty; renderScores(); } // abre en la ultima dificultad elegida/jugada
+  if (name === "scores") { scoresDiff = selectedDifficulty; openScoresTab(scoresMode); } // abre en la ultima dificultad elegida/jugada
   if (name === "home") el("menu-best").textContent = bestScore().toLocaleString();
 }
 function openMenu() {
@@ -2341,13 +2355,14 @@ document.querySelectorAll("[data-weapon]").forEach(button => {
 });
 el("btn-how").addEventListener("click", () => showMenuView("howto"));
 el("btn-scores").addEventListener("click", () => showMenuView("scores"));
-el("scores-tab-local").addEventListener("click", () => renderScores());
+el("scores-tab-local").addEventListener("click", () => openScoresTab("local"));
 document.querySelectorAll("[data-sdiff]").forEach(b => b.addEventListener("click", () => {
   scoresDiff = DIFFICULTIES[b.dataset.sdiff] ? b.dataset.sdiff : "hard";
-  renderScores();
+  openScoresTab(scoresMode);
 }));
 document.querySelectorAll("[data-back]").forEach(b => b.addEventListener("click", () => showMenuView("home")));
 el("btn-clear-scores").addEventListener("click", () => {
+  if (scoresMode !== "local") return;
   saveScores([]);
   renderScores();
 });

@@ -1015,3 +1015,5 @@ kbd{background:#2d1213;border-color:#70432f;color:#ebc493}
 .boss-glow-F1 { color:#5ad0ff; }
 .boss-glow-F2 { color:#c77dff; }
 .boss-glow-F3 { color:#ffc24a; }
+#scores-retry[hidden], #btn-clear-scores[hidden] { display:none; }
+#scores-retry { margin-bottom:12px; }

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import {createMotion,updateMotion,smooth} from './animation.js?v=3881ce5e41c7';
-import {createPickupArt} from './pickup-art.js?v=3881ce5e41c7';
+import {createMotion,updateMotion,smooth} from './animation.js?v=943e9f92f11c';
+import {createPickupArt} from './pickup-art.js?v=943e9f92f11c';
 
 const CAPACITY=8192;
 const GAITS={

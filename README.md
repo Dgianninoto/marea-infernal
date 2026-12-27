@@ -18,11 +18,16 @@ Para probar esta carpeta localmente, servirla por HTTP; por ejemplo, ejecutar
 python -m http.server 8000 y abrir http://localhost:8000/. No abrir index.html
 mediante file://. La version publicada usa rutas relativas al repositorio.
 
-El ranking se guarda en el dispositivo. Los modelos detallados y herramientas
+Puntuaciones permite consultar el ranking global original por dificultad y el ranking local.
+Las partidas de esta version conservan su guardado en el dispositivo. Los modelos detallados y herramientas
 de Blender se mantienen en el proyecto de desarrollo y no se descargan al jugar.
 Las versiones anteriores siguen disponibles en el historial Git.
 
-Build web: 3881ce5e41c7. Perfil de modelos: web-low.
+Build web: 943e9f92f11c. Perfil de modelos: web-low.
 
 El santuario queda fuera del area jugable desde el primer escalon hasta la muralla.
 No se permiten apariciones ni teletransportes detras del altar.
+
+Configuracion publica del ranking: js/ranking-config.js. Consulta y estados de
+conexion: js/ranking-global.js. Global aparece por defecto; Local conserva su
+propio borrado. La correccion del limite del santuario sigue incluida.

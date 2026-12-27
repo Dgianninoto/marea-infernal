@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import {createMotion,updateMotion,smooth} from './animation.js?v=3881ce5e41c7';
-import {SummonBatches} from './summon-batches3d.js?v=3881ce5e41c7';
+import {createMotion,updateMotion,smooth} from './animation.js?v=943e9f92f11c';
+import {SummonBatches} from './summon-batches3d.js?v=943e9f92f11c';
 
 const down=new THREE.Vector3(0,-1,0),sides=[[-1,'L'],[1,'R']];
 const armDirection=new THREE.Vector3(),armBend=new THREE.Vector3(),armJoint=new THREE.Vector3(),armHand=new THREE.Vector3(),lowerRotation=new THREE.Quaternion();
