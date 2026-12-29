@@ -9,9 +9,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <meta name="marea-build" content="943e9f92f11c" />
+  <meta name="marea-build" content="317c4803666a" />
   <title>Mareas Infernales · El abismo despierta</title>
-  <link rel="stylesheet" href="css/estilos.css?v=943e9f92f11c" />
+  <link rel="stylesheet" href="css/estilos.css?v=317c4803666a" />
+  <link rel="stylesheet" href="css/interfaz.css?v=317c4803666a" />
   <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
 
@@ -19,10 +20,11 @@
   <div id="game-wrap">
     <canvas id="scene-3d" aria-label="Arena tridimensional"></canvas>
     <canvas id="game"></canvas>
-    <div id="loading-3d" role="status"><span class="loading-dot"></span><strong>Abriendo el santuario</strong><span id="loading-status">Preparando los héroes y la arena…</span></div>
-    <div id="view-tools"><button id="view-zoom-out" type="button" title="Alejar cámara">−</button><span>Vista 3D</span><button id="view-zoom-in" type="button" title="Acercar cámara">+</button></div>
+    <div id="loading-3d" role="status"><span class="loading-dot"></span><strong>Abriendo el santuario</strong><span id="loading-status">Preparando los héroes y la arena…</span><button id="loading-retry" class="btn btn-small" type="button" hidden>Reintentar</button><a id="loading-local" href="http://127.0.0.1:4173/game/" hidden>Abrir versión local</a></div>
+    <button id="tools-toggle" type="button" aria-label="Abrir herramientas temporales" title="Herramientas temporales" aria-expanded="false" aria-controls="view-tools debug-panel">⚙</button>
+    <div id="view-tools" hidden><button id="view-zoom-out" type="button" title="Alejar cámara">−</button><span id="view-style-label">Vista 2.5D</span><button id="view-zoom-in" type="button" title="Acercar cámara">+</button><label class="quality-control" for="visual-quality"><span>Calidad</span><select id="visual-quality" aria-label="Calidad visual"><option value="auto">Automática</option><option value="light">Ligera</option><option value="balanced">Equilibrada</option><option value="high">Alta</option></select></label></div>
     <canvas id="locator-layer" aria-hidden="true"></canvas>
-    <details id="debug-panel">
+    <details id="debug-panel" hidden>
       <summary>Debug ▾</summary>
       <div id="debug-menu" role="group" aria-label="Controles de debug">
         <button id="dbg-wave" type="button">+ Oleada</button>
@@ -32,6 +34,17 @@
         <button id="dbg-goblin" type="button">Invocar Krampus</button>
         <button id="dbg-level" type="button">+ Nivel</button>
         <button id="dbg-skelhp" type="button" aria-pressed="false">Vida esqueletos</button>
+        <label for="dbg-hero-style">Personajes · prueba local</label>
+        <select id="dbg-hero-style" aria-label="Acabado de personajes">
+          <option value="painted">Dibujo animado · 2.5D</option>
+          <option value="illustration">Modelo 3D pintado</option>
+          <option value="original">Aspecto anterior</option>
+        </select>
+        <label for="dbg-enemy-style">Enemigos · prueba local</label>
+        <select id="dbg-enemy-style" aria-label="Acabado de enemigos">
+          <option value="painted">Enemigos y jefes ilustrados</option>
+          <option value="original">Modelos 3D anteriores</option>
+        </select>
         <label for="dbg-map-select">Escenarios</label>
         <select id="dbg-map-select" aria-label="Escenario de prueba"></select>
         <button id="dbg-map-preview" type="button">Ver escenario</button>
@@ -75,9 +88,9 @@
           <div id="tide-timer">OLEADA 1</div>
           <div class="wave-progress-label" id="wave-progress">0 / 0
           </div>
-          <div class="ash"><span>🔥</span><span id="ash-txt">0</span><span
+          <div class="ash"><span class="ability-art support-art" data-icon="cenizas" aria-hidden="true"></span><span id="ash-txt">0</span><span
  class="ash-label"             >cenizas</span></div>
-          <button id="inv-btn">🎒 Inventario (I)</button>
+          <button id="inv-btn"><span class="inventory-icon" aria-hidden="true"></span>Inventario (I)</button>
         </div>
 
         <div class="panel hud-summary">
@@ -116,20 +129,24 @@
                 <div class="label" id="xp-txt"></div>
               </div>
             </div>
+            <div id="dash-status"></div>
             <div id="skills-bar">
               <div class="skill" id="skill-0">
                 <div class="skill-icon"></div>
                 <div class="skill-cd"></div>
+                <span class="skill-state"></span>
                 <div class="skill-name"></div>
               </div>
               <div class="skill" id="skill-1">
                 <div class="skill-icon"></div>
                 <div class="skill-cd"></div>
+                <span class="skill-state"></span>
                 <div class="skill-name"></div>
               </div>
               <div class="skill" id="skill-2">
                 <div class="skill-icon"></div>
                 <div class="skill-cd"></div>
+                <span class="skill-state"></span>
                 <div class="skill-name"></div>
               </div>
             </div>
@@ -172,8 +189,8 @@
         <span class="dp dp-down">▼</span>
         <span id="dpad-thumb" aria-hidden="true"></span>
       </div>
-      <button id="touch-chest" hidden>📦<small>Abrir</small></button>
-      <button id="touch-dash" aria-label="Esquive">💨<small>Esquive</small></button>
+      <button id="touch-chest" aria-label="Abrir cofre" hidden><span class="ability-art support-art" data-icon="inventario" aria-hidden="true"></span><small>Abrir</small></button>
+      <button id="touch-dash" aria-label="Esquive"><span class="ability-art support-art" data-icon="esquive" aria-hidden="true"></span><small>Esquive</small></button>
     </div>
     <div id="rotate-hint"><div>📱↻<p>Gira el dispositivo en horizontal para jugar</p><button class="btn" type="button" data-fullscreen>Pantalla completa</button></div></div>
 
@@ -196,11 +213,16 @@
               <div class="menu-buttons">
                 <button class="btn" id="btn-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8 10-8 10L4 12Z"/><path d="m10 8 6 4-6 4Z"/></svg><span class="button-copy">Jugar<small>Elegí a tu héroe</small></span><span class="button-arrow" aria-hidden="true">→</span></button>
                 <button class="btn btn-sec" id="btn-how"><span class="nav-symbol" aria-hidden="true">◇</span> Cómo jugar <span class="button-arrow" aria-hidden="true">→</span></button>
-                <button class="btn btn-sec" id="btn-scores"><span class="nav-symbol" aria-hidden="true">♜</span> Puntuaciones <span class="button-arrow" aria-hidden="true">→</span></button>
+                <button class="btn btn-sec" id="btn-scores"><span class="ability-art support-art" data-icon="trofeo" aria-hidden="true"></span> Puntuaciones <span class="button-arrow" aria-hidden="true">→</span></button>
                 <button class="btn btn-sec touch-only" type="button" data-fullscreen>Pantalla completa</button>
               </div>
             </div>
             <aside class="home-side">
+              <div class="home-party" aria-label="Arquero, mago, bárbaro y nigromante">
+                <span class="party-kicker">ELEGÍ TU LEGADO</span>
+                <div class="party-heroes" aria-hidden="true"><span class="painted-portrait" data-class="bow"></span><span class="painted-portrait" data-class="staff"></span><span class="painted-portrait" data-class="axe"></span><span class="painted-portrait" data-class="necro"></span></div>
+                <span class="party-caption">Cuatro héroes. Un santuario por defender.</span>
+              </div>
               <div class="infernal-emblem" aria-hidden="true">
                 <svg viewBox="0 0 240 260" fill="none"><defs><linearGradient id="seal-metal" x1="120" y1="5" x2="120" y2="250" gradientUnits="userSpaceOnUse"><stop stop-color="#f4d39a"/><stop offset=".5" stop-color="#916038"/><stop offset="1" stop-color="#382017"/></linearGradient><linearGradient id="seal-flame" x1="120" y1="50" x2="120" y2="213" gradientUnits="userSpaceOnUse"><stop stop-color="#ffb15c"/><stop offset=".5" stop-color="#d93a22"/><stop offset="1" stop-color="#6b1014"/></linearGradient></defs>
                 <path d="m120 12 81 49v112l-81 72-81-72V61Z" stroke="url(#seal-metal)" stroke-width="2"/><path d="m120 27 68 41v99l-68 60-68-60V68Z" stroke="#7c3d29"/>
@@ -239,7 +261,7 @@
           </div>
           <div class="weapon-grid">
             <article class="weapon-card">
-              <div class="weapon-icon">🏹</div>
+              <div class="weapon-icon painted-portrait" data-class="bow" aria-hidden="true"></div>
               <h3>Arquero</h3>
               <p>A distancia: flechas rápidas, golpes críticos y vida equilibrada.</p>
               <ul>
@@ -250,7 +272,7 @@
               <button class="btn weapon-start" data-weapon="bow">Jugar con arco</button>
             </article>
             <article class="weapon-card">
-              <div class="weapon-icon">🪄</div>
+              <div class="weapon-icon painted-portrait" data-class="staff" aria-hidden="true"></div>
               <h3>Mago</h3>
               <p>Frágil y de largo alcance, con meteoritos y esquiva en parpadeo.</p>
               <ul>
@@ -261,7 +283,7 @@
               <button class="btn weapon-start" data-weapon="staff">Jugar con bastón</button>
             </article>
             <article class="weapon-card">
-              <div class="weapon-icon">🪓</div>
+              <div class="weapon-icon painted-portrait" data-class="axe" aria-hidden="true"></div>
               <h3>Bárbaro</h3>
               <p>Cuerpo a cuerpo y muy resistente, pero más lento.</p>
               <ul>
@@ -272,7 +294,7 @@
               <button class="btn weapon-start" data-weapon="axe">Jugar con hacha</button>
             </article>
             <article class="weapon-card">
-              <div class="weapon-icon">💀</div>
+              <div class="weapon-icon painted-portrait" data-class="necro" aria-hidden="true"></div>
               <h3>Nigromante</h3>
               <p>Magia oscura, esqueletos aliados y un aura de veneno acumulable.</p>
               <ul>
@@ -291,8 +313,8 @@
           <h2>Cómo jugar</h2>
           <div class="howto-body">
             <div class="howto-text">
-              <p><b class="text-ember">Objetivo.</b> Sobrevive tantas oleadas como puedas: no hay límite
-                de tiempo y solo pierdes si te quedas sin vida. Cada oleada es más dura. Sube de nivel con la
+              <p><b class="text-ember">Objetivo.</b> Superá 50 oleadas y derrotá a los tres jefes del desafío final.
+                No hay límite de tiempo y perdés si te quedás sin vida. Cada oleada es más dura. Subí de nivel con la
                 <b>experiencia</b>, reúne <b>cenizas candentes</b> 🔥 y mejora tu equipo con el <b>botín</b>.</p>
               <p><b class="text-ember">Héroes.</b> Elige uno antes de jugar; no se puede cambiar durante la
                 partida. Cada héroe tiene tres ataques automáticos (básico, intermedio y definitivo) con su propio
@@ -335,18 +357,19 @@
                 potente del equipo.</p>
               <p><b class="text-ember">Cofres.</b> Aparecen con un 5% de probabilidad en cada tanda de
                 enemigos y siempre al matar al jefe. Duran solo 5 segundos: acércate y pulsa <kbd>E</kbd> para abrirlos
-                gratis y recibir 100 + (nivel × 50) cenizas, aumentadas por tu bonus de Brasas.</p>
+                gratis y recibir 100 + (nivel × 50) cenizas, aumentadas por tu bonus de Cenizas.</p>
               <p><b class="text-gold">Duende del Tesoro.</b> Con poca probabilidad aparece un duende que huye de
                 ti dejando cenizas. No hace daño, pero acaba escapando por un portal dorado: si lo golpeas mientras lo
                 abre, lo interrumpes; tras unos 25 s ya no se puede detener. Derrótalo para ganar 200 cenizas.</p>
               <p><b class="text-danger">Los jefes.</b> Aparece uno distinto cada 10 oleadas: Kraken Abisal (10),
                 Coloso Abisal (20), Medusa de Magma (30), Ídolo Rúnico (40) y el Señor de la Marea (50). Desde la
                 oleada 20 saltan para aplastar; desde la 30 invocan lluvia de fuego. Al derrotarlos dejan un cofre.
-                Tras la oleada 50 hay una última <b>pausa</b> (“Prepárate para el Desafío final”) y, al continuar,
-                llega el <b>Desafío final</b>: tres jefes al azar <b>a la vez</b>, con <b>300.000 de vida cada uno</b> y sin
-                enemigos normales. Al caer los tres ganas la partida y puedes registrar tu nombre. Cada 5 oleadas
-                hay una <b>pausa</b> (sin nuevos enemigos hasta pulsar Continuar) para revisar tu equipo, y cada 10
-                cambia el <b>escenario</b>.</p>
+                Desde la oleada 30 también lanzan un rayo con aviso en el suelo. Al completar cada etapa de 10 oleadas,
+                acercate al <b>portal</b> y pulsá <kbd>E</kbd> o <kbd>Enter</kbd> para avanzar.
+                El portal de la oleada 50 lleva al <b>Desafío final</b>: el Ahogado, la Voz del Vacío y el Devorador de Mareas
+                luchan <b>a la vez</b>, sin enemigos normales. Su vida depende de la dificultad elegida.
+                Al caer los tres ganás la partida y podés registrar tu nombre. Cada 5 oleadas hay un <b>intermedio</b>
+                para revisar el equipo antes de continuar.</p>
             </div>
 
             <div class="controls-table">
@@ -384,8 +407,8 @@
           <div class="diff-row" role="group" aria-label="Dificultad del ranking">
             <span class="diff-label">Dificultad</span>
             <button type="button" class="diff-btn" data-sdiff="easy">Fácil</button>
-            <button type="button" class="diff-btn" data-sdiff="normal">Normal</button>
-            <button type="button" class="diff-btn active" data-sdiff="hard">Difícil</button>
+            <button type="button" class="diff-btn active" data-sdiff="normal">Normal</button>
+            <button type="button" class="diff-btn" data-sdiff="hard">Difícil</button>
           </div>
           <div id="scores-status" class="scores-empty" aria-live="polite"></div>
           <button class="btn btn-sec btn-small" id="scores-retry" type="button" hidden>Reintentar</button>
@@ -401,7 +424,8 @@
     <!-- Pause overlay -->
     <div class="overlay hidden" id="pause-screen">
       <div class="card">
-        <h2>Pausa</h2>
+        <div class="section-kicker">UN RESPIRO EN EL ABISMO</div>
+        <h2 id="pause-title">Pausa</h2>
         <p>La marea aguarda tu regreso.</p>
         <div class="menu-buttons">
           <button class="btn" id="btn-resume">▶ Reanudar</button>
@@ -415,8 +439,9 @@
     <!-- Inventory overlay -->
     <div class="overlay hidden" id="inv-screen">
       <div class="card inv-card">
-        <h2>Inventario</h2>
-        <p id="inv-power">Brasas</p>
+        <div class="section-kicker">PREPARÁ TU PRÓXIMA OLEADA</div>
+        <h2 id="inventory-title">Inventario</h2>
+        <p id="inv-power">Cenizas</p>
         <div class="inv-cols">
           <div class="inv-left">
             <div class="inv-sub">Estadísticas</div>
@@ -426,12 +451,12 @@
             <div class="inv-sub skills-heading" id="skills-sub" hidden>Habilidades</div>
           </div>
           <div>
-            <div class="inv-sub">Equipo · mejóralo con brasas</div>
+            <div class="inv-sub">Equipo · mejóralo con cenizas</div>
             <div id="equip-list"></div>
           </div>
         </div>
         <button class="btn" id="inv-close">Cerrar (I)</button>
-        <!-- Habilidades: columna flotante a la izquierda de la tarjeta (si no cabe, se mueve a la columna izquierda; ver placeSkillsPanel) -->
+        <!-- El arsenal se integra en la grilla adaptable al abrir el inventario. -->
         <div id="skills-panel"></div>
       </div>
     </div>
@@ -467,18 +492,19 @@
   </div>
 
   <!-- Simulacion en scripts clasicos; vista 3D en un modulo independiente. -->
-  <script src="js/mecanica.js?v=943e9f92f11c"></script>
-  <script src="js/ranking-config.js?v=943e9f92f11c"></script>
-  <script src="js/ranking-global.js?v=943e9f92f11c"></script>
-  <script src="js/enemy-navigation.js?v=943e9f92f11c"></script>
-  <script src="js/musica.js?v=943e9f92f11c"></script>
-  <script src="js/portal.js?v=943e9f92f11c"></script>
-  <script src="js/personajes.js?v=943e9f92f11c"></script>
-  <script src="js/jefes.js?v=943e9f92f11c"></script>
-  <script src="js/nigromante.js?v=943e9f92f11c"></script>
-  <script src="js/enemigos.js?v=943e9f92f11c"></script>
-  <script src="js/tactil.js?v=943e9f92f11c"></script>
-  <script type="module" src="js/arena3d.js?v=943e9f92f11c"></script>
+  <script src="js/mecanica.js?v=317c4803666a"></script>
+  <script src="js/ranking-config.js?v=317c4803666a"></script>
+  <script src="js/ranking-global.js?v=317c4803666a"></script>
+  <script src="js/enemy-navigation.js?v=317c4803666a"></script>
+  <script src="js/musica.js?v=317c4803666a"></script>
+  <script src="js/portal.js?v=317c4803666a"></script>
+  <script src="js/personajes.js?v=317c4803666a"></script>
+  <script src="js/jefes.js?v=317c4803666a"></script>
+  <script src="js/nigromante.js?v=317c4803666a"></script>
+  <script src="js/enemigos.js?v=317c4803666a"></script>
+  <script src="js/tactil.js?v=317c4803666a"></script>
+  <script src="js/interfaz.js?v=317c4803666a"></script>
+  <script src="js/boot3d.js?v=317c4803666a"></script>
 </body>
 
 </html>

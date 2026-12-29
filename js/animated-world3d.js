@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 export function createAnimatedWorld({scene,camera,manifest,toX,toZ}){
+  let painted=false;
   const flameMaterial=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false,
     uniforms:{time:{value:0},tint:{value:new THREE.Color('#ff7119')}},
     vertexShader:`varying vec2 tex;void main(){tex=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -47,10 +48,11 @@ export function createAnimatedWorld({scene,camera,manifest,toX,toZ}){
     o.position.set(Math.cos(a)*.79,Math.sin(a)*1.20,.09);o.scale.set(.65,1.6,.4);o.rotation.z=a;runes.add(o);
   }
   const motes=new THREE.InstancedMesh(new THREE.OctahedronGeometry(.026),energy,36);motes.name='Portal / particulas';portal.add(motes);
-  return {portal,brazierRoot,update(state,time,palette){
+  return {portal,brazierRoot,setPainted(value){painted=value;},update(state,time,palette){
     flameMaterial.uniforms.time.value=time;flameMaterial.uniforms.tint.value.set(palette?.glow||'#ff7119');
     sparks.material.color.set(palette?.glow||'#ffc15a');
     flames.forEach((f,i)=>{
+      f.visible=!painted;
       f.rotation.y=Math.atan2(camera.position.x-f.position.x,camera.position.z-f.position.z);
       f.scale.set(1+.08*Math.sin(time*8+i),1+.13*Math.sin(time*6+i*2),1);
       lights[i].intensity=6.5+1.4*Math.sin(time*9+i)+.8*Math.sin(time*17+i);lights[i].color.copy(flameMaterial.uniforms.tint.value);
@@ -60,7 +62,7 @@ export function createAnimatedWorld({scene,camera,manifest,toX,toZ}){
         dummy.scale.setScalar(Math.sin(q*Math.PI));dummy.rotation.set(0,0,0);dummy.updateMatrix();sparks.setMatrixAt(i*9+j,dummy.matrix);
       }
     });sparks.instanceMatrix.needsUpdate=true;
-    portal.visible=!!state.stagePortal;if(!portal.visible)return;
+    portal.visible=!!state.stagePortal&&!painted;if(!portal.visible)return;
     const p=state.stagePortal;portal.position.set(toX(p.x),1.40,toZ(p.y));
     portal.rotation.y=Math.atan2(camera.position.x-portal.position.x,camera.position.z-portal.position.z);
     const tint=p.final?'#d2a2ff':['#ffb05f','#65d7ff','#ff6682'][Math.floor(state.wave/10)%3];

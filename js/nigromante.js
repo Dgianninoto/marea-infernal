@@ -209,7 +209,11 @@ function updateNecromancerMinionDamage(dt) {
     if (m.inv <= 0) {
       for (const t of targets) {
         if (t.hp <= 0 || t.type === "goblin" || t.tpArrive > 0 || !(t.dmg > 0)) continue;
-        if (dist2(m.x, m.y, t.x, t.y) < (m.r + t.r) ** 2) { hurtNecromancerMinion(m, t.dmg); break; }
+        if (dist2(m.x, m.y, t.x, t.y) < (m.r + t.r) ** 2) {
+          hurtNecromancerMinion(m, t.dmg);
+          t.visualAttackAt=state.time;t.visualAttackX=m.x;t.visualAttackY=m.y;
+          break;
+        }
       }
     }
     // Proyectiles de bichos y jefes: SIEMPRE desaparecen al tocar a un esqueleto; solo hacen daño si no esta en invulnerabilidad.

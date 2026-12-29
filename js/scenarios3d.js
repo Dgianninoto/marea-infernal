@@ -15,7 +15,7 @@ export function createArenaLimits(manifest,S,world={w:2600,h:2600}){
   // the arena onto which a spawn or overlap correction could eject an actor.
   return [{name:'Limite / santuario',x:world.w/2+minX/S,y:-world.h,w:(maxX-minX)/S,h:world.h+frontY}];
 }
-export function createScenarios({scene,arena,manifest,S,toX,toZ,environment,sun,warm}){
+export function createScenarios({scene,arena,manifest,S,toX,toZ,environment,sun,warm,paintedMap}){
   const interior=arena.getObjectByName('Obstaculos_interiores');
   if(!interior)throw new Error('Falta la arquitectura separada para los escenarios');
   const originalSpawn=window.spawnObstacles;
@@ -36,6 +36,8 @@ export function createScenarios({scene,arena,manifest,S,toX,toZ,environment,sun,
     const palette=PALETTES[id],root=new THREE.Group();root.name='Escenario / '+id;scene.add(root);
     const stone=new THREE.MeshStandardMaterial({color:palette.dark,roughness:id==='frost'?.35:.82,metalness:id==='blood'?.45:.12});
     const cap=new THREE.MeshStandardMaterial({color:palette.stone,roughness:.55,metalness:.18});
+    stone.name='Basalto / '+id+' / bases';cap.name='Basalto / '+id+' / relieves';
+    paintedMap?.decorate(stone);paintedMap?.decorate(cap);
     const glow=new THREE.MeshBasicMaterial({color:palette.glow,toneMapped:false});
     const box=new THREE.BoxGeometry(1,1,1),crystal=new THREE.OctahedronGeometry(1,0);
     const batch=(name,geo,mat,n)=>{const m=new THREE.InstancedMesh(geo,mat,n);m.count=0;m.name=name;m.castShadow=true;m.receiveShadow=true;root.add(m);return m;};

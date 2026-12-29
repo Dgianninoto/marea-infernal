@@ -1,0 +1,67 @@
+import * as THREE from 'three';
+
+export function walkCadence(speed){return Math.min(2.4,1.1+.85*Math.sqrt(Math.max(0,speed)/150));}
+
+export function paperWalkUniforms(){
+  return {
+    paperPhase:{value:0},paperBlend:{value:0},paperReach:{value:0},paperContact:{value:.50},paperWidth:{value:.10},
+    paperLegs:{value:new THREE.Vector4(.36,.62,.08,.40)},
+    paperGround:{value:new THREE.Vector3(1,0,0)},paperUp:{value:new THREE.Vector3(0,1,0)},
+    paperAnchor:{value:new THREE.Vector2(.5,.05)},paperPreviousAnchor:{value:new THREE.Vector2(.5,.05)},
+    paperPreviousOffset:{value:new THREE.Vector2(0,.75)},paperMix:{value:1},
+    paperPreviousMap:{value:null},paperPreviousScale:{value:1}
+  };
+}
+
+export function attachPaperWalk(material,uniforms){
+  material.userData.paperWalk=uniforms;
+  material.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,uniforms);
+    shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
+varying vec2 vPaperUv;
+uniform float paperPhase, paperBlend, paperReach, paperContact, paperWidth;
+uniform vec4 paperLegs;
+uniform vec3 paperGround, paperUp;
+vec3 paperFoot(float footX, float cycle, vec2 point, vec2 surfaceScale) {
+  float ankleY = paperLegs.z + 0.08;
+  float amount = clamp((paperLegs.w - point.y) / max(0.02, paperLegs.w - ankleY), 0.0, 1.0);
+  float hipX = (paperLegs.x + paperLegs.y) * 0.5;
+  float centerX = mix(footX, hipX, (1.0 - amount) * 0.40);
+  // Keep the boot rigid; blend mainly through calf and knee, not its toe.
+  float mask = (1.0 - smoothstep(paperWidth * 0.96, paperWidth * 1.15, abs(point.x - centerX))) * amount * amount;
+  float q = fract(cycle);
+  float swing = clamp((q - paperContact) / (1.0 - paperContact), 0.0, 1.0);
+  // Match stance velocity at both swing joins, localizing the tangents to
+  // prevent long overshoots when sprinting with a short ground-contact time.
+  float tangent = -2.0 * (1.0 - paperContact) / paperContact;
+  float join = swing * (1.0 - swing);
+  float airborneTravel = -1.0 + 2.0 * smoothstep(0.0, 1.0, swing)
+    + tangent * join * (1.0 - 2.0 * swing) * exp(-12.0 * join);
+  float travel = q < paperContact ? 1.0 - 2.0 * q / paperContact : airborneTravel;
+  float lift = sin(swing * 3.14159265);
+  lift = lift * lift * 0.045;
+  float boot = 1.0 - smoothstep(ankleY - 0.01, ankleY + 0.02, point.y);
+  float toeAngle = -paperGround.x * sin(swing * 6.2831853) * sin(swing * 3.14159265) * sin(swing * 3.14159265) * 0.28;
+  vec2 toe = (point - vec2(footX, ankleY)) * surfaceScale;
+  vec2 turnedToe = mat2(cos(toeAngle),sin(toeAngle),-sin(toeAngle),cos(toeAngle)) * toe;
+  float relaxedStance = (hipX - footX) * surfaceScale.x * 0.50;
+  return (paperGround * travel * paperReach + paperUp * lift + vec3((turnedToe - toe) * boot + vec2(relaxedStance,0.0),0.0)) * mask * paperBlend;
+}`).replace('#include <uv_vertex>',`#include <uv_vertex>
+vPaperUv = uv;`).replace('mvPosition.xy += rotatedPosition;',`mvPosition.xy += rotatedPosition;
+mvPosition.xyz += paperFoot(paperLegs.x, paperPhase, uv, scale) + paperFoot(paperLegs.y, paperPhase + 0.5, uv, scale);`);
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
+varying vec2 vPaperUv;
+uniform vec2 paperAnchor, paperPreviousAnchor, paperPreviousOffset;
+uniform float paperMix, paperPreviousScale;
+uniform sampler2D paperPreviousMap;`).replace('#include <map_fragment>',`
+vec2 previousPoint = (vPaperUv - paperAnchor) * paperPreviousScale + paperPreviousAnchor;
+float previousInside = step(0.0, previousPoint.x) * step(previousPoint.x, 1.0) * step(0.0, previousPoint.y) * step(previousPoint.y, 1.0);
+vec4 previousPaint = texture2D(paperPreviousMap, previousPoint * 0.25 + paperPreviousOffset) * previousInside;
+vec4 currentPaint = texture2D(map, vMapUv);
+vec4 mixedPaint = mix(previousPaint, currentPaint, paperMix);
+diffuseColor *= mixedPaint;
+diffuseColor.rgb /= max(diffuseColor.a, 0.001);
+`);
+  };
+  material.customProgramCacheKey=()=> 'painted-continuous-walk-v2';
+}

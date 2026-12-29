@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import {createMotion,updateMotion,smooth} from './animation.js?v=943e9f92f11c';
-import {createPickupArt} from './pickup-art.js?v=943e9f92f11c';
+import {createMotion,updateMotion,smooth} from './animation.js?v=317c4803666a';
+import {createPickupArt} from './pickup-art.js?v=317c4803666a';
 
 const CAPACITY=8192;
 const GAITS={
@@ -143,7 +143,7 @@ export class WorldContent{
     const progress=c.opened?smooth((time-memory.openedAt)/.25):0;
     if(obj.userData.lid)obj.userData.lid.rotation.x=-1.35*progress;
     const fade=c.opened?Math.min(1,c.life/.3):1;
-    for(const {mat} of obj.userData.materials){mat.opacity=fade;mat.transparent=fade<.999;mat.depthWrite=fade>.5;}
+    for(const {mat} of obj.userData.materials){mat.visible=!this.paintedObjectsEnabled;mat.opacity=fade;mat.transparent=fade<.999;mat.depthWrite=fade>.5;}
     obj.userData.openProgress=progress;
   }
   write(mesh,pos,scale,quaternion=null,angle=0){

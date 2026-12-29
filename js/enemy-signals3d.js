@@ -2,16 +2,25 @@ import * as THREE from 'three';
 const clamp01=x=>Number.isFinite(x)?Math.max(0,Math.min(1,x)):0;
 export function createEnemySignals(scene,{S,toX,toZ,poseFor}){
   const root=new THREE.Group();root.name='Enemigos / senales instanciadas';scene.add(root);
-  const dummy=new THREE.Object3D(),batches={},capacity=4096,sphere=new THREE.IcosahedronGeometry(1,1),disc=new THREE.CircleGeometry(1,48),ring=new THREE.RingGeometry(.96,1,48);
-  const add=(key,geo,hex,opacity)=>{
-    const mesh=new THREE.InstancedMesh(geo,new THREE.MeshBasicMaterial({color:hex,transparent:true,opacity,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}),capacity);
-    mesh.name='Senal / '+key;mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);root.add(mesh);batches[key]=mesh;
+  const dummy=new THREE.Object3D(),color=new THREE.Color(),batches={},capacity=4096,sphere=new THREE.IcosahedronGeometry(1,1),disc=new THREE.CircleGeometry(1,48),ring=new THREE.RingGeometry(.96,1,48),box=new THREE.BoxGeometry(1,1,1);
+  const add=(key,geo,hex,opacity,limit=capacity)=>{
+    const mesh=new THREE.InstancedMesh(geo,new THREE.MeshBasicMaterial({color:hex,transparent:true,opacity,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}),limit);
+    mesh.name='Senal / '+key;mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);if(geo===disc||geo===ring||geo===box)mesh.renderOrder=-9;root.add(mesh);batches[key]=mesh;
   };
   add('carga arcana',sphere,'#56c9ec',.68);add('halo arcano',sphere,'#4e7df3',.22);add('nucleo de area',sphere,'#ff8a22',.65);add('aviso de portador',ring,'#ffbf65',.5);
   add('area aviso',disc,'#ff693b',.18);add('area activa',disc,'#ff250e',.65);add('area borde',ring,'#ffc77b',.70);
-  function put(key,x,y,z,r,ground=false){
-    const mesh=batches[key];if(mesh.count>=capacity)return;
-    dummy.position.set(x,y,z);dummy.scale.setScalar(r);dummy.rotation.set(ground?Math.PI/2:0,0,0);dummy.updateMatrix();mesh.setMatrixAt(mesh.count++,dummy.matrix);
+  add('salto destino',disc,'#ff4c24',.22,16);add('salto borde',ring,'#ffe397',.95,16);add('salto progreso',ring,'#ff9b35',.65,16);
+  add('trio aura',ring,'#ffffff',.85,16);add('trio carga',sphere,'#ffffff',.65,16);
+  add('rayo aviso',box,'#ff6426',.28,32);add('rayo borde',box,'#ffc976',.9,64);add('rayo activo',box,'#ff4015',.8,32);add('rayo nucleo',box,'#ffe8a3',.95,32);
+  function put(key,x,y,z,r,ground=false,hex=null){
+    const mesh=batches[key];if(mesh.count>=mesh.instanceMatrix.count)return;
+    dummy.position.set(x,y,z);dummy.scale.setScalar(r);dummy.rotation.set(ground?Math.PI/2:0,0,0);dummy.updateMatrix();const i=mesh.count++;mesh.setMatrixAt(i,dummy.matrix);if(hex)mesh.setColorAt(i,color.set(hex));
+  }
+  function line(key,b,width,height=.03,offset=0){
+    const mesh=batches[key];if(mesh.count>=mesh.instanceMatrix.count)return;
+    const cos=Math.cos(b.ang),sin=Math.sin(b.ang);
+    dummy.position.set(toX(b.x)+cos*b.len*S/2-sin*offset,.30+height/2,toZ(b.y)+sin*b.len*S/2+cos*offset);
+    dummy.rotation.set(0,-b.ang,0);dummy.scale.set(b.len*S,height,width);dummy.updateMatrix();mesh.setMatrixAt(mesh.count++,dummy.matrix);
   }
   return {root,update(state,time,overview){
     for(const m of Object.values(batches))m.count=0;
@@ -24,23 +33,52 @@ export function createEnemySignals(scene,{S,toX,toZ,poseFor}){
           const inRange=Math.hypot(e.x-state.player.x,e.y-state.player.y)<520;
           const charge=e.trio?0:clamp01(e.castCharge??(inRange?1-e.shootCd/.65:0));
           if(charge<=0)continue;
-          const radius=(.035+charge*.068)*(1+.04*Math.sin(time*17+e.x)),px=x+(cos*.57+sin*.23)*scale,pz=z+(-sin*.57+cos*.23)*scale,y=.15+1.87*scale;
+          const radius=(.035+charge*.068)*(1+.04*Math.sin(time*17+e.x)),px=pose?.signalPoint?.x??(x+(cos*.57+sin*.23)*scale),pz=pose?.signalPoint?.z??(z+(-sin*.57+cos*.23)*scale),y=pose?.signalPoint?.y??(.15+1.87*scale);
           put('carga arcana',px,y,pz,radius);put('halo arcano',px,y,pz,radius*1.35);largestCharge=Math.max(largestCharge,radius);
         }else if(e.type==='bomber'){
           const inRange=Math.hypot(e.x-state.player.x,e.y-state.player.y)<460;
           const charge=clamp01(e.bombCharge??(inRange?1-e.bombCd/3.2:0));
-          put('nucleo de area',x+sin*.34*scale,.15+1.1*scale,z+cos*.34*scale,.05+charge*.025);
-          if(charge>.7)put('aviso de portador',x,.21,z,e.r*1.1*S,true);
+          put('nucleo de area',pose?.signalPoint?.x??(x+sin*.34*scale),pose?.signalPoint?.y??(.15+1.1*scale),pose?.signalPoint?.z??(z+cos*.34*scale),.05+charge*.025);
+          if(charge>.7)put('aviso de portador',x,.285,z,e.r*1.1*S,true);
         }
       }
       for(const a of state.aoes){
-        put(a.warn>0?'area aviso':'area activa',toX(a.x),.195,toZ(a.y),a.r*S,true);
-        put('area borde',toX(a.x),.21,toZ(a.y),a.r*S,true);
+        put(a.warn>0?'area aviso':'area activa',toX(a.x),.275,toZ(a.y),a.r*S,true);
+        put('area borde',toX(a.x),.285,toZ(a.y),a.r*S,true);
+      }
+      for(const boss of state.bosses){
+        if(boss.hp<=0)continue;
+        if(boss.leaping>0&&Number.isFinite(boss.leapTx)&&Number.isFinite(boss.leapTy)){
+          const x=toX(boss.leapTx),z=toZ(boss.leapTy),r=window.BOSS_LEAP_R*S;
+          const total=(window.BOSS_LEAP_WARN||.6)+(boss.leapTime||0),progress=clamp01(1-boss.leaping/total);
+          put('salto destino',x,.275,z,r,true);put('salto borde',x,.285,z,r,true);
+          put('salto progreso',x,.29,z,r*Math.max(.08,1-progress),true);
+        }
+      }
+      for(const b of state.beams){
+        if(b.warn>0){
+          line('rayo aviso',b,b.w*S);
+          line('rayo borde',b,.025,.035,-b.w*S/2);line('rayo borde',b,.025,.035,b.w*S/2);
+        }else if(b.active>0){line('rayo activo',b,b.w*S,.12);line('rayo nucleo',b,b.w*S*.18,.14);}
+      }
+      const trio=state.bossTrio;
+      if(trio)for(const boss of trio.members){
+        if(boss.hp<=0||!boss.trio)continue;
+        const hex=boss.def?.glow||'#ffd24a',x=toX(boss.x),z=toZ(boss.y),r=boss.r*S*1.25;
+        put('trio aura',x,.29,z,r,true,hex);
+        if(trio.phase==='charge'){
+          const progress=clamp01(trio.t/(window.BOSS_TRIO_CHARGE||.9));
+          put('trio aura',x,.295,z,r*(1.6-progress*.5),true,hex);
+          for(let i=0;i<3;i++){
+            const a=time*3+i*Math.PI*2/3,orbit=r*(1.4-progress*.5);
+            put('trio carga',x+Math.cos(a)*orbit,.55+progress*.4,z+Math.sin(a)*orbit,.055+progress*.025,false,hex);
+          }
+        }
       }
     }
     root.userData.maxChargeRadius=largestCharge;
     for(const m of Object.values(batches)){
-      m.visible=m.count>0;if(!m.count)continue;m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(0,m.count*16);m.instanceMatrix.needsUpdate=true;
+      m.visible=m.count>0;if(!m.count)continue;m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(0,m.count*16);m.instanceMatrix.needsUpdate=true;if(m.instanceColor){m.instanceColor.clearUpdateRanges();m.instanceColor.addUpdateRange(0,m.count*3);m.instanceColor.needsUpdate=true;}
     }
   }};
 }

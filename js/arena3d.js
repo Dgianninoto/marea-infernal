@@ -1,18 +1,26 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {createCombatParticles} from './combat-particles3d.js?v=943e9f92f11c';
-import {createArrowProjectiles} from './arrow-projectiles3d.js?v=943e9f92f11c';
-import {createEnemySignals} from './enemy-signals3d.js?v=943e9f92f11c';
-import {createNecroSignals} from './necro-signals3d.js?v=943e9f92f11c';
-import {PlayableHeroes} from './playable-heroes3d.js?v=943e9f92f11c';
-import {drawPlayerProjectile,drawClassEffect} from './class-effects3d.js?v=943e9f92f11c';
-import {createMotion,updateMotion,enemyBone,animateEnemyBone,skillPose,smooth} from './animation.js?v=943e9f92f11c';
-import {WorldContent,drawGroundFracture} from './content3d.js?v=943e9f92f11c';
-import {createInfernalEnvironment} from './environment3d.js?v=943e9f92f11c';
-import {createScenarios} from './scenarios3d.js?v=943e9f92f11c';
-import {createSpecialEnemy} from './special-enemies3d.js?v=943e9f92f11c';
-import {createAnimatedWorld,createHostileProjectiles} from './animated-world3d.js?v=943e9f92f11c';
+import {createCombatParticles} from './combat-particles3d.js?v=317c4803666a';
+import {createArrowProjectiles} from './arrow-projectiles3d.js?v=317c4803666a';
+import {createEnemySignals} from './enemy-signals3d.js?v=317c4803666a';
+import {createNecroSignals} from './necro-signals3d.js?v=317c4803666a';
+import {PlayableHeroes} from './playable-heroes3d.js?v=317c4803666a';
+import {createHeroIllustration} from './hero-illustration3d.js?v=317c4803666a';
+import {PaintedHeroSprites} from './painted-hero-sprites3d.js?v=317c4803666a';
+import {PaintedEnemies} from './painted-enemies3d.js?v=317c4803666a';
+import {createPaintedMap} from './painted-map3d.js?v=317c4803666a';
+import {createSanctuaryDetails} from './sanctuary-details3d.js?v=317c4803666a';
+import {createPaintedSkills} from './painted-skills3d.js?v=317c4803666a';
+import {createPaintedWorld} from './painted-world3d.js?v=317c4803666a';
+import {createVisualQuality} from './visual-quality3d.js?v=317c4803666a';
+import {drawPlayerProjectile,drawClassEffect} from './class-effects3d.js?v=317c4803666a';
+import {createMotion,updateMotion,enemyBone,animateEnemyBone,skillPose,smooth} from './animation.js?v=317c4803666a';
+import {WorldContent,drawGroundFracture} from './content3d.js?v=317c4803666a';
+import {createInfernalEnvironment} from './environment3d.js?v=317c4803666a';
+import {createScenarios} from './scenarios3d.js?v=317c4803666a';
+import {createSpecialEnemy} from './special-enemies3d.js?v=317c4803666a';
+import {createAnimatedWorld,createHostileProjectiles} from './animated-world3d.js?v=317c4803666a';
 
 // El combate sigue en las coordenadas originales; Blender usa metros.
 const S=32/2600, HALF=1300;
@@ -24,7 +32,7 @@ const status=document.getElementById('loading-status');
 const playButtons=[document.getElementById('btn-play'),...document.querySelectorAll('[data-weapon]')];
 playButtons.forEach(b=>b.disabled=true);
 
-const dashLabel=document.createElement('div');dashLabel.id='dash-status';document.getElementById('game-wrap').append(dashLabel);
+const dashLabel=document.getElementById('dash-status');
 
 const api=window.Marea3D={ready:false,error:null,frame:0,enemyInstances:0,actorScale:ACTOR_SCALE,moveVector:(x,y)=>({x,y}),aimWorld:()=>null};
 
@@ -95,8 +103,32 @@ async function boot(){
       // Los materiales procedurales se representan con su color base exportado.
     }
   }});
+  status.textContent='Preparando los rostros y materiales pintados…';
+  const heroIllustration=await createHeroIllustration(assets);api.heroIllustration=heroIllustration;
+  const heroSprites=new PaintedHeroSprites(scene,{toX,toZ,right,down,camera,S});api.heroSprites=heroSprites;
+  const heroStyle=document.getElementById('dbg-hero-style');
+  const requestedStyle=new URLSearchParams(location.search).get('heroes');
+  heroStyle.value=requestedStyle==='original'?'original':requestedStyle==='3d'?'illustration':requestedStyle==='painted'?'painted':window.MAREA_HERO_STYLE||'painted';
+  async function applyHeroStyle(){
+    heroIllustration.setEnabled(heroStyle.value!=='original');heroSprites.enabled=heroStyle.value==='painted';api.heroStyle=heroStyle.value;
+    document.getElementById('view-style-label').textContent=heroSprites.enabled?'Vista 2.5D':'Vista 3D';
+    if(heroSprites.enabled)await heroSprites.load();
+  }
+  heroStyle.onchange=()=>{applyHeroStyle().catch(error=>{heroStyle.value='illustration';heroSprites.enabled=false;api.heroStyle='illustration';console.error('No se pudo cargar el dibujo animado',error);});window.focusGameCanvas();};
+  if(heroStyle.value==='painted')status.textContent='Preparando los personajes dibujados…';
+  await applyHeroStyle();
+  const paintedEnemies=new PaintedEnemies(scene,{S,toX,toZ,right,down,camera});api.paintedEnemies=paintedEnemies;
+  const enemyStyle=document.getElementById('dbg-enemy-style'),requestedEnemies=new URLSearchParams(location.search).get('enemies');
+  enemyStyle.value=requestedEnemies==='3d'?'original':requestedEnemies==='painted'||heroStyle.value==='painted'?'painted':'original';
+  async function applyEnemyStyle(){paintedEnemies.enabled=enemyStyle.value==='painted';if(paintedEnemies.enabled)await paintedEnemies.load();}
+  enemyStyle.onchange=()=>{applyEnemyStyle().catch(error=>{enemyStyle.value='original';paintedEnemies.enabled=false;console.error('No se pudieron cargar los enemigos ilustrados',error);});window.focusGameCanvas();};
+  if(paintedEnemies.enabled||enemyStyle.value==='painted')status.textContent='Preparando los enemigos ilustrados…';
+  await applyEnemyStyle();
+  status.textContent='Preparando la piedra pintada del santuario…';
+  const paintedMap=await createPaintedMap(assets.arena);api.paintedMap=paintedMap;
   scene.add(assets.arena);
-  const environment=createInfernalEnvironment(scene);
+  const environment=createInfernalEnvironment(scene,{paintedLava:paintedMap.lavaTexture});
+  const sanctuaryDetails=await createSanctuaryDetails(scene);api.sanctuaryDetails=sanctuaryDetails;
   const content=new WorldContent(scene,assets,contentManifest,{S,toX,toZ,actorScale:ACTOR_SCALE});
   const chestButton=document.createElement('button');chestButton.id='open-chest-3d';chestButton.hidden=true;
   chestButton.textContent='E / clic · Abrir cofre';document.getElementById('game-wrap').append(chestButton);
@@ -113,13 +145,15 @@ async function boot(){
     if(!window.tryOpenChest(c))window.floatText(c.x,c.y-30,'Acercate para abrir el cofre','#ffe2a1');
   });
   const animatedWorld=createAnimatedWorld({scene,camera,manifest,toX,toZ});
+  const paintedWorld=await createPaintedWorld(scene,{S,toX,toZ,camera,manifest});api.paintedWorld=paintedWorld;
   const hostileProjectiles=createHostileProjectiles(scene,{S,toX,toZ});
   const arrowProjectiles=createArrowProjectiles(scene,{S,toX,toZ});
   const combatParticles=createCombatParticles(scene,{S,toX,toZ});
+  const paintedSkills=await createPaintedSkills(scene,{S,toX,toZ,camera});api.paintedSkills=paintedSkills;
   const necroSignals=createNecroSignals(scene,{S,toX,toZ});
-  const enemySignals=createEnemySignals(scene,{S,toX,toZ,poseFor:e=>enemyMotions.get(e)});
+  const enemySignals=createEnemySignals(scene,{S,toX,toZ,poseFor:e=>paintedEnemies.enabled?paintedEnemies.poses.get(e)||enemyMotions.get(e):enemyMotions.get(e)});
   // Mismas huellas que las piezas visibles, incluidos los obstaculos interiores.
-  const scenarios=createScenarios({scene,arena:assets.arena,manifest,S,toX,toZ,environment,sun,warm});
+  const scenarios=createScenarios({scene,arena:assets.arena,manifest,S,toX,toZ,environment,sun,warm,paintedMap});
   api.scenario=scenarios.state;
   api.colliders=manifest.colliders;
   api.boundaries=window.arenaLimits;
@@ -309,7 +343,7 @@ async function boot(){
   }
   function healthbar(e,boss=false){
     if(e.hp>=e.maxHp&&!boss)return;
-    const height=boss?content.bossHeight(e):e.type==='goblin'?content.krampusHeight(e):.15+(e.type==='brute'?2.9:e.type==='hound'?1.45:1.9)*ACTOR_SCALE;
+    const height=paintedEnemies.heightFor(e)??(boss?content.bossHeight(e):e.type==='goblin'?content.krampusHeight(e):(.15+(e.type==='brute'?2.9:e.type==='hound'?1.45:1.9)*ACTOR_SCALE));
     const p=screenPoint(e.x,e.y,height);if(!p.visible)return;
     overlay.fillStyle='#05080ecc';overlay.fillRect(p.x-19,p.y-3,38,5);
     overlay.fillStyle=boss?'#e6a15c':'#d95553';overlay.fillRect(p.x-18,p.y-2,36*Math.max(0,e.hp/e.maxHp),3);
@@ -320,7 +354,7 @@ async function boot(){
     const menu=!document.getElementById('menu-screen').classList.contains('hidden');
     if(menu!==overview){overview=menu;resize();}
     const p=s.player,t=s.time;
-    scenarios.sync();environment.update(t);
+    scenarios.sync();paintedMap.sync(api.scenario.id,heroStyle.value==='painted',t,api.scenario.palettes[api.scenario.id]);environment.setPainted(paintedMap.state.enabled);environment.update(t);
     chestButton.hidden=overview||menu||!s.running||s.over||window.paused||window.invOpen||!s.chests.some(c=>window.canOpenChest(c));
     if(s!==previousState){
       previousState=s;center.set(toX(p.x),0,toZ(p.y));heroMotion=createMotion(p.x,p.y,t);enemyMotions=new WeakMap();
@@ -334,9 +368,12 @@ async function boot(){
     const shake=Math.min(s.shake||0,16)*.003;
     camera.position.x+=Math.sin(t*67)*shake;camera.position.y+=Math.cos(t*73)*shake*.6;
     camera.lookAt(center.x,center.y+.15,center.z);camera.updateMatrixWorld();
-    animatedWorld.update(s,t,api.scenario.palettes[api.scenario.id]);
-    hostileProjectiles.update(overview?[]:s.bossBullets,t);
-    arrowProjectiles.update(overview?[]:s.bullets,t);
+    sanctuaryDetails.update(t,paintedMap.state.enabled,camera);
+    paintedWorld.update(s,t,overview,heroSprites.enabled,api.scenario.palettes[api.scenario.id]);content.paintedObjectsEnabled=paintedWorld.enabled;
+    animatedWorld.setPainted(paintedWorld.enabled);animatedWorld.update(s,t,api.scenario.palettes[api.scenario.id]);
+    paintedSkills.update(s,t,overview,heroStyle.value==='painted');
+    hostileProjectiles.update(overview||paintedSkills.enabled?[]:s.bossBullets,t);
+    arrowProjectiles.update(overview||paintedSkills.enabled?[]:s.bullets,t);
     hero.visible=!overview&&s.weaponId==='axe';
     selection.visible=!overview;
     reticle.visible=!overview&&!window.paused&&!window.invOpen&&!s.over;
@@ -347,6 +384,8 @@ async function boot(){
     const recovery=sweep?(sweep.prog<1?1:Math.min(1,sweep.life/window.AXE_SWEEP_FADE)):0;
     const aimHeading=Math.atan2(p.aimX,p.aimY);
     const wrapAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
+    const paintedAllies=heroSprites.enabled&&paintedEnemies.enabled&&s.minions.every(m=>m.life<=0||paintedEnemies.batches[m.archer?'skeleton_archer':'skeleton']);
+    if(!heroSprites.enabled){
     hero.position.set(toX(p.x),.15+((1-Math.cos(motion.phase*2))*.025*motion.blend+Math.sin(t*2)*.006*(1-motion.blend)+(action?.crouch||0))*ACTOR_SCALE,toZ(p.y));
     hero.rotation.set(action?.lean||0,action?Math.PI/2-action.angle:aimHeading+(sweep?wrapAngle(Math.PI/2-(sweep.start+sweep.arc/2)-aimHeading)*recovery:0),action||sweep?0:gait*.02);
     hero.visible=hero.visible&&!(p.dashFx==='blink'&&p.dashTime>0);
@@ -395,25 +434,42 @@ async function boot(){
         else part.o.position.copy(gripPosition);
       }
     }
-    playableHeroes.update(s,t,motion,overview);
+    }
+    playableHeroes.update(s,t,motion,overview,{skipHeroes:heroSprites.enabled,skipSummons:paintedAllies});
+    if(heroSprites.update(s,t,motion,overview)){
+      hero.visible=false;for(const rig of playableHeroes.heroes.values())rig.model.visible=false;
+    }
     api.animation={heroPhase:motion.phase,heroBlend:motion.blend,action:action?.kind||null};
     api.sweepVisual=sweep?{angle:sweep.start+sweep.arc*sweep.prog,progress:sweep.prog}:null;
     selection.position.set(toX(p.x),.20,toZ(p.y));
     if(reticle.visible){const aim=api.aimWorld();if(aim)reticle.position.set(toX(aim.x),.21,toZ(aim.y));}
     for(const type of Object.keys(batchCounts))batchCounts[type]=0;
+    paintedEnemies.begin(s,t);
+    let paintedKrampusCount=0;
     for(const e of s.enemies)if(e.hp>0){
-      if(e.type==='goblin'){if(!overview)content.krampus(e,t,p);}
-      else enemy(e);
+      if(e.type==='goblin'){if(!overview){if(paintedEnemies.put(e))paintedKrampusCount++;else content.krampus(e,t,p);}}
+      else if(!paintedEnemies.put(e))enemy(e);
     }
-    if(!overview)for(const e of s.bosses)if(e.hp>0)content.boss(e,t,p);
-    for(const [type,list] of Object.entries(batches))for(const {mesh} of list){mesh.count=Math.min(batchCounts[type],2048);mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;}
+    let paintedBossCount=0;
+    if(!overview)for(const e of s.bosses)if(e.hp>0){
+      if(paintedEnemies.put(e,e.def?.id))paintedBossCount++;else content.boss(e,t,p);
+    }
+    let paintedAllyCount=0;
+    if(!overview&&heroSprites.enabled&&paintedEnemies.enabled&&s.weaponId==='necro')for(const m of s.minions)if(m.life>0){
+      const kind=m.archer?'skeleton_archer':'skeleton';
+      if(paintedAllies){if(paintedEnemies.put(m,kind))paintedAllyCount++;}else paintedEnemies.ensure(kind);
+    }
+    api.allyInstances=paintedAllyCount;
+    paintedEnemies.finish();
+    for(const [type,list] of Object.entries(batches))for(const {mesh} of list){mesh.count=Math.min(batchCounts[type],2048);if(mesh.count){mesh.instanceMatrix.clearUpdateRanges();mesh.instanceMatrix.addUpdateRange(0,mesh.count*16);mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor){mesh.instanceColor.clearUpdateRanges();mesh.instanceColor.addUpdateRange(0,mesh.count*3);mesh.instanceColor.needsUpdate=true;}}}
     enemySignals.update(s,t,overview);
-    necroSignals.update(s,t,overview);
-    api.enemyInstances=Object.values(batchCounts).reduce((sum,n)=>sum+n,0)+s.enemies.filter(e=>e.type==='goblin'&&e.hp>0).length+s.bosses.filter(e=>e.hp>0).length;
+    necroSignals.update(s,t,overview||paintedSkills.enabled);
+    api.enemyInstances=paintedEnemies.count-paintedAllyCount+Object.values(batchCounts).reduce((sum,n)=>sum+n,0)+s.enemies.filter(e=>e.type==='goblin'&&e.hp>0).length+s.bosses.filter(e=>e.hp>0).length-paintedBossCount-paintedKrampusCount;
     used=new Map();
     for(const axe of thrownAxes)axe.visible=false;
     let thrownCount=0;
     if(!overview){
+      if(!paintedSkills.enabled){
       if(action?.kind==='axe-throw'&&action.flash>0){
         const burst=ball(p.x+p.aimX*38,p.y+p.aimY*38,12,'#ffe19a',.15+1.3*ACTOR_SCALE);
         burst.material.opacity=action.flash*.8;
@@ -470,13 +526,14 @@ async function boot(){
           groundMark(e.x,e.y,e.radius||e.range||35,e.color||'#d9b3ff',.35,true);
         }
       }
+      }
       for(const e of s.enemies)if(e.type==='goblin'&&e.hp>0&&e.channeling){
         groundMark(e.x,e.y,65,'#d8b2ff',.65,true);
         const portal=effect('krampus-portal',ringGeo,'#f6c76b',.85);
         portal.position.set(toX(e.x),1.0,toZ(e.y));portal.scale.set(.55,.85,1);
         portal.rotation.y=Math.atan2(camera.position.x-portal.position.x,camera.position.z-portal.position.z);
       }
-      for(const b of s.beams)beam(b.x,b.y,b.len,b.w,b.ang,b.warn>0?'#ff954e':'#ff3023',b.warn>0?.22:.8);
+      // EnemySignals renders the full telegraph and active beam in both styles.
       content.pickups(s.orbs,t);
       for(const c of s.chests){
         content.chest(c,t);
@@ -486,8 +543,8 @@ async function boot(){
 
     }
     for(const [key,pool] of pools)for(let i=used.get(key)||0;i<pool.length;i++)pool[i].visible=false;
-    combatParticles.update(overview?[]:s.particles);
-    api.particleInstances=combatParticles.mesh.count;
+    combatParticles.update(overview||paintedSkills.enabled?[]:s.particles);
+    api.particleInstances=paintedSkills.enabled?(paintedSkills.counts[13]||0):combatParticles.mesh.count;
     content.finishFrame();
     renderer.render(scene,camera);
     overlay.clearRect(0,0,window.W,window.H);window.locatorCtx.clearRect(0,0,window.W,window.H);
@@ -503,7 +560,8 @@ async function boot(){
       overlay.globalAlpha=1;
       for(const c of s.chests)if(!c.opened&&c.life>0)label(window.canOpenChest(c)?'E / clic · Abrir cofre':`Cofre · ${Math.ceil(c.life)} s`,c.x,c.y,1.05,'#ffe2a1',12);
       if(s.stagePortal)label(window.isNearStagePortal()?'E / Enter · Cruzar':'Portal a la siguiente etapa',s.stagePortal.x,s.stagePortal.y,2.8,'#d8edff',12);
-      dashLabel.textContent=p.dashCd>0?`ESPACIO · ESQUIVE ${p.dashCd.toFixed(1)} s`:'ESPACIO · ESQUIVE LISTO';
+      const dashHint=window.TOUCH_MODE?'ESQUIVE':'ESPACIO · ESQUIVE';
+      dashLabel.textContent=p.dashCd>0?`${dashHint} ${p.dashCd.toFixed(1)} s`:`${dashHint} LISTO`;
     }else dashLabel.textContent='';
     api.frame++;api.drawCalls=renderer.info.render.calls;api.triangles=renderer.info.render.triangles;
   }
@@ -511,15 +569,11 @@ async function boot(){
   // continúan en los scripts originales copiados al prototipo.
   window.draw=render;
   window.selectedWeaponId='axe';
+  const visualQuality=createVisualQuality({renderer,scene,sun,onChange:value=>{paintedSkills.setQuality(value);environment.setQuality(value);}});api.visualQuality=visualQuality;
   api.ready=true;api.renderer=renderer;api.camera=camera;api.scene=scene;api.project=screenPoint;api.content=contentManifest;
   loading.hidden=true;playButtons.forEach(b=>b.disabled=false);
   // The main loop also presents the menu; avoid a second rendering scheduler.
   render();
 }
 
-boot().catch(error=>{
-  console.error(error);api.error=error.message;
-  document.querySelector('.loading-dot').hidden=true;
-  loading.querySelector('strong').textContent='No se pudo abrir la arena 3D';
-  status.textContent='Recargá la página. Si sigue ocurriendo, revisá que el servidor local esté iniciado. '+error.message;
-});
+export const ready=boot();

@@ -292,7 +292,7 @@ function activeScenario() {
 
 // ---------------------------------------------------------------- Equipment system
 // The hero starts with 6 base pieces (one per slot, one stat each). Pieces never drop:
-// they are upgraded with brasas (ash) in two independent ways:
+// they are upgraded with cenizas (ash) in two independent ways:
 //  - Stat points: +1 point at a time, each adds `step` to the piece's stat (flat cost).
 //  - Rarity (level 0..4): multiplies the whole stat by RARITY_MULT[level]. Costs are set by hand in RARITY_COSTS.
 var RARITY = [
@@ -307,10 +307,10 @@ var MAX_PLUS = 5;             // an item holds at most +5 (each stat point = +1)
 var ASH_SCORE_MULT = 2;        // puntos de puntaje final por cada ceniza (en mano + gastada)
 var itemPlus = it => it.plus; // upgrade indicator 0..5 (stat points themselves are permanent)
 // Costos de mejora por rareza actual de la pieza (nivel 0..4: Comun, Magico, Raro, Legendario, Unico).
-var POINT_COSTS = [30, 50, 100, 250, 2500];   // brasas por cada +1 de una pieza
+var POINT_COSTS = [30, 50, 100, 250, 2500];   // cenizas por cada +1 de una pieza
 function pointCost(it) { return POINT_COSTS[it.level]; }
 var RARITY_MULT = [1, 1.5, 2, 3, 5]; // stat multiplier per rarity: Común, Mágico, Raro, Legendario, Único
-var RARITY_COSTS = [200, 350, 750, 2000]; // brasas para subir de rareza desde el nivel n (Unico es el maximo)
+var RARITY_COSTS = [200, 350, 750, 2000]; // cenizas para subir de rareza desde el nivel n (Unico es el maximo)
 function rarityCost(level) { return RARITY_COSTS[level]; }
 
 var AFFIX = {
@@ -319,7 +319,7 @@ var AFFIX = {
   fireRate: { label: "Cadencia",  color: "#6ad1ff", fmt: v => "+" + v + " A/s" },
   speed:    { label: "Velocidad", color: "#aaffaa", fmt: v => "+" + v },
   regen:    { label: "Regen",     color: "#9affd0", fmt: v => "+" + v + "/s" },
-  ashBonus: { label: "Brasas",    color: "#ffb347", fmt: v => "+" + v + "%" },
+  ashBonus: { label: "Cenizas",    color: "#ffb347", fmt: v => "+" + v + "%" },
   crit:     { label: "Crítico",   color: "#ffd84d", fmt: v => "+" + v + "%" },
   poder:    { label: "Poder",     color: "#d7a5ff", fmt: v => "+" + v + "%" },
   mando:    { label: "Mando",     color: "#9fe6b2", fmt: v => "+" + v },   // Nigromante: maximo de esqueletos simultaneos
@@ -509,15 +509,15 @@ function recalcStats(p) {
   p.power = power;
 }
 
-// Total de brasas de la partida: las que quedan en mano + las gastadas en mejoras.
+// Total de cenizas de la partida: las que quedan en mano + las gastadas en mejoras.
 function ashTotal() { return state.ash + state.ashSpent; }
 
-// How many points "Max" can buy for a piece: up to +MAX_PLUS (the rarity threshold) or as many as the brasas allow.
+// How many points "Max" can buy for a piece: up to +MAX_PLUS (the rarity threshold) or as many as the cenizas allow.
 function maxAffordablePoints(it) {
   return Math.max(0, Math.min(MAX_PLUS - itemPlus(it), Math.floor(state.ash / pointCost(it))));
 }
 
-// "Max": spend brasas on the chosen stat until the piece reaches +MAX_PLUS (ready for the next rarity) or the brasas run out.
+// "Max": spend cenizas on the chosen stat until the piece reaches +MAX_PLUS (ready for the next rarity) or the cenizas run out.
 function upgradeMax(slotKey, statKey) {
   const p = state.player;
   const it = p.equipped[slotKey];
@@ -537,7 +537,7 @@ function upgradeMax(slotKey, statKey) {
   renderInventory();
 }
 
-// Spend brasas to add one stat point to a piece.
+// Spend cenizas to add one stat point to a piece.
 function upgradePoint(slotKey, statKey) {
   const p = state.player;
   const it = p.equipped[slotKey];
@@ -556,7 +556,7 @@ function upgradePoint(slotKey, statKey) {
   renderInventory();
 }
 
-// Spend brasas to raise a piece one rarity level.
+// Spend cenizas to raise a piece one rarity level.
 function upgradeItem(slotKey) {
   const p = state.player;
   const it = p.equipped[slotKey];
@@ -596,7 +596,7 @@ function newState(weaponId) {
     kills: 0,
     lootCount: 0,
     ash: 0,
-    ashSpent: 0,        // brasas gastadas en mejoras (para el total de la partida)
+    ashSpent: 0,        // cenizas gastadas en mejoras (para el total de la partida)
     score: 0,
     shake: 0,
     boss: null,         // alias del primer jefe vivo (null si no hay)
@@ -837,7 +837,7 @@ function pointInObstacle(x, y) {
   return false;
 }
 
-// Temporary free chests: they live CHEST_LIFE seconds, open with E, and pay (100 + level*50) brasas, boosted by the Brasas bonus.
+// Temporary free chests: they live CHEST_LIFE seconds, open with E, and pay (100 + level*50) cenizas, boosted by the Cenizas bonus.
 // They appear with a 5% chance per batch of enemies, always when the boss dies, and guaranteed after more than 35 batches without one.
 var CHEST_LIFE = 20;
 var CHEST_INTERACT_RANGE = 110;
@@ -1200,6 +1200,7 @@ function update(dt) {
       if (e.leaping > 0) {
         // mid-leap: fly along the locked velocity (clamped to the arena)
         e.leaping -= dt;
+        if(e.leaping<=0)e.visualLandAt=state.time;
         moveHostile(e,e.lvx*dt,e.lvy*dt);
         state.particles.push({ x: e.x, y: e.y, vx: rand(-20, 20), vy: rand(-20, 20), life: 0.2, r: rand(2, 4), color: "#6affa0" });
         handledMove = true;
@@ -1208,6 +1209,7 @@ function update(dt) {
         // leap when at mid range, then wait for the next one
         if (e.leapCd <= 0 && d > 70 && d < 360) {
           e.leaping = 0.34;
+          e.visualLeapAt=state.time;
           const lspd = 520;
           e.lvx = (dx / d) * lspd; e.lvy = (dy / d) * lspd;
           e.leapCd = rand(1.6, 2.6);
@@ -1215,6 +1217,7 @@ function update(dt) {
         }
       }
     } else if (e.type === "caster") {
+      e.visualAimX=tx;e.visualAimY=ty;
       // hold at a shooting distance: back off if too close, approach if too far, strafe in between
       const want = 300;
       let mvx, mvy;
@@ -1230,17 +1233,20 @@ function update(dt) {
       if (e.shootCd <= 0 && d < 520) {
         e.shootCd = CASTER_SHOOT_CD;
         e.castCharge = 0;
+        e.visualCastAt=state.time;e.visualCastAngle=Math.atan2(dy,dx);
         const bs = 260;
         state.bossBullets.push({ x: e.x, y: e.y, vx: (dx / d) * bs, vy: (dy / d) * bs, r: 11, dmg: e.projDmg, life: 3, visual: "arcane", col: "#7fb3ff" });
         Sound.boss();
       }
     } else if (e.type === "bomber") {
+      e.visualAimX=tx;e.visualAimY=ty;
       // plant a telegraphed AoE on the player's position (keeps chasing normally)
       e.bombCd -= dt;
       e.bombCharge = d < 460 ? clamp(1 - e.bombCd / 3.2, 0, 1) : 0;
       if (e.bombCd <= 0 && d < 460) {
         e.bombCd = rand(2.6, 3.8);
         e.bombCharge = 0;
+        e.visualCastAt=state.time;e.visualCastAngle=Math.atan2(ty-e.y,tx-e.x);
         state.aoes.push({ x: tx, y: ty, r: 70, warn: 1.1, active: 0, dmg: e.aoeDmg, hit: false });
       }
     }
@@ -1314,9 +1320,10 @@ function update(dt) {
           state.particles.push({ x: boss.x + rand(-10,10), y: boss.y + rand(-10,10), vx: rand(-40,40), vy: rand(-40,40), life: 0.3, r: rand(4, 9), color: pick(["#ff3a1a","#ff9d4d","#8a0f2a"]) });
         }
         if (boss.leaping <= 0) {
+          boss.visualLandAt=state.time;
           // Aterrizaje: AoE de golpe en zona grande
           const slamDmg = boss.dmg * 1.8;
-          state.aoes.push({ x: boss.x, y: boss.y, r: BOSS_LEAP_R, warn: 0, active: 0.5, dmg: slamDmg, hit: false });
+          state.aoes.push({ x: boss.x, y: boss.y, r: BOSS_LEAP_R, warn: 0, active: 0.5, visual: 'boss-slam', dmg: slamDmg, hit: false });
           state.shake = Math.max(state.shake, 18);
           for (let i = 0; i < 50; i++) {
             const a = rand(0, Math.PI * 2), s = rand(100, 420);
@@ -1369,7 +1376,9 @@ function update(dt) {
     boss.shootCd -= cdDt;
     if (boss.shootCd <= 0 && (!boss.hasLeap || boss.leaping <= 0) && !boss.trio) {
       boss.shootCd = 2.2;
+      boss.visualCastAt=state.time;
       const base = Math.atan2(bdy, bdx);
+      boss.visualCastAngle=base;
       const n = 7;
       for (let i = 0; i < n; i++) {
         const a = base + (i - (n - 1) / 2) * 0.22;
@@ -1383,6 +1392,7 @@ function update(dt) {
       boss.bombRainCd -= cdDt;
       if (boss.bombRainCd <= 0 && (!boss.hasLeap || boss.leaping <= 0) && !boss.trio) {
         boss.bombRainCd = rand(7.0, 11.0);
+        boss.visualBombAt=state.time;
         floatText(boss.x, boss.y - boss.r - 14, "¡LLUVIA DE FUEGO!", "#ff9d4d");
         const bombCount = 5 + Math.floor(state.wave / 10);
         for (let i = 0; i < bombCount; i++) {
@@ -1390,7 +1400,7 @@ function update(dt) {
           const dist = rand(55, 210);
           const bx = clamp(p.x + Math.cos(a) * dist, WALL + 50, WORLD.w - WALL - 50);
           const by = clamp(p.y + Math.sin(a) * dist, WALL + 50, WORLD.h - WALL - 50);
-          state.aoes.push({ x: bx, y: by, r: 72, warn: 1.0 + i * 0.14, active: 0, dmg: boss.dmg * 1.2, hit: false });
+          state.aoes.push({ x: bx, y: by, r: 72, warn: 1.0 + i * 0.14, active: 0, visual: 'boss-fire-rain', dmg: boss.dmg * 1.2, hit: false });
         }
         Sound.boss();
       }
@@ -1403,6 +1413,7 @@ function update(dt) {
       if (boss.beamCd <= 0 && boss.leaping <= 0 && !boss.trio && bd < BOSS_BEAM_LEN + 140) {
         boss.beamCd = rand(6.5, 9.5);
         boss.beamLock = BOSS_BEAM_WARN + BOSS_BEAM_ACTIVE;
+        boss.visualBeamAngle=Math.atan2(bdy,bdx);
         state.beams.push({
           owner: boss, x: boss.x, y: boss.y, ang: Math.atan2(bdy, bdx),
           len: BOSS_BEAM_LEN, w: BOSS_BEAM_W,
@@ -1623,6 +1634,7 @@ var skillEls = [el("skill-0"), el("skill-1"), el("skill-2")];
 var skillCdEls = skillEls.map(s => s.querySelector(".skill-cd"));
 var skillIconEls = skillEls.map(s => s.querySelector(".skill-icon"));
 var skillNameEls = skillEls.map(s => s.querySelector(".skill-name"));
+var skillStateEls = skillEls.map(s => s.querySelector(".skill-state"));
 var levelTxt = el("level-txt"), ashTxt = el("ash-txt");
 var waveTxt = el("wave-txt"), killsTxt = el("kills-txt"), lootTxt = el("loot-txt");
 var tideTimer = el("tide-timer");
@@ -1635,8 +1647,14 @@ function updateWeaponHud(weaponId) {
   const weapon = getWeapon(weaponId);
   for (let i = 0; i < weapon.skills.length; i++) {
     const skill = weapon.skills[i];
-    skillIconEls[i].textContent = skill.icon;
+    skillIconEls[i].textContent = '';
+    skillIconEls[i].dataset.icon=weaponId+'-'+i;
+    skillIconEls[i].setAttribute('aria-hidden','true');
     skillNameEls[i].textContent = skill.name;
+    skillEls[i].classList.toggle('passive',!!skill.passive);
+    skillEls[i].setAttribute('role','img');
+    skillStateEls[i].textContent='';
+    skillEls[i].setAttribute('aria-label',skill.name);
     skillEls[i].title = skill.name + (skill.passive ? " · pasiva" : " · " + skill.cooldown + " s");
   }
 }
@@ -1760,7 +1778,7 @@ debugPanel.addEventListener("click", e => {
   focusGameCanvas();
 });
 document.addEventListener("click", e => {
-  if (!debugPanel.contains(e.target)) debugPanel.open = false;
+  if (!debugPanel.contains(e.target)&&!e.target.closest('#tools-toggle,#view-tools')) debugPanel.open = false;
 });
 debugPanel.addEventListener("keydown", e => {
   // Let native menu controls use Space/Enter without triggering gameplay shortcuts.
@@ -1813,7 +1831,8 @@ function itemCard(item) {
     const ptBtn = document.createElement("button");
     ptBtn.className = "mini equip";
     const pc = pointCost(item);
-    ptBtn.textContent = plusFull ? "+" + MAX_PLUS : "+1 · " + pc + " 🔥";
+    ptBtn.textContent = plusFull ? "+" + MAX_PLUS : "+1 · " + pc + " cenizas";
+    ptBtn.setAttribute('aria-label','Mejorar '+meta.label+' de '+item.name+' por '+pc+' cenizas');
     ptBtn.disabled = plusFull || state.ash < pc;
     ptBtn.addEventListener("click", () => upgradePoint(item.slot, st.key));
     const btns = document.createElement("span");
@@ -1823,7 +1842,7 @@ function itemCard(item) {
       const n = maxAffordablePoints(item);
       const maxBtn = document.createElement("button");
       maxBtn.className = "mini equip";
-      maxBtn.textContent = n >= 1 ? "+" + n + " · " + (n * pc) + " 🔥" : "+0";
+      maxBtn.textContent = n >= 1 ? "+" + n + " · " + (n * pc) + " cenizas" : "Sin cenizas";
       maxBtn.title = "Sube este stat hasta +" + MAX_PLUS + " (listo para subir de rareza) o hasta donde alcancen las cenizas";
       maxBtn.disabled = n < 1;
       maxBtn.addEventListener("click", () => upgradeMax(item.slot, st.key));
@@ -1841,7 +1860,7 @@ function itemCard(item) {
   else if (!plusFull) { btn.textContent = "Rareza → " + RARITY[item.level + 1].name + " (requiere +" + MAX_PLUS + ")"; btn.disabled = true; }
   else {
     const cost = rarityCost(item.level);
-    btn.textContent = "Rareza → " + RARITY[item.level + 1].name + " · " + cost + " 🔥";
+    btn.textContent = "Rareza → " + RARITY[item.level + 1].name + " · " + cost + " cenizas";
     btn.disabled = state.ash < cost;
     btn.addEventListener("click", () => upgradeItem(item.slot));
   }
@@ -1891,7 +1910,7 @@ function renderStatsPanel(p) {
     { label: "Velocidad", color: AFFIX.speed.color,    lvl: p.base.speed, eq: equipSum(p, "speed"),    fmt: v => f1(v) },
     { label: "Cadencia", color: AFFIX.fireRate.color, lvl: shots, eq: equipSum(p, "fireRate"), fmt: v => f1(v * 100) / 100 + " A/s", dec: 2 },
     { label: "Regen",     color: AFFIX.regen.color,    lvl: p.base.regen, eq: equipSum(p, "regen"),    fmt: v => f1(v) + "/s" },
-    { label: "Brasas",    color: AFFIX.ashBonus.color, lvl: 0,            eq: equipSum(p, "ashBonus"), fmt: v => f1(v) + "%" },
+    { label: "Cenizas",    color: AFFIX.ashBonus.color, lvl: 0,            eq: equipSum(p, "ashBonus"), fmt: v => f1(v) + "%" },
     state.weaponId === "axe"
       ? { label: "Bloqueo", color: AFFIX.block.color,    lvl: 0,            eq: equipSum(p, "block"),    fmt: v => f1(v) + "%" }
       : state.weaponId === "necro"
@@ -1968,37 +1987,22 @@ function skillBoxes(p) {
 function renderSkillsPanel(p) {
   const weapon = getWeapon(state.weaponId);
   const kinds = ["Básica", "Intermedia", "Definitiva"];
-  el("skills-panel").innerHTML = skillBoxes(p).map((b, i) => {
+  el("skills-panel").innerHTML = '<div class="inv-sub">Tu arsenal</div>'+skillBoxes(p).map((b, i) => {
     const sk = weapon.skills[i];
     const kind = sk.passive ? "" : kinds[i] + " · ";
     return `<div class="skill-box" style="border-left-color:${weapon.color}">
-      <div class="sk-head"><span style="color:${weapon.color}">${sk.icon} ${sk.name}</span><span class="sk-tag">${kind}${b.tag}</span></div>
+      <div class="sk-head"><span class="ability-art" data-icon="${state.weaponId}-${i}" aria-hidden="true"></span><div class="sk-title"><span style="color:${weapon.color}">${sk.name}</span><span class="sk-tag">${kind}${b.tag}</span></div></div>
       ${b.lines.map(l => `<div class="sk-desc">${l}</div>`).join("")}
     </div>`;
   }).join("");
 }
 
-// Los cuadros de habilidades van fuera de la tarjeta, en una columna a su izquierda y alineados con la primera estadistica.
-// Si no hay hueco (pantallas estrechas o tactiles) se meten en la columna izquierda de la tarjeta, bajo las estadisticas.
+// El arsenal forma parte de la grilla del inventario; CSS adapta las columnas.
 function placeSkillsPanel() {
   const panel = el("skills-panel"), sub = el("skills-sub");
-  const card = invScreen.querySelector(".inv-card"), left = card.querySelector(".inv-left");
-  const cardRect = card.getBoundingClientRect();
-  const room = cardRect.left - 24;                       // espacio libre a la izquierda de la tarjeta
-  if (room >= 210) {
-    if (panel.parentNode !== card) card.appendChild(panel);
-    panel.classList.add("sk-float");
-    // de la tarjeta hacia la izquierda, pegado al borde de la ventana (left relativo a la tarjeta = -su posicion en pantalla)
-    panel.style.left = -(cardRect.left + card.clientLeft) + "px";
-    panel.style.width = (cardRect.left - 14) + "px";
-    panel.style.top = ""; panel.style.maxHeight = "";   // centrado en vertical con el CSS (top 50 % + translateY)
-    sub.hidden = true;
-  } else {
-    if (panel.parentNode !== left) left.appendChild(panel);
-    panel.classList.remove("sk-float");
-    panel.style.width = ""; panel.style.top = ""; panel.style.left = ""; panel.style.maxHeight = "";
-    sub.hidden = false;
-  }
+  const columns=invScreen.querySelector('.inv-cols');
+  if(panel.parentNode!==columns)columns.prepend(panel);
+  panel.classList.remove('sk-float');panel.removeAttribute('style');sub.hidden=true;
 }
 window.addEventListener("resize", () => {
   if (typeof invOpen !== "undefined" && invOpen && state) { placeSkillsPanel(); }
@@ -2011,7 +2015,7 @@ function renderInventory() {
   renderStatsPanel(p);
   renderSkillsPanel(p);
   placeSkillsPanel();
-  el("inv-power").textContent = "Brasas 🔥 " + state.ash
+  el("inv-power").textContent = "Cenizas · " + state.ash.toLocaleString('es')
     + "  ·  Oleada " + (state.finalChallenge ? "FINAL" : state.wave);
   const equipList = el("equip-list");
   equipList.innerHTML = "";
@@ -2044,8 +2048,10 @@ function updateHud() {
 
   // ability cooldown overlays (curtain shrinks to 0% when ready)
   for (let i = 0; i < 3; i++) {
-    const ready = p.skillCd[i] <= 0;
-    skillCdEls[i].style.height = (ready ? 0 : (p.skillCd[i] / weaponSkillCooldown(p, i)) * 100) + "%";
+    const passive=getWeapon(state.weaponId).skills[i].passive,remaining=Math.max(0,p.skillCd[i]||0),ready=passive||remaining<=0;
+    skillCdEls[i].style.height = (ready ? 0 : clamp(remaining / Math.max(.001,weaponSkillCooldown(p, i)),0,1) * 100) + "%";
+    const status=passive?'Pasiva':ready?'Lista':remaining.toFixed(1)+' s';
+    if(skillStateEls[i].textContent!==status){skillStateEls[i].textContent=status;skillEls[i].setAttribute('aria-label',skillNameEls[i].textContent+' · '+status);}
     skillEls[i].classList.toggle("ready", ready);
   }
 
@@ -2118,11 +2124,11 @@ function addScore(entry) {
   saveScores(kept);
   return entry;
 }
-var scoresDiff = "hard"; // dificultad del ranking seleccionado
+var scoresDiff = "normal"; // dificultad inicial del ranking seleccionado
 function renderScores(highlightId) {
   const isGlobal = scoresMode === "global";
   const list = isGlobal ? (globalScores || []) : loadScores().filter(s => scoreDiff(s) === scoresDiff);
-  document.querySelectorAll("[data-sdiff]").forEach(b => b.classList.toggle("active", b.dataset.sdiff === scoresDiff));
+  document.querySelectorAll("[data-sdiff]").forEach(b => {b.classList.toggle("active", b.dataset.sdiff === scoresDiff);b.setAttribute('aria-pressed',String(b.dataset.sdiff===scoresDiff));});
   const st = el("scores-status");
   if (st) st.textContent = !isGlobal ? "💾 Solo este dispositivo"
     : globalLoading ? "⏳ Cargando ranking global…"
@@ -2176,6 +2182,8 @@ function showMenuView(name) {
   menuScreen.querySelector(".menu-card").scrollTop = 0;
   if (name === "scores") { scoresDiff = selectedDifficulty; openScoresTab(scoresMode); } // abre en la ultima dificultad elegida/jugada
   if (name === "home") el("menu-best").textContent = bestScore().toLocaleString();
+  const heading=menuViews[name]?.querySelector('h2')||menuScreen.querySelector('h1');
+  if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}
 }
 function openMenu() {
   document.body.classList.add("in-menu");
@@ -2250,7 +2258,7 @@ function renderDmgBreakdown() {
     weapon.skills.map((sk, i) => {
       const pct = total > 0 ? stats[i] / total * 100 : 0;
       return `<div class="dmg-row">
-        <div class="dmg-head"><span>${sk.icon} ${escapeHtml(sk.name)}</span><span>${Math.round(stats[i]).toLocaleString()} · ${pct.toFixed(1)}%</span></div>
+        <div class="dmg-head"><span class="dmg-skill"><span class="ability-art" data-icon="${state.weaponId}-${i}" aria-hidden="true"></span>${escapeHtml(sk.name)}</span><span>${Math.round(stats[i]).toLocaleString()} · ${pct.toFixed(1)}%</span></div>
         <div class="dmg-bar"><div class="dmg-fill" style="width:${pct}%;background:${weapon.color}"></div></div>
       </div>`;
     }).join("") + renderRangeDps();
@@ -2344,9 +2352,11 @@ function saveCurrentScore() {
 el("btn-play").addEventListener("click", () => showMenuView("weapons"));
 // selector de dificultad (vista de armas): por defecto Normal
 function setDifficulty(id) {
-  if (typeof DIFFICULTIES === "undefined" || !DIFFICULTIES[id]) id = "hard";
+  // This selector initializes before enemigos.js defines DIFFICULTIES.
+  // Validate the stable IDs without replacing Normal during script loading.
+  if (!["easy", "normal", "hard"].includes(id)) id = "normal";
   selectedDifficulty = id;
-  document.querySelectorAll("[data-diff]").forEach(b => b.classList.toggle("active", b.dataset.diff === id));
+  document.querySelectorAll("[data-diff]").forEach(b => {b.classList.toggle("active", b.dataset.diff === id);b.setAttribute('aria-pressed',String(b.dataset.diff===id));});
 }
 document.querySelectorAll("[data-diff]").forEach(b => b.addEventListener("click", () => setDifficulty(b.dataset.diff)));
 setDifficulty(selectedDifficulty);

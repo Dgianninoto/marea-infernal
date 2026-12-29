@@ -1,0 +1,228 @@
+/* Interfaz pintada v02. Una sola imagen compartida para habilidades y recursos. */
+:root{--bg:#100d16;--panel:#1b1520;--panel-hud:#19131def;--border:#725347;--muted:#bfb0b2;--text:#f5e9dc;--ember-glow:#f1c38b;--ui-line:#796052;--ui-soft:#3b2b35;--ui-focus:#ffd99d}
+#fullscreen-help>.card{max-width:560px}
+button,input,select{font-family:'Segoe UI',system-ui,sans-serif}
+button{touch-action:manipulation}
+.btn{text-transform:none}
+button:disabled,.btn:disabled{cursor:not-allowed}
+:where(button,a,input,select,summary):focus-visible{outline:2px solid var(--ui-focus);outline-offset:3px}
+:where(h1,h2)[tabindex="-1"]:focus{outline:none}
+[hidden]{display:none!important}
+::selection{background:#a64238;color:#fff4e0}
+:where(.card,#skills-panel,#equip-list,.howto-body,#scores-table,#debug-menu){scrollbar-width:thin;scrollbar-color:#89614c #17121b;scrollbar-gutter:stable}
+.overlay{background:radial-gradient(ellipse at 15% 90%,#8e30212b,transparent 60%),linear-gradient(120deg,#100c17f5,#1c1018ee);backdrop-filter:none;padding:24px}
+.card{border:1px solid #8d6750;border-radius:16px;background:radial-gradient(ellipse at 100% 0,#67302d26,transparent 55%),linear-gradient(145deg,#29202b,#17121c 75%);box-shadow:inset 0 1px #e4bf8726,0 24px 80px #0009;padding:28px;max-width:100%;color:var(--text)}
+.card h2{font-size:30px;color:#f4d4ac;letter-spacing:.2px;margin-bottom:12px}
+.card p{color:#c5b4b3;line-height:1.65}
+.section-kicker{font:600 10px 'Segoe UI',sans-serif;letter-spacing:2px;color:#bd9477;margin:0 0 8px}
+.btn{border-radius:9px;border-color:#b87855;background:linear-gradient(#bd493c,#8b292a);font:600 13px 'Segoe UI',sans-serif;letter-spacing:.25px;min-height:46px;padding:11px 18px;box-shadow:inset 0 1px #ffddb43b,0 4px 10px #0004;text-shadow:0 1px #470e16;transition:background .15s,border-color .15s,transform .15s}
+.btn:hover:not(:disabled){background:linear-gradient(#d35b46,#a13531);border-color:#edbc83;box-shadow:inset 0 1px #fff1cb33,0 5px 14px #0005}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn-sec{background:linear-gradient(#3e2b36,#2a202b);border-color:#795846;color:#ebd3bb;box-shadow:inset 0 1px #c5a38417,0 3px 8px #0003}
+.btn-sec:hover:not(:disabled){background:linear-gradient(#54333c,#3a2631)}
+.btn-danger{background:#49202d;border-color:#9a4b51}
+.btn:disabled{opacity:.45;box-shadow:none}
+kbd{background:#28202b;border-color:#76574b;color:#f4d1a4;border-radius:5px;box-shadow:0 2px #0d0910;font-family:inherit}
+.menu-card{max-width:1140px;padding:34px 40px;max-height:calc(100dvh - 48px);border-radius:18px}
+.menu-card:before{display:none}
+.prototype-eyebrow{font-family:'Segoe UI',sans-serif;letter-spacing:2.5px;color:#c89d7a}
+.home-grid{grid-template-columns:1.1fr 1fr;gap:40px}
+.home-main .big{font-size:25px;max-width:410px;color:#f3daca}
+.home-main .prototype-note{max-width:400px;font-size:14px;line-height:1.7;color:#c2acaa}
+.home-main .menu-buttons{max-width:400px}
+.home-main .menu-buttons .btn{border-radius:10px;min-height:54px;font-size:14px;letter-spacing:.3px}
+.home-main .menu-buttons #btn-play{border-radius:10px;min-height:72px;letter-spacing:.5px;font-size:22px}
+.button-copy small{font-family:'Segoe UI',sans-serif;letter-spacing:.3px;color:#ffdbbf;font-size:12px}
+.home-side{max-width:430px;margin-top:-70px;gap:14px}
+.home-side .infernal-emblem{display:none}
+.home-party{position:relative;border:1px solid #795747;border-radius:14px;padding:18px 10px 14px;background:radial-gradient(ellipse at 50% 72%,#a7463e33,transparent 70%),linear-gradient(#211a29,#17131e);overflow:hidden;box-shadow:inset 0 1px #e6c3911c}
+.party-kicker,.party-caption{display:block;text-align:center;font:600 10px 'Segoe UI',sans-serif;letter-spacing:2px;color:#c5a58d}
+.party-caption{letter-spacing:.2px;font-weight:400;font-size:12px;color:#cdb9b5;margin-top:8px}
+.party-heroes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:185px;align-items:end}
+.party-heroes .painted-portrait{position:relative;left:50%;transform:translateX(-50%);display:block;width:155px;height:155px;background-size:400% 400%;background-repeat:no-repeat;background-position:0 0;filter:drop-shadow(0 8px 5px #0008)}
+.party-heroes .painted-portrait:nth-child(even){align-self:start}
+.best-box{border-radius:10px;border-color:#725344;background:#231a24;padding:14px 17px}
+.best-box .best-val{font-family:'Segoe UI',sans-serif;font-size:29px;font-weight:600;color:#f2c78c}
+.best-box .best-label{font-size:10px;color:#d0b69d;letter-spacing:1px}
+.home-side .ctrl-col{border-color:#58404a}.ctrl-row{color:#c5b1ad;font-family:'Segoe UI',sans-serif;font-size:12px}
+.weapon-grid{max-width:none;gap:16px}
+.weapon-card{border-radius:12px!important;padding:22px!important;background:radial-gradient(ellipse at 100% 0,#a2593130,transparent 65%),#211a24!important;box-shadow:inset 0 1px #e9c49c1a;overflow:hidden}
+.weapon-card[data-hero="staff"]{background:radial-gradient(ellipse at 100% 0,#8d54c130,transparent 65%),#211a24!important}
+.weapon-card[data-hero="necro"]{background:radial-gradient(ellipse at 100% 0,#55886430,transparent 65%),#1a2221!important}
+.weapon-card h3{margin:0 0 8px;font-size:26px}
+.weapon-card p{font-family:'Segoe UI',sans-serif;font-size:13px;line-height:1.55;min-height:40px}
+.weapon-card .weapon-icon.painted-portrait{width:116px;height:116px;top:6px;right:5px}
+.weapon-card:has(.painted-portrait) h3,.weapon-card:has(.painted-portrait) p{max-width:calc(100% - 100px)}
+.hero-abilities{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:20px 0 18px;flex:1}
+.hero-ability{display:flex;flex-direction:column;gap:7px;align-items:center;text-align:center;font:11px/1.35 'Segoe UI',sans-serif;color:#ddc9bd;min-width:0}
+.hero-ability .ability-art{width:52px;height:52px;border:1px solid #81604c;border-radius:10px}
+.weapon-card .weapon-start{font-size:13px;letter-spacing:.2px;min-height:46px}
+.diff-row{gap:7px;flex-wrap:wrap}
+.diff-btn{font:600 12px 'Segoe UI',sans-serif;min-height:42px;border-radius:8px;padding:8px 17px;background:#211a25;border-color:#6a4e49;color:#d8c2b7;cursor:pointer}
+.diff-btn.active,.diff-btn[aria-pressed="true"]{background:#74302f;border-color:#d59d6c;color:#ffe7bf;box-shadow:inset 0 1px #edc38b26}
+.ability-art,.skill .skill-icon[data-icon]{display:inline-block;flex-shrink:0;width:48px;height:48px;background-image:url('../assets/ui/habilidades-pintadas-v02.webp');background-size:400% 400%;background-repeat:no-repeat;background-position:var(--icon-x,0%) var(--icon-y,0%);border-radius:9px;font-size:0;filter:none}
+[data-icon="bow-0"],[data-icon="bow-1"],[data-icon="bow-2"],[data-icon="cenizas"]{--icon-y:0%}
+[data-icon="staff-0"],[data-icon="staff-1"],[data-icon="staff-2"],[data-icon="inventario"]{--icon-y:33.333333%}
+[data-icon="axe-0"],[data-icon="axe-1"],[data-icon="axe-2"],[data-icon="esquive"]{--icon-y:66.666667%}
+[data-icon="necro-0"],[data-icon="necro-1"],[data-icon="necro-2"],[data-icon="trofeo"]{--icon-y:100%}
+[data-icon$="-0"]{--icon-x:0%}[data-icon$="-1"]{--icon-x:33.333333%}[data-icon$="-2"]{--icon-x:66.666667%}
+[data-icon="cenizas"],[data-icon="inventario"],[data-icon="esquive"],[data-icon="trofeo"]{--icon-x:100%}
+.support-art{width:24px;height:24px;border-radius:50%}
+.inventory-icon{width:22px;height:22px;background-image:url('../assets/ui/habilidades-pintadas-v02.webp');background-position:100% 33.333333%;border-radius:5px}
+#hud .panel{border-radius:12px;background:linear-gradient(#251b27f2,#18131def);border-color:#7b5847;box-shadow:inset 0 1px #ffd6a51a,0 4px 14px #0003}
+#tide-timer{font-size:24px;letter-spacing:.5px;color:#f5e1c8}#tide-timer.low{animation:none;color:#f2c38d}
+.wave-progress-label{font:11px 'Segoe UI',sans-serif;letter-spacing:.2px;color:#c1b0ab}
+.ash{font-family:'Segoe UI',sans-serif;font-size:17px;font-variant-numeric:tabular-nums}.ash-label{font-size:9px}
+#inv-btn{font:600 12px 'Segoe UI',sans-serif;border-radius:7px;padding:8px 10px;min-height:38px;background:#3b2530;border-color:#895e49;color:#f2d6b4}
+#dock{gap:12px;filter:none;padding:10px 12px;border:1px solid #765549;border-radius:16px;background:linear-gradient(#241b26eb,#15111ced);box-shadow:0 6px 20px #0005;max-width:100%}
+#dock .skill{position:relative;width:112px;min-width:0;height:84px;border:1px solid #72564b;border-radius:10px;background:#15101b;box-shadow:inset 0 1px #e6ca9f1a;display:flex;align-items:flex-start;padding-top:7px}
+#dock .skill .skill-icon[data-icon]{width:50px;height:50px;margin:0;border-radius:8px;background-position:var(--icon-x) var(--icon-y)}
+#dock .skill .skill-name{font:600 10px/1.2 'Segoe UI',sans-serif;letter-spacing:0;text-transform:none;bottom:7px;padding:0 4px;z-index:3;color:#f3dfc9;text-shadow:0 1px 3px #000}
+.skill .skill-cd{background:linear-gradient(#120e1bba,#100c18e8);z-index:1;border-top:1px solid #c9b0d23b}
+.skill-state{position:absolute;top:6px;right:5px;z-index:3;background:#100c18d9;border:1px solid #7759446b;border-radius:4px;padding:2px 4px;font:600 9px 'Segoe UI',sans-serif;color:#e0cbc0;font-variant-numeric:tabular-nums;pointer-events:none}
+#dock .skill.ready{border-color:#c89c64;box-shadow:inset 0 1px #f7d09d33}
+.skill.ready .skill-state{color:#f4cf96}.skill.passive .skill-state{color:#aee3b9}
+#hp-orb{width:88px;height:88px;border-color:#977058;box-shadow:0 0 0 2px #100c18,inset 0 0 15px #000a}
+#level-badge{border-radius:7px;background:#30212c;border-color:#90674d;color:#f4ce95}
+#dash-status{position:static;left:auto;bottom:auto;transform:none;align-self:stretch;min-height:18px;display:flex;align-items:center;justify-content:center;padding:2px 6px;border-radius:5px;background:#120e18a6;color:#e3bd96;font:600 9px/1.4 'Segoe UI',sans-serif;letter-spacing:.4px;text-shadow:none;pointer-events:none}
+#dash-status:empty{display:none}
+#xp-bar{height:17px;border-color:#63483e;border-radius:5px}#xp-fill{background:linear-gradient(90deg,#796028,#e5c779)}
+#boss-bar{border:1px solid #b27e57;border-radius:6px;overflow:hidden;background:#180d18;box-shadow:0 2px 8px #0006}
+#boss-fill{background:linear-gradient(90deg,#7d2035,#cf5143);box-shadow:inset 0 1px #ffbc7b55}
+#boss-name{font-family:Georgia,serif;color:#f6d9b4}
+#inter-panel,#portal-prompt{border-radius:12px;border-color:#ae7a52;background:linear-gradient(#30202ded,#19131ded);box-shadow:0 8px 24px #0006}
+#pause-btn{display:inline-grid;place-items:center}
+#pause-btn,#sound-btn,#music-mute-btn,#volume-btn,#fullscreen-btn{width:40px;height:40px;min-height:40px;border:1px solid #83604b;border-radius:9px;background:#29202bed;color:#f1c995;cursor:pointer}
+#audio-controls{gap:6px}
+#volume-panel{background:#221a27;border:1px solid #8a624e;border-radius:12px;box-shadow:0 10px 35px #0008;padding:16px}
+#volume-panel input{accent-color:#da9e66;min-height:26px}#volume-panel label{color:#e1caba}
+#view-tools{border-radius:9px;background:#201823ed;letter-spacing:.6px;gap:8px;padding:5px 7px}
+#view-tools button{border-radius:6px;min-width:32px;min-height:32px;background:#3c2732}
+.quality-control select,#debug-menu select{background:#29202d;color:#ebd4bd;border:1px solid #88634d;border-radius:6px;min-height:34px}
+#debug-menu{background:#211924fa;border-radius:10px;border-color:#89644e}#debug-menu button{min-height:36px;border-radius:6px}
+#debug-menu button[aria-pressed="true"]{border-color:#ddb57d;color:#ffe1ab;background:#65332e}
+/* Temporary tools remain available behind one discreet corner control. */
+#tools-toggle{position:absolute;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));z-index:26;width:36px;height:36px;display:grid;place-items:center;border:1px solid #81604b;border-radius:8px;background:#211824dd;color:#d7b48d;font-size:21px;line-height:1;cursor:pointer;opacity:.75;pointer-events:auto}
+#tools-toggle:hover,#tools-toggle[aria-expanded="true"]{opacity:1;border-color:#d5a66f}
+.in-menu #tools-toggle{visibility:hidden}
+#view-tools{top:54px;left:10px;z-index:25;max-width:calc(100vw - 20px);flex-wrap:wrap}
+#debug-panel{top:108px;left:10px;z-index:25}
+#debug-menu{max-height:calc(100dvh - 160px);max-height:calc(100dvh - 160px - env(safe-area-inset-top));overflow-y:auto}
+@media(pointer:coarse){#tools-toggle{width:40px;height:40px}}
+.inv-card{width:min(1280px,100%);max-width:1280px;display:flex;flex-direction:column;max-height:calc(100dvh - 48px);padding:24px;overflow:hidden}
+.inv-card h2{font-size:28px}#inv-power{font:600 13px 'Segoe UI',sans-serif;color:#f1c68d;padding:8px 12px;border:1px solid #6e5045;border-radius:8px;background:#17121d;margin:0 0 18px;align-self:flex-start}
+.inv-card .inv-cols{display:grid;grid-template-columns:1.05fr .8fr 1.35fr;grid-template-rows:minmax(0,1fr);gap:20px;min-height:0;flex:1;overflow:hidden}
+.inv-card .inv-cols>div{display:block;min-width:0;min-height:0;overflow-y:auto;padding-right:6px;overscroll-behavior:contain}
+.inv-sub{font:600 11px 'Segoe UI',sans-serif;letter-spacing:1px;color:#d6b494;border-color:#5b4147;padding-bottom:9px;margin-bottom:12px}
+#skills-panel{position:static;transform:none;width:auto;max-height:none;text-align:left}
+.skill-box{border:1px solid #604750;border-left:2px solid var(--ember);border-radius:10px;background:#17131dd9;padding:12px;margin-bottom:12px;line-height:1.6}
+.skill-box .sk-head{align-items:center;justify-content:flex-start;gap:10px;margin:0 0 10px;font-size:13px}
+.sk-head .ability-art{width:46px;height:46px;border:1px solid #805d4d}
+.sk-title{display:flex;flex-direction:column;gap:4px;min-width:0}
+.skill-box .sk-tag{font:10px 'Segoe UI',sans-serif;white-space:normal;color:#c2aaa3}
+.skill-box .sk-desc{font:12px/1.6 'Segoe UI',sans-serif;color:#c5b5b2}.skill-box .sk-desc+.sk-desc{margin-top:10px}
+#stats-panel .stat-row{display:block;margin:0 0 14px}
+#stats-panel .sr-head{font:600 12px 'Segoe UI',sans-serif;gap:8px}#stats-panel .sr-detail{font:10px/1.4 'Segoe UI',sans-serif;gap:6px;flex-wrap:wrap}
+#stats-panel .sr-bar{height:6px;border:0;background:#100c18}
+.inv-card #equip-list{overflow:visible;max-height:none;display:flex;gap:10px;padding:0}
+.item{padding:12px;border-radius:10px;border-color:#604550;background:#18131ed9;gap:7px}
+.item .item-head{flex-wrap:wrap;font:600 14px 'Segoe UI',sans-serif;gap:4px 6px;line-height:1.5}
+.item .item-meta{display:block;flex-basis:100%;font-size:10px;color:#baa6a3!important}
+.item .item-stat{gap:8px}.item .item-affixes{font:11px/1.6 'Segoe UI',sans-serif}
+.item .item-affixes span{margin-right:4px}.item .item-btns{flex-wrap:wrap;gap:6px}
+.item .mini{font:600 11px 'Segoe UI',sans-serif;letter-spacing:0;min-height:36px;padding:6px 9px;border-radius:7px;background:#302a2c;border-color:#79644d;white-space:normal}
+.item .mini.equip{color:#d9e9b6}.item .mini:hover:not(:disabled){background:#494032;border-color:#d2b177}
+.item .mini:disabled{color:#c2aaa2;opacity:.45;background:#211a24}
+.item .item-actions{justify-content:stretch}.item .item-actions button{width:100%}
+.inv-card>#inv-close{align-self:flex-end;min-width:150px;margin-top:18px;flex-shrink:0}
+.howto-body{max-height:none;overflow:visible;gap:24px}.howto-text{font-family:'Segoe UI',sans-serif}.howto-text p{line-height:1.75;font-size:13px}
+.controls-table .ctrl-col{background:#1a1420;border-color:#63484b;border-radius:10px;padding:16px}
+.scores-tabs{justify-content:flex-start;gap:7px;margin:12px 0}
+.scores-tabs .btn[aria-pressed="true"]{border-color:#e6b67c;background:#78342f}
+#scores-table{max-width:none;max-height:none;overflow:visible}
+.score-row{background:#1a1420;border-color:#604751;border-radius:10px;padding:13px 14px;gap:8px 14px;font-family:'Segoe UI',sans-serif;margin-bottom:8px}
+.score-row.top{border-color:#bd8d5b;box-shadow:inset 3px 0 #d6a76f}.score-row .meta{line-height:1.6;color:#bca7a5}.score-row .sc{color:#f3cd8d;font-size:18px}
+.scores-empty{background:#19141e;border-radius:9px;font:13px/1.6 'Segoe UI',sans-serif;color:#c8b2ac;padding:16px}
+#pause-screen .card{width:440px;text-align:left}#pause-screen .menu-buttons{align-items:stretch}#pause-screen .btn{width:100%;text-align:left}
+#pause-screen .menu-foot{font:12px/1.6 'Segoe UI',sans-serif;color:#b99c98}
+.over-card{width:760px;max-width:100%;text-align:left}.over-card h2{font-size:36px}
+.stats-grid{max-width:none;gap:10px;margin:20px 0;grid-template-columns:repeat(3,minmax(0,1fr))}
+.stats-grid div{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid #62464a;border-radius:10px;background:#17121d;font:11px 'Segoe UI',sans-serif;color:#c7aba4}
+.stats-grid b{float:none;color:#f1d6af;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.name-row{justify-content:flex-start;padding:14px;background:#19141f;border:1px solid #775344;border-radius:10px}
+#name-input{flex:1;min-width:100px;min-height:44px;background:#100c18;border-color:#926a51;border-radius:7px;font-family:'Segoe UI',sans-serif;font-size:16px}
+.over-card .menu-buttons-row{justify-content:flex-start}.over-card #dmg-breakdown{font-family:'Segoe UI',sans-serif}
+#dmg-breakdown .dmg-head{align-items:center}#dmg-breakdown .dmg-skill{display:flex;align-items:center;gap:8px;min-width:0}
+#dmg-breakdown .dmg-skill .ability-art{width:28px;height:28px;border-radius:6px}
+@media(max-width:1100px){
+ .inv-card .inv-cols{grid-template-columns:1fr 1.4fr;grid-template-rows:auto auto;overflow-y:auto}
+ .inv-card .inv-cols>div{overflow:visible;padding-right:0}
+ #skills-panel{grid-column:1/-1;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+ #skills-panel>.inv-sub{grid-column:1/-1;margin:0}#skills-panel .skill-box{margin:0}
+ .home-side{margin-top:-30px}.party-heroes{height:155px}.party-heroes .painted-portrait{width:140px;height:140px}
+}
+@media(max-width:760px){
+ .overlay{padding:12px}.card,.menu-card{padding:22px;max-height:calc(100dvh - 24px);border-radius:12px}
+ .home-grid{gap:22px;grid-template-columns:1fr 210px}.home-side{margin-top:0}.party-heroes{height:100px}.party-heroes .painted-portrait{width:95px;height:95px}.party-caption{font-size:10px}
+ .home-party{padding:12px 6px}.party-kicker{font-size:8px;letter-spacing:1px}
+ .inv-card{padding:18px;max-height:calc(100dvh - 24px)}.inv-card .inv-cols{gap:18px;grid-template-columns:1fr}
+ #skills-panel{display:block!important;grid-column:auto}#skills-panel .skill-box{margin-bottom:10px}
+ .inv-card .inv-cols>.inv-left{order:1}.inv-card .inv-cols>div:last-child{order:2}
+ .inv-card>#inv-close{align-self:stretch;margin-top:12px}
+ #dock{padding:7px;gap:8px;border-radius:12px}#dock .skill{width:88px;height:70px}#dock .skill .skill-icon[data-icon]{width:42px;height:42px}
+ #dock .skill .skill-name{font-size:9px;bottom:5px}.skill-state{font-size:8px;padding:1px 3px;right:3px;top:3px}
+ #skills-bar{gap:6px}#hp-orb{width:66px;height:66px}.orb-label{font-size:10px}
+ #tide-timer{font-size:20px}.tide-panel{min-width:160px}
+ #view-tools{gap:5px}.quality-control select{max-width:95px}
+ .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stats-grid b{font-size:20px}
+}
+@media(max-width:620px) and (orientation:portrait){
+ .menu-card,.touch .menu-card{padding:24px 20px;border-radius:12px}.home-grid{grid-template-columns:1fr;gap:20px}
+ .home-main .big{font-size:22px}.home-main .prototype-note{font-size:13px;max-width:none}.home-main .menu-buttons{max-width:none}
+ .home-side{max-width:none;margin:0}.home-party{display:none}.home-main .menu-buttons .btn{font-size:14px}
+ .weapon-card .weapon-icon.painted-portrait{position:absolute;width:100px;height:100px;top:8px;right:8px;margin:0}
+ .weapon-card:has(.painted-portrait) h3,.weapon-card:has(.painted-portrait) p{max-width:calc(100% - 85px)}
+ .hero-abilities{margin-top:18px}.hero-ability{font-size:10px}.hero-ability .ability-art{width:48px;height:48px}
+ .score-row{grid-template-columns:22px minmax(0,1fr) auto;padding:11px 10px;gap:8px}.score-row .sc{font-size:15px}
+ .name-row{align-items:stretch}.name-row label{flex-basis:100%}.over-card .menu-buttons-row>.btn{flex:1 1 120px}
+ #dock .skill{width:74px;height:68px}#dock .skill .skill-name{font-size:8px}#dock .skill .skill-icon[data-icon]{width:38px;height:38px}
+ #hp-orb{width:56px;height:56px}.orb-label{font-size:9px}#level-badge{min-width:34px;padding:0 4px}
+}
+@media(max-height:570px) and (orientation:landscape){
+ .overlay{padding:10px}.card,.menu-card,.touch .menu-card{max-height:calc(100dvh - 20px);padding:20px 24px}
+ .home-side{margin:0}.home-party{display:none}.home-grid{grid-template-columns:1fr 210px;gap:24px}
+ .weapon-card{padding:16px!important}.hero-abilities{margin:12px 0}.hero-ability .ability-art{width:42px;height:42px}
+ #dock{padding:5px 7px;gap:7px}#dock .skill{width:86px;height:61px;padding-top:4px}#dock .skill .skill-icon[data-icon]{width:36px;height:36px}
+ #dock .skill .skill-name{font-size:8px;bottom:4px}#hp-orb{width:58px;height:58px}#xp-bar{height:12px}#xp-bar .label{font-size:8px}#dock-main{gap:4px}
+ .inv-card .inv-cols{grid-template-columns:1fr 1.3fr}#skills-panel{grid-column:1/-1}
+}
+@media(pointer:coarse){
+ .item .mini{min-height:44px;padding:8px 10px}.diff-btn{min-height:44px}
+ #pause-btn,#sound-btn,#music-mute-btn,#volume-btn,#fullscreen-btn{min-height:44px;width:44px;height:44px}
+ .home-side .ctrl-col{display:none}
+}
+/* Replace the old 34px touch dock without covering the movement controls. */
+.touch #dock .skill{width:58px;height:56px;border-radius:8px;padding-top:4px}
+.touch #dock .skill .skill-icon[data-icon]{width:38px;height:38px}
+.touch #dock .skill-name{display:none}
+.touch .skill-state{top:auto;bottom:2px;right:50%;transform:translateX(50%);font-size:8px;padding:1px 3px;white-space:nowrap}
+.touch #xp-bar{width:auto;flex:1}
+.touch #inv-btn{min-height:36px;padding:6px 9px;font-size:11px}
+.touch #boss-wrap{top:60px}.touch #inter-panel{top:76px}
+.touch #pause-btn,.touch #sound-btn,.touch #music-mute-btn,.touch #volume-btn,.touch #fullscreen-btn{width:40px;height:40px;min-height:40px;border-radius:9px}
+.touch .inv-card{height:calc(100dvh - 24px);max-height:calc(100dvh - 24px);padding:16px;border-radius:12px}
+.touch .inv-card h2{font-size:24px;margin-bottom:8px}
+.touch .inv-card #inv-power{font-size:12px;margin-bottom:12px}
+.touch .skill-box{padding:12px;margin-bottom:10px}
+.touch .item{padding:12px;font-size:13px}
+.touch .inv-card #equip-list{overflow:visible;max-height:none;flex:none}
+.touch .inv-card>#inv-close{min-height:44px;align-self:stretch;margin-top:12px}
+.touch .weapon-card h3{font-size:24px}.touch .weapon-card p{font-size:12px;line-height:1.55}
+.touch .weapon-card .weapon-start{min-height:44px;font-size:12px}
+.touch #menu-weapons .weapon-grid{max-height:none;overflow:visible;gap:14px}
+#touch-dash .support-art,#touch-chest .support-art{width:32px;height:32px;border-radius:50%;pointer-events:none}
+@media(max-width:620px) and (orientation:portrait){.touch #menu-weapons .weapon-grid{grid-template-columns:1fr}}
+@media(max-height:570px) and (orientation:landscape){.touch .section-kicker{display:none}.touch #dock .skill{width:52px;height:50px}.touch #dock .skill .skill-icon[data-icon]{width:34px;height:34px}}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}

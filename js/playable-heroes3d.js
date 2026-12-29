@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import {createMotion,updateMotion,smooth} from './animation.js?v=943e9f92f11c';
-import {SummonBatches} from './summon-batches3d.js?v=943e9f92f11c';
+import {createMotion,updateMotion,smooth} from './animation.js?v=317c4803666a';
+import {SummonBatches} from './summon-batches3d.js?v=317c4803666a';
 
 const down=new THREE.Vector3(0,-1,0),sides=[[-1,'L'],[1,'R']];
 const armDirection=new THREE.Vector3(),armBend=new THREE.Vector3(),armJoint=new THREE.Vector3(),armHand=new THREE.Vector3(),lowerRotation=new THREE.Quaternion();
@@ -126,10 +126,10 @@ export class PlayableHeroes{
       const model=assets[id];model.name='Jugador / '+label;model.visible=false;model.scale.setScalar(scale);scene.add(model);this.heroes.set(id,rig(model));
     }
   }
-  update(state,time,motion,overview){
+  update(state,time,motion,overview,{skipHeroes=false,skipSummons=false}={}){
     if(this.previous!==state){this.previous=state;this.motions=new WeakMap();}
     for(const [id,r] of this.heroes){
-      const active=!overview&&state.weaponId===id;r.model.visible=active;if(!active)continue;
+      const active=!overview&&!skipHeroes&&state.weaponId===id;r.model.visible=active;if(!active)continue;
       const p=state.player,heading=Math.atan2(p.aimX,p.aimY),elapsed=p.action?time-p.action.startedAt:Infinity;
       const action=p.action&&elapsed>=0&&elapsed<p.action.duration?{...p.action,elapsed}:null;
       const sweep=id==='necro'?state.weaponEffects.findLast(e=>e.kind==='axe-sweep'&&e.life>0):null;
@@ -137,7 +137,7 @@ export class PlayableHeroes{
       pose(r,id,motion,time,heading,action,sweep);r.model.visible=active&&!(p.dashFx==='blink'&&p.dashTime>0);
     }
     let index=0;this.summonBatches.begin();
-    if(!overview&&state.weaponId==='necro')for(const m of state.minions){
+    if(!overview&&!skipSummons&&state.weaponId==='necro')for(const m of state.minions){
       if(m.life<=0)continue;
       if(!this.summons[index]){
         const model=this.assets.skeleton.clone(true);model.name='Aliado / esqueleto';this.scene.add(model);this.summons[index]=rig(model);this.summons[index].isSummon=true;this.summonBatches.register(this.summons[index]);

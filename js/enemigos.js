@@ -289,7 +289,7 @@ function separateEnemies() {
   }
 }
 
-// +20 % a las brasas que sueltan los enemigos normales. Como cada drop es un entero pequeno (1-2),
+// +20 % a las cenizas que sueltan los enemigos normales. Como cada drop es un entero pequeno (1-2),
 // el valor se redondea al azar (p. ej. 1,2 = 1 con 80 % y 2 con 20 %), asi el promedio sube exactamente lo indicado.
 var ENEMY_ASH_MULT = 1.2;
 function scaledAshDrop(n) {
@@ -310,7 +310,7 @@ var DIFFICULTIES = {
   hard:   { name: "Difícil", hpEnd: 15, dmgEnd: 5, bossHp: 1,   bossDmgK: 1 },    // la dificultad original
 };
 function currentDifficulty() {
-  return DIFFICULTIES[(typeof state !== "undefined" && state && state.difficulty) || "hard"] || DIFFICULTIES.hard;
+  return DIFFICULTIES[(typeof state !== "undefined" && state && state.difficulty) || "normal"] || DIFFICULTIES.normal;
 }
 function bossHpFor(baseHp) { return Math.round(baseHp * currentDifficulty().bossHp); }
 function bossDmgMultFor(m) { const k = currentDifficulty().bossDmgK; return k === 0 ? 1 : m * k; }
@@ -506,7 +506,7 @@ function killBoss(boss) {
   state.shake = 22;
   Sound.bossdie();
   gainXp(boss.xp);
-  // no item drops anymore: the boss showers brasas instead
+  // no item drops anymore: the boss showers cenizas instead
   for (let i = 0; i < 10; i++) {
     state.orbs.push({ x: boss.x + rand(-40, 40), y: boss.y + rand(-40, 40), r: 9, kind: "ash", val: 15, vx: rand(-80, 80), vy: rand(-80, 80) });
   }
