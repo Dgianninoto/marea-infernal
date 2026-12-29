@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import {walkCadence,paperWalkUniforms,attachPaperWalk} from './painted-walk3d.js?v=317c4803666a';
+import {walkCadence,paperWalkUniforms,attachPaperWalk} from './painted-walk3d.js?v=8217e0a98454';
+import {WEB_LIGHT} from './visual-quality3d.js?v=8217e0a98454';
 
 const names={axe:'Bárbaro',bow:'Arquero',staff:'Mago',necro:'Nigromante'};
 const HERO_SIZE=1.65*.70,TAU=Math.PI*2;
@@ -19,7 +20,7 @@ const rowFor=direction=>direction.y>=0?(direction.x>=0?0:1):(direction.x>=0?2:3)
 export class PaintedHeroSprites{
   constructor(scene,{toX,toZ,right,down,camera=null,S=32/2600}){
     Object.assign(this,{scene,toX,toZ,right,down,camera,S});this.heroes=new Map();this.enabled=false;this.ready=false;this.loading=null;this.pose=null;this.anchors={};
-    this.paperGeometry=new THREE.PlaneGeometry(1,1,40,40);this.presentations=new Map();this.baseTextures=new Map();this.scytheSheet=null;
+    this.paperGeometry=new THREE.PlaneGeometry(1,1,WEB_LIGHT?20:40,WEB_LIGHT?24:40);this.presentations=new Map();this.baseTextures=new Map();this.scytheSheet=null;
   }
   load(){
     if(this.loading)return this.loading;
@@ -29,7 +30,7 @@ export class PaintedHeroSprites{
       this.anchors=await response.json();
       await Promise.all(Object.entries(names).map(async([id,label])=>{
       if(this.heroes.has(id))return;
-      const texture=await new THREE.TextureLoader().loadAsync('assets/art/heroes/'+id+'-animado-v01.png');
+      const texture=await new THREE.TextureLoader().loadAsync('assets/art/heroes/'+id+'-animado-v01.webp');
       texture.colorSpace=THREE.SRGBColorSpace;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;
       // Ignore stray RGB in nearly transparent texels when filtering edges.
       texture.premultiplyAlpha=true;

@@ -1,0 +1,387 @@
+{
+  "profile": "pages-light-v1",
+  "quality": 86,
+  "originalBytes": 50470394,
+  "webBytes": 7323064,
+  "originalPixels": 45607613,
+  "webPixels": 19570176,
+  "images": [
+    {
+      "source": "assets/art/enemies/bomber-v01.png",
+      "target": "assets/art/enemies/bomber-v01.webp",
+      "originalSize": [
+        1261,
+        1247
+      ],
+      "webSize": [
+        768,
+        759
+      ],
+      "alpha": true
+    },
+    {
+      "source": "assets/art/enemies/boss-b2-pintado-v01.png",
+      "target": "assets/art/enemies/boss-b2-pintado-v01.webp",
+      "originalSize": [
+        1263,
+        1246
+      ],
+      "webSize": [
+        768,
+        758
+      ],
+      "alpha": true
+    },
+    {
+      "source": "assets/art/enemies/boss-b3-pintado-v01.png",
+      "target": "assets/art/enemies/boss-b3-pintado-v01.webp",
+      "originalSize": [
+        1261,
+        1247
+      ],
+      "webSize": [
+        768,
+        759
+      ],
+      "alpha": true
+    },
+    {
+      "source": "assets/art/enemies/boss-c1-pintado-v01.png",
+      "target": "assets/art/enemies/boss-c1-pintado-v01.webp",
+      "originalSize": [
+        1262,
+        1246
+      ],
+      "webSize": [
+        768,
+        758
+      ],
+      "alpha": true
+    },
+    {
+      "source": "assets/art/enemies/boss-c2-pintado-v01.png",
+      "target": "assets/art/enemies/boss-c2-pintado-v01.webp",
+      "originalSize": [
+        1261,
+        1247
+      ],
+      "webSize": [
+        768,
+        759
+      ],
+      "alpha": true
+    },
+    {
+      "source": "assets/art/enemies/boss-f1-pintado-v01.png",
+      "target": "assets/art/enemies/boss-f1-pintado-v01.webp",
+      "originalSize": [
+        1262,
+        1246
+      ],
+      "webSize": [
+        768,
+        758
+      ],
+      "alpha": true
+    },
+    {
+      "source": "assets/art/enemies/boss-f2-pintado-v01.png",
+      "target": "assets/art/enemies/boss-f2-pintado-v01.webp",
+      "originalSize": [
+        1263,
+        1245
+      ],
+      "webSize": [
+        768,
+        757
+      ],
+      "alpha": true
+    },
+    {
+      "source": "assets/art/enemies/boss-f3-pintado-v01.png",
+      "target": "assets/art/enemies/boss-f3-pintado-v01.webp",
+      "originalSize": [
+        1263,
+        1246
+      ],
+      "webSize": [
+        768,
+        758
+      ],
+      "alpha": true
+    },
+    {
+      "source": "assets/art/enemies/brute-v01.png",
+      "target": "assets/art/enemies/brute-v01.webp",
+      "originalSize": [
+        1261,
+        1247
+      ],
+      "webSize": [
+        768,
+        759
+      ],
+      "alpha": true
+    },
+    {
+      "source": "assets/art/enemies/caster-v01.png",
+      "target": "assets/art/enemies/caster-v01.webp",
+      "originalSize": [
+        1264,
+        1244
+      ],
+      "webSize": [
+        768,
+        756
+      ],
+      "alpha": true
+    },
+    {
+      "source": "assets/art/enemies/hound-v02.png",
+      "target": "assets/art/enemies/hound-v02.webp",
+      "originalSize": [
+        1254,
+        1254
+      ],
+      "webSize": [
+        768,
+        768
+      ],
+      "alpha": true
+    },
+    {
+      "source": "assets/art/enemies/imp-v01.png",
+      "target": "assets/art/enemies/imp-v01.webp",
+      "originalSize": [
+        1254,
+        1254
+      ],
+      "webSize": [
+        768,
+        768
+      ],
+      "alpha": true
+    },
+    {
+      "source": "assets/art/enemies/kraken-v01.png",
+      "target": "assets/art/enemies/kraken-v01.webp",
+      "originalSize": [
+        1263,
+        1246
+      ],
+      "webSize": [
+        768,
+        758
+      ],
+      "alpha": true
+    },
+    {
+      "source": "assets/art/enemies/krampus-pintado-v01.png",
+      "target": "assets/art/enemies/krampus-pintado-v01.webp",
+      "originalSize": [
+        1263,
+        1246
+      ],
+      "webSize": [
+        768,
+        758
+      ],
+      "alpha": true
+    },
+    {
+      "source": "assets/art/enemies/leaper-v01.png",
+      "target": "assets/art/enemies/leaper-v01.webp",
+      "originalSize": [
+        1261,
+        1247
+      ],
+      "webSize": [
+        768,
+        759
+      ],
+      "alpha": true
+    },
+    {
+      "source": "assets/art/enemies/skeleton-archer-v01.png",
+      "target": "assets/art/enemies/skeleton-archer-v01.webp",
+      "originalSize": [
+        1261,
+        1247
+      ],
+      "webSize": [
+        768,
+        759
+      ],
+      "alpha": true
+    },
+    {
+      "source": "assets/art/enemies/skeleton-v01.png",
+      "target": "assets/art/enemies/skeleton-v01.webp",
+      "originalSize": [
+        1261,
+        1247
+      ],
+      "webSize": [
+        768,
+        759
+      ],
+      "alpha": true
+    },
+    {
+      "source": "assets/art/heroes/axe-animado-v01.png",
+      "target": "assets/art/heroes/axe-animado-v01.webp",
+      "originalSize": [
+        1254,
+        1254
+      ],
+      "webSize": [
+        1024,
+        1024
+      ],
+      "alpha": true
+    },
+    {
+      "source": "assets/art/heroes/bow-animado-v01.png",
+      "target": "assets/art/heroes/bow-animado-v01.webp",
+      "originalSize": [
+        1254,
+        1254
+      ],
+      "webSize": [
+        1024,
+        1024
+      ],
+      "alpha": true
+    },
+    {
+      "source": "assets/art/heroes/materiales-pintados-v01.png",
+      "target": "assets/art/heroes/materiales-pintados-v01.webp",
+      "originalSize": [
+        1254,
+        1254
+      ],
+      "webSize": [
+        1024,
+        1024
+      ],
+      "alpha": false
+    },
+    {
+      "source": "assets/art/heroes/necro-animado-v01.png",
+      "target": "assets/art/heroes/necro-animado-v01.webp",
+      "originalSize": [
+        1254,
+        1254
+      ],
+      "webSize": [
+        1024,
+        1024
+      ],
+      "alpha": true
+    },
+    {
+      "source": "assets/art/heroes/necro-siega-v01.png",
+      "target": "assets/art/heroes/necro-siega-v01.webp",
+      "originalSize": [
+        1254,
+        1254
+      ],
+      "webSize": [
+        1024,
+        1024
+      ],
+      "alpha": true
+    },
+    {
+      "source": "assets/art/heroes/staff-animado-v01.png",
+      "target": "assets/art/heroes/staff-animado-v01.webp",
+      "originalSize": [
+        1254,
+        1254
+      ],
+      "webSize": [
+        1024,
+        1024
+      ],
+      "alpha": true
+    },
+    {
+      "source": "assets/art/map/basalto-pintado-v01.png",
+      "target": "assets/art/map/basalto-pintado-v01.webp",
+      "originalSize": [
+        1254,
+        1254
+      ],
+      "webSize": [
+        512,
+        512
+      ],
+      "alpha": false
+    },
+    {
+      "source": "assets/art/map/estandarte-pintado-v01.png",
+      "target": "assets/art/map/estandarte-pintado-v01.webp",
+      "originalSize": [
+        887,
+        1774
+      ],
+      "webSize": [
+        512,
+        1024
+      ],
+      "alpha": true
+    },
+    {
+      "source": "assets/art/map/lava-pintada-v01.png",
+      "target": "assets/art/map/lava-pintada-v01.webp",
+      "originalSize": [
+        1254,
+        1254
+      ],
+      "webSize": [
+        512,
+        512
+      ],
+      "alpha": false
+    },
+    {
+      "source": "assets/art/map/piso-pintado-v01.png",
+      "target": "assets/art/map/piso-pintado-v01.webp",
+      "originalSize": [
+        1254,
+        1254
+      ],
+      "webSize": [
+        512,
+        512
+      ],
+      "alpha": false
+    },
+    {
+      "source": "assets/art/objects/objetos-pintados-v01.png",
+      "target": "assets/art/objects/objetos-pintados-v01.webp",
+      "originalSize": [
+        1247,
+        1261
+      ],
+      "webSize": [
+        1013,
+        1024
+      ],
+      "alpha": true
+    },
+    {
+      "source": "assets/art/skills/efectos-pintados-v01.png",
+      "target": "assets/art/skills/efectos-pintados-v01.webp",
+      "originalSize": [
+        1274,
+        1234
+      ],
+      "webSize": [
+        1024,
+        992
+      ],
+      "alpha": true
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 {
-  "buildId": "317c4803666a",
+  "buildId": "8217e0a98454",
   "modelProfile": "web-low",
+  "visualProfile": "light",
+  "artProfile": "pages-light-v1",
   "threeVersion": "0.181.2"
 }

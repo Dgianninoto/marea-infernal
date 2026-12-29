@@ -3,7 +3,7 @@ import * as THREE from 'three';
 // Material-only pass: keep the original mesh footprints, navigation and limits.
 // Three shared textures, one projected sample per fragment, no screen pass.
 export async function createPaintedMap(arena,{loader=new THREE.TextureLoader()}={}){
-  const [floor,stone,lava]=await Promise.all(['piso-pintado-v01.png','basalto-pintado-v01.png','lava-pintada-v01.png'].map(file=>loader.loadAsync('assets/art/map/'+file)));
+  const [floor,stone,lava]=await Promise.all(['piso-pintado-v01.webp','basalto-pintado-v01.webp','lava-pintada-v01.webp'].map(file=>loader.loadAsync('assets/art/map/'+file)));
   for(const texture of [floor,stone,lava]){
     texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
     texture.anisotropy=2;

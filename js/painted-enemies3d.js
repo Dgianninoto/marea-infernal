@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {WEB_LIGHT} from './visual-quality3d.js?v=8217e0a98454';
 
 const CAPACITY=2048;
 const DEFAULT_GAITS={
@@ -91,7 +92,7 @@ void main(){
 }`;
 
 function makeBatch(scene,kind,definition,texture){
-  const plane=new THREE.PlaneGeometry(1,1,kind==='hound'?24:16,12);
+  const plane=new THREE.PlaneGeometry(1,1,WEB_LIGHT?(kind==='hound'?12:10):(kind==='hound'?24:16),WEB_LIGHT?8:12);
   const geometry=new THREE.InstancedBufferGeometry();geometry.index=plane.index;geometry.setAttribute('position',plane.attributes.position);geometry.setAttribute('uv',plane.attributes.uv);
   const sizes={enemyCenter:3,enemyStyle:3,enemyFrame:4,enemyAnchor:4,enemyFeetX:4,enemyFeetY:4,enemyFeetExtra:4,enemyMotion:4,enemyGait:4,enemyAction:4};
   for(const [name,size] of Object.entries(sizes))geometry.setAttribute(name,new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY*size),size).setUsage(THREE.DynamicDrawUsage));

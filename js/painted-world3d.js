@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 export async function createPaintedWorld(scene,{S,toX,toZ,camera,manifest}){
-  const atlas=await new THREE.TextureLoader().loadAsync('assets/art/objects/objetos-pintados-v01.png');atlas.colorSpace=THREE.SRGBColorSpace;atlas.premultiplyAlpha=true;
+  const atlas=await new THREE.TextureLoader().loadAsync('assets/art/objects/objetos-pintados-v01.webp');atlas.colorSpace=THREE.SRGBColorSpace;atlas.premultiplyAlpha=true;
   const capacity=256,geometry=new THREE.PlaneGeometry(1,1),frames=new THREE.InstancedBufferAttribute(new Float32Array(capacity*4),4),tints=new THREE.InstancedBufferAttribute(new Float32Array(capacity*3),3);
   geometry.setAttribute('propFrame',frames);geometry.setAttribute('propTint',tints);
   const flameTint={value:new THREE.Color(1,1,1)},flameWash={value:0},gameTime={value:0};

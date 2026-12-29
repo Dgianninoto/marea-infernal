@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 // Decoration stays inside the existing wall/sanctuary footprints.
 export async function createSanctuaryDetails(scene){
-  const map=await new THREE.TextureLoader().loadAsync('assets/art/map/estandarte-pintado-v01.png');map.colorSpace=THREE.SRGBColorSpace;
+  const map=await new THREE.TextureLoader().loadAsync('assets/art/map/estandarte-pintado-v01.webp');map.colorSpace=THREE.SRGBColorSpace;
   const root=new THREE.Group();root.name='Santuario / detalles pintados';root.visible=false;scene.add(root);
   const clock={value:0},material=new THREE.MeshBasicMaterial({map,alphaTest:.45,side:THREE.DoubleSide,toneMapped:false});
   material.onBeforeCompile=shader=>{

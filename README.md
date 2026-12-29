@@ -23,7 +23,7 @@ Las partidas de esta version conservan su guardado en el dispositivo. Los modelo
 de Blender se mantienen en el proyecto de desarrollo y no se descargan al jugar.
 Las versiones anteriores siguen disponibles en el historial Git.
 
-Build web: 317c4803666a. Perfil de modelos: web-low.
+Build web: 8217e0a98454. Perfil de modelos: web-low.
 
 La actualizacion incorpora los cuatro heroes animados, enemigos y ocho jefes pintados,
 cuatro escenarios con texturas ilustradas, efectos de habilidades, cofres y portal.
@@ -45,3 +45,22 @@ No se permiten apariciones ni teletransportes detras del altar.
 Configuracion publica del ranking: js/ranking-config.js. Consulta y estados de
 conexion: js/ranking-global.js. Global aparece por defecto; Local conserva su
 propio borrado. La correccion del limite del santuario sigue incluida.
+
+## Edicion ligera para navegador y celulares
+
+GitHub Pages inicia en calidad Ligera. Automatica tambien elige Ligera en esta edicion;
+las preferencias antiguas de calidad alta no se migran automaticamente. La eleccion
+manual de otra calidad sigue disponible en las herramientas temporales.
+
+Se desactivan sombras y antialiasing MSAA; los detalles ambientales se reducen y la
+resolucion interna se limita, especialmente en pantallas tactiles. Las mallas de
+animacion de heroes y enemigos tienen menos subdivisiones. Las habilidades, avisos,
+colisiones y cantidades de enemigos no cambian.
+
+El arte web se sirve como WebP reducido: 29 texturas pasan de unos 50,5 MB a 7,3 MB.
+El paquete de publicacion pasa de unos 59 MB a 15,9 MB; no representa la descarga
+simultanea del inicio porque los jefes posteriores se cargan cuando hacen falta.
+Los PNG originales y fuentes de trabajo siguen en el proyecto local.
+
+Verificacion: sintaxis de 43 scripts, referencias del paquete y seis comprobaciones
+de configuracion sin navegador ni WebGL. Falta probar fluidez en telefonos reales.

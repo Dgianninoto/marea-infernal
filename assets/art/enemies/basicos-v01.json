@@ -1,6 +1,6 @@
 {
   "imp": {
-    "file": "imp-v01.png",
+    "file": "imp-v01.webp",
     "radius": 18.75,
     "size": 0.78,
     "gait": {
@@ -350,7 +350,7 @@
     ]
   },
   "hound": {
-    "file": "hound-v02.png",
+    "file": "hound-v02.webp",
     "radius": 16.25,
     "size": 0.98,
     "gait": {
@@ -700,7 +700,7 @@
     ]
   },
   "brute": {
-    "file": "brute-v01.png",
+    "file": "brute-v01.webp",
     "radius": 32.5,
     "size": 1.48,
     "alphaCutoff": 0.55,
@@ -1052,7 +1052,7 @@
     ]
   },
   "leaper": {
-    "file": "leaper-v01.png",
+    "file": "leaper-v01.webp",
     "radius": 20,
     "size": 0.96,
     "gait": {
@@ -1402,7 +1402,7 @@
     ]
   },
   "bomber": {
-    "file": "bomber-v01.png",
+    "file": "bomber-v01.webp",
     "radius": 25,
     "size": 1.25,
     "weight": 0.65,
@@ -1818,7 +1818,7 @@
     ]
   },
   "caster": {
-    "file": "caster-v01.png",
+    "file": "caster-v01.webp",
     "radius": 28.75,
     "size": 1.25,
     "signal": true,
@@ -2233,7 +2233,7 @@
     ]
   },
   "B1": {
-    "file": "kraken-v01.png",
+    "file": "kraken-v01.webp",
     "radius": 52.8,
     "size": 2.65,
     "boss": true,
@@ -2588,7 +2588,7 @@
     ]
   },
   "B2": {
-    "file": "boss-b2-pintado-v01.png",
+    "file": "boss-b2-pintado-v01.webp",
     "radius": 57.2,
     "size": 2.7,
     "boss": true,
@@ -2941,7 +2941,7 @@
     ]
   },
   "B3": {
-    "file": "boss-b3-pintado-v01.png",
+    "file": "boss-b3-pintado-v01.webp",
     "radius": 61.6,
     "size": 2.5,
     "boss": true,
@@ -3294,7 +3294,7 @@
     ]
   },
   "C1": {
-    "file": "boss-c1-pintado-v01.png",
+    "file": "boss-c1-pintado-v01.webp",
     "radius": 61.6,
     "size": 2.85,
     "boss": true,
@@ -3647,7 +3647,7 @@
     ]
   },
   "C2": {
-    "file": "boss-c2-pintado-v01.png",
+    "file": "boss-c2-pintado-v01.webp",
     "radius": 61.6,
     "size": 2.9,
     "boss": true,
@@ -4000,7 +4000,7 @@
     ]
   },
   "F1": {
-    "file": "boss-f1-pintado-v01.png",
+    "file": "boss-f1-pintado-v01.webp",
     "radius": 61.6,
     "size": 2.6,
     "boss": true,
@@ -4353,7 +4353,7 @@
     ]
   },
   "F2": {
-    "file": "boss-f2-pintado-v01.png",
+    "file": "boss-f2-pintado-v01.webp",
     "radius": 61.6,
     "size": 2.8,
     "boss": true,
@@ -4707,7 +4707,7 @@
     ]
   },
   "F3": {
-    "file": "boss-f3-pintado-v01.png",
+    "file": "boss-f3-pintado-v01.webp",
     "radius": 61.6,
     "size": 2.8,
     "boss": true,
@@ -5157,7 +5157,7 @@
     ]
   },
   "krampus": {
-    "file": "krampus-pintado-v01.png",
+    "file": "krampus-pintado-v01.webp",
     "radius": 23.4,
     "size": 1.5,
     "weight": 0.65,
@@ -5508,7 +5508,7 @@
     ]
   },
   "skeleton": {
-    "file": "skeleton-v01.png",
+    "file": "skeleton-v01.webp",
     "radius": 12,
     "size": 0.85,
     "ally": true,
@@ -5859,7 +5859,7 @@
     ]
   },
   "skeleton_archer": {
-    "file": "skeleton-archer-v01.png",
+    "file": "skeleton-archer-v01.webp",
     "radius": 12,
     "size": 0.85,
     "ally": true,

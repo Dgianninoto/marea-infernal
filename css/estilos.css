@@ -1021,13 +1021,13 @@ kbd{background:#2d1213;border-color:#70432f;color:#ebc493}
 
 /* Ilustraciones compartidas con los personajes y las habilidades del juego. */
 .weapon-card .weapon-icon.painted-portrait{width:96px;height:96px;right:10px;top:10px;background-size:400% 400%;background-position:0 0;background-repeat:no-repeat;filter:none;pointer-events:none}
-.painted-portrait[data-class="bow"]{background-image:url('../assets/art/heroes/bow-animado-v01.png')}
-.painted-portrait[data-class="staff"]{background-image:url('../assets/art/heroes/staff-animado-v01.png')}
-.painted-portrait[data-class="axe"]{background-image:url('../assets/art/heroes/axe-animado-v01.png')}
-.painted-portrait[data-class="necro"]{background-image:url('../assets/art/heroes/necro-animado-v01.png')}
+.painted-portrait[data-class="bow"]{background-image:url('../assets/art/heroes/bow-animado-v01.webp')}
+.painted-portrait[data-class="staff"]{background-image:url('../assets/art/heroes/staff-animado-v01.webp')}
+.painted-portrait[data-class="axe"]{background-image:url('../assets/art/heroes/axe-animado-v01.webp')}
+.painted-portrait[data-class="necro"]{background-image:url('../assets/art/heroes/necro-animado-v01.webp')}
 .weapon-card:has(.painted-portrait) h3,.weapon-card:has(.painted-portrait) p{max-width:calc(100% - 80px)}
 .weapon-card:has(.painted-portrait) ul{padding-top:12px}
-.skill .skill-icon[data-icon]{width:36px;height:36px;margin:0 auto 3px;background-image:url('../assets/art/skills/efectos-pintados-v01.png');background-size:400% 400%;background-repeat:no-repeat;font-size:0;filter:drop-shadow(0 1px 3px #0008)}
+.skill .skill-icon[data-icon]{width:36px;height:36px;margin:0 auto 3px;background-image:url('../assets/art/skills/efectos-pintados-v01.webp');background-size:400% 400%;background-repeat:no-repeat;font-size:0;filter:drop-shadow(0 1px 3px #0008)}
 .skill-icon[data-icon="axe-0"]{background-position:0 0}
 .skill-icon[data-icon="axe-1"]{background-position:66.6667% 0}
 .skill-icon[data-icon="axe-2"]{background-position:0 66.6667%}
@@ -1039,7 +1039,7 @@ kbd{background:#2d1213;border-color:#70432f;color:#ebc493}
 .skill-icon[data-icon="necro-0"]{background-position:33.3333% 0}
 .skill-icon[data-icon="necro-1"]{background-position:66.6667% 66.6667%}
 .skill-icon[data-icon="necro-2"]{background-position:100% 100%}
-.inventory-icon{display:inline-block;width:20px;height:20px;vertical-align:middle;margin-right:5px;background:url('../assets/art/objects/objetos-pintados-v01.png') 0 100%/400% 400% no-repeat}
+.inventory-icon{display:inline-block;width:20px;height:20px;vertical-align:middle;margin-right:5px;background:url('../assets/art/objects/objetos-pintados-v01.webp') 0 100%/400% 400% no-repeat}
 .quality-control{display:flex;align-items:center;gap:5px;margin-left:5px;font-size:10px;color:#d8b28c}
 .quality-control select{max-width:108px;min-height:32px;color:#f4d5aa;background:#211018;border:1px solid #805737;border-radius:3px;font:11px Georgia,serif;padding:3px}
 .quality-control select:focus-visible,.btn:focus-visible{outline:2px solid #eab461;outline-offset:3px}

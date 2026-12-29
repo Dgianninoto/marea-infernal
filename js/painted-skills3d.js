@@ -68,7 +68,7 @@ void main(){
 
 // Shared atlas, separate ground/air batches so ground paint stays under actors.
 export async function createPaintedSkills(scene,{S,toX,toZ,camera}){
-  const atlas=await new THREE.TextureLoader().loadAsync('assets/art/skills/efectos-pintados-v01.png');
+  const atlas=await new THREE.TextureLoader().loadAsync('assets/art/skills/efectos-pintados-v01.webp');
   atlas.colorSpace=THREE.SRGBColorSpace;atlas.premultiplyAlpha=true;
   const clock={value:0};
   function batch(name,capacity,order){

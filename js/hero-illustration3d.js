@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import {smoothHeroNormals,roundHeroSurface} from './hero-surfaces3d.js?v=317c4803666a';
-import {createIllustratedFace} from './hero-faces3d.js?v=317c4803666a';
+import {smoothHeroNormals,roundHeroSurface} from './hero-surfaces3d.js?v=8217e0a98454';
+import {createIllustratedFace} from './hero-faces3d.js?v=8217e0a98454';
 
 // Painted character study based on the user's latest illustrated reference.
 // No hatching, wireframe, full-screen pass or additional draw calls.
@@ -80,7 +80,7 @@ function paintUV(geometry,slot){
 }
 
 export async function createHeroIllustration(assets){
-  const atlas=await new THREE.TextureLoader().loadAsync('assets/art/heroes/materiales-pintados-v01.png');
+  const atlas=await new THREE.TextureLoader().loadAsync('assets/art/heroes/materiales-pintados-v01.webp');
   atlas.colorSpace=THREE.SRGBColorSpace;atlas.anisotropy=2;
   const entries=[],materials=new Map(),geometries=new Map(),faces=[];
   for(const [asset,kind] of [['hero','axe'],['bow','bow'],['staff','staff'],['necro','necro']])faces.push(createIllustratedFace(assets[asset],kind));

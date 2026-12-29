@@ -1,26 +1,26 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {createCombatParticles} from './combat-particles3d.js?v=317c4803666a';
-import {createArrowProjectiles} from './arrow-projectiles3d.js?v=317c4803666a';
-import {createEnemySignals} from './enemy-signals3d.js?v=317c4803666a';
-import {createNecroSignals} from './necro-signals3d.js?v=317c4803666a';
-import {PlayableHeroes} from './playable-heroes3d.js?v=317c4803666a';
-import {createHeroIllustration} from './hero-illustration3d.js?v=317c4803666a';
-import {PaintedHeroSprites} from './painted-hero-sprites3d.js?v=317c4803666a';
-import {PaintedEnemies} from './painted-enemies3d.js?v=317c4803666a';
-import {createPaintedMap} from './painted-map3d.js?v=317c4803666a';
-import {createSanctuaryDetails} from './sanctuary-details3d.js?v=317c4803666a';
-import {createPaintedSkills} from './painted-skills3d.js?v=317c4803666a';
-import {createPaintedWorld} from './painted-world3d.js?v=317c4803666a';
-import {createVisualQuality} from './visual-quality3d.js?v=317c4803666a';
-import {drawPlayerProjectile,drawClassEffect} from './class-effects3d.js?v=317c4803666a';
-import {createMotion,updateMotion,enemyBone,animateEnemyBone,skillPose,smooth} from './animation.js?v=317c4803666a';
-import {WorldContent,drawGroundFracture} from './content3d.js?v=317c4803666a';
-import {createInfernalEnvironment} from './environment3d.js?v=317c4803666a';
-import {createScenarios} from './scenarios3d.js?v=317c4803666a';
-import {createSpecialEnemy} from './special-enemies3d.js?v=317c4803666a';
-import {createAnimatedWorld,createHostileProjectiles} from './animated-world3d.js?v=317c4803666a';
+import {createCombatParticles} from './combat-particles3d.js?v=8217e0a98454';
+import {createArrowProjectiles} from './arrow-projectiles3d.js?v=8217e0a98454';
+import {createEnemySignals} from './enemy-signals3d.js?v=8217e0a98454';
+import {createNecroSignals} from './necro-signals3d.js?v=8217e0a98454';
+import {PlayableHeroes} from './playable-heroes3d.js?v=8217e0a98454';
+import {createHeroIllustration} from './hero-illustration3d.js?v=8217e0a98454';
+import {PaintedHeroSprites} from './painted-hero-sprites3d.js?v=8217e0a98454';
+import {PaintedEnemies} from './painted-enemies3d.js?v=8217e0a98454';
+import {createPaintedMap} from './painted-map3d.js?v=8217e0a98454';
+import {createSanctuaryDetails} from './sanctuary-details3d.js?v=8217e0a98454';
+import {createPaintedSkills} from './painted-skills3d.js?v=8217e0a98454';
+import {createPaintedWorld} from './painted-world3d.js?v=8217e0a98454';
+import {createVisualQuality,WEB_LIGHT} from './visual-quality3d.js?v=8217e0a98454';
+import {drawPlayerProjectile,drawClassEffect} from './class-effects3d.js?v=8217e0a98454';
+import {createMotion,updateMotion,enemyBone,animateEnemyBone,skillPose,smooth} from './animation.js?v=8217e0a98454';
+import {WorldContent,drawGroundFracture} from './content3d.js?v=8217e0a98454';
+import {createInfernalEnvironment} from './environment3d.js?v=8217e0a98454';
+import {createScenarios} from './scenarios3d.js?v=8217e0a98454';
+import {createSpecialEnemy} from './special-enemies3d.js?v=8217e0a98454';
+import {createAnimatedWorld,createHostileProjectiles} from './animated-world3d.js?v=8217e0a98454';
 
 // El combate sigue en las coordenadas originales; Blender usa metros.
 const S=32/2600, HALF=1300;
@@ -38,14 +38,14 @@ const api=window.Marea3D={ready:false,error:null,frame:0,enemyInstances:0,actorS
 
 async function boot(){
   const gpuPreference=window.MAREA_GPU_PREFERENCE==='low-power'?'low-power':'high-performance';
-  const renderer=new THREE.WebGLRenderer({canvas:document.getElementById('scene-3d'),antialias:true,powerPreference:gpuPreference});
+  const renderer=new THREE.WebGLRenderer({canvas:document.getElementById('scene-3d'),antialias:!WEB_LIGHT,powerPreference:gpuPreference});
   const gl=renderer.getContext(),gpuInfo=gl.getExtension('WEBGL_debug_renderer_info');
   api.gpu=gl.getParameter(gpuInfo?gpuInfo.UNMASKED_RENDERER_WEBGL:gl.RENDERER);
   if(window.MAREA_TEST_GPU&&(/SwiftShader|llvmpipe|softpipe|Software|Basic Render Driver/i.test(api.gpu)||(window.MAREA_TEST_GPU==='Radeon 740M'&&!/Radeon.*740M/i.test(api.gpu)))){renderer.dispose();throw new Error('Prueba detenida: GPU no autorizada. GPU: '+api.gpu);}
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1));
+  renderer.setPixelRatio(Math.min(devicePixelRatio,WEB_LIGHT?.65:1));
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
-  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled=!WEB_LIGHT;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   const scene=new THREE.Scene();scene.background=new THREE.Color('#100914');
   scene.fog=new THREE.Fog('#100914',35,78);
   scene.add(new THREE.HemisphereLight('#98a6d0','#29101b',1.65));
