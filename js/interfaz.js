@@ -1,5 +1,6 @@
 /* Presentación y navegación del interfaz; no modifica la simulación. */
 (() => {
+  if(window.TOUCH_MODE)document.getElementById('controls-help').open=false;
   // Move existing counters: keep one source of truth for HUD updates.
   const status=document.getElementById('dock-status'),stageStatus=document.getElementById('dock-stage-status');
   document.getElementById('dock-wave-value').append(document.getElementById('wave-txt'));

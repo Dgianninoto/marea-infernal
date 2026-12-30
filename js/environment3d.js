@@ -67,7 +67,7 @@ export function createInfernalEnvironment(scene,{paintedLava=null}={}){
   embers.name='Ambiente / cenizas flotantes';group.add(embers);
   const dummy=new THREE.Object3D();
   let emberLimit=48;
-  return {group,setQuality(value){emberLimit=value==='light'?16:48;embers.count=emberLimit;},setPainted(active){molten.uniforms.painted.value=active&&paintedLava?1:0;},setPalette(palette){
+    return {group,setQuality(value){emberLimit=value==='light'?16:value==='balanced'?32:48;embers.count=emberLimit;},setPainted(active){molten.uniforms.painted.value=active&&paintedLava?1:0;},setPalette(palette){
     molten.uniforms.wash.value=palette.vein==='#ff570d'?0:.88;
     molten.uniforms.tint.value.set(palette.vein);embers.material.color.set(palette.glow);
     for(const o of group.children)if(o.isPointLight)o.color.set(palette.glow);

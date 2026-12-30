@@ -1,24 +1,25 @@
 import * as THREE from 'three';
+import {installTextureQuality} from './texture-quality3d.js?v=050ec60d8513';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createCombatParticles} from './combat-particles3d.js?v=8217e0a98454';
 import {createArrowProjectiles} from './arrow-projectiles3d.js?v=8217e0a98454';
-import {createEnemySignals} from './enemy-signals3d.js?v=15ffdbdab996';
+import {createEnemySignals} from './enemy-signals3d.js?v=050ec60d8513';
 import {createNecroSignals} from './necro-signals3d.js?v=8217e0a98454';
 import {PlayableHeroes} from './playable-heroes3d.js?v=8217e0a98454';
 import {createHeroIllustration} from './hero-illustration3d.js?v=8217e0a98454';
-import {PaintedHeroSprites} from './painted-hero-sprites3d.js?v=15ffdbdab996';
-import {PaintedEnemies} from './painted-enemies3d.js?v=15ffdbdab996';
+import {PaintedHeroSprites} from './painted-hero-sprites3d.js?v=050ec60d8513';
+import {PaintedEnemies} from './painted-enemies3d.js?v=050ec60d8513';
 import {createPaintedMap} from './painted-map3d.js?v=8217e0a98454';
 import {createSanctuaryDetails} from './sanctuary-details3d.js?v=8217e0a98454';
 import {createPaintedSkills} from './painted-skills3d.js?v=8217e0a98454';
-import {createPaintedWorld} from './painted-world3d.js?v=8217e0a98454';
-import {createVisualQuality,WEB_LIGHT} from './visual-quality3d.js?v=15ffdbdab996';
-import {createBasicAttackGhost,createSkillReadiness} from './basic-attack-ghost3d.js?v=15ffdbdab996';
+import {createPaintedWorld} from './painted-world3d.js?v=050ec60d8513';
+import {createVisualQuality,WEB_LIGHT} from './visual-quality3d.js?v=050ec60d8513';
+import {createBasicAttackGhost,createSkillReadiness} from './basic-attack-ghost3d.js?v=050ec60d8513';
 import {drawPlayerProjectile,drawClassEffect} from './class-effects3d.js?v=8217e0a98454';
 import {createMotion,updateMotion,enemyBone,animateEnemyBone,skillPose,smooth} from './animation.js?v=8217e0a98454';
-import {WorldContent,drawGroundFracture} from './content3d.js?v=15ffdbdab996';
-import {createInfernalEnvironment} from './environment3d.js?v=8217e0a98454';
+import {WorldContent,drawGroundFracture} from './content3d.js?v=050ec60d8513';
+import {createInfernalEnvironment} from './environment3d.js?v=050ec60d8513';
 import {createScenarios} from './scenarios3d.js?v=8217e0a98454';
 import {createSpecialEnemy} from './special-enemies3d.js?v=8217e0a98454';
 import {createAnimatedWorld,createHostileProjectiles} from './animated-world3d.js?v=8217e0a98454';
@@ -38,6 +39,7 @@ const dashLabel=document.getElementById('dash-status');
 const api=window.Marea3D={ready:false,error:null,frame:0,enemyInstances:0,actorScale:ACTOR_SCALE,moveVector:(x,y)=>({x,y}),aimWorld:()=>null};
 
 async function boot(){
+  api.textureQuality=await installTextureQuality();
   const gpuPreference=window.MAREA_GPU_PREFERENCE==='low-power'?'low-power':'high-performance';
   const renderer=new THREE.WebGLRenderer({canvas:document.getElementById('scene-3d'),antialias:!WEB_LIGHT,powerPreference:gpuPreference});
   const gl=renderer.getContext(),gpuInfo=gl.getExtension('WEBGL_debug_renderer_info');
@@ -580,7 +582,7 @@ async function boot(){
   // continúan en los scripts originales copiados al prototipo.
   window.draw=render;
   window.selectedWeaponId='axe';
-  const visualQuality=createVisualQuality({renderer,scene,sun,onChange:value=>{paintedSkills.setQuality(value);environment.setQuality(value);}});api.visualQuality=visualQuality;
+  const visualQuality=createVisualQuality({renderer,scene,sun,onChange:value=>{const effects=value==='ultra'?'high':value;paintedSkills.setQuality(effects);environment.setQuality(effects);api.textureQuality.setQuality(value);}});api.visualQuality=visualQuality;
   api.ready=true;api.renderer=renderer;api.camera=camera;api.scene=scene;api.project=screenPoint;api.content=contentManifest;
   loading.hidden=true;playButtons.forEach(b=>b.disabled=false);
   // The main loop also presents the menu; avoid a second rendering scheduler.

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {spriteDirection} from './sprite-directions3d.js?v=050ec60d8513';
 import {WEB_LIGHT} from './visual-quality3d.js?v=8217e0a98454';
 
 const CAPACITY=2048;
@@ -33,10 +34,10 @@ vec4 foot(float fx,float fy,float cycle,vec2 point){
   return vec4(shift*mask,mask);
 }
 void main(){
-  paintUv=(uv+enemyFrame.xy)*.25;
-  paintOrigin=enemyFrame.xy*.25;
+  paintUv=(uv+enemyFrame.xy)*vec2(.25,.125);
+  paintOrigin=enemyFrame.xy*vec2(.25,.125);
   previousPoint=uv+enemyAnchor.zw-enemyAnchor.xy;
-  previousOffset=enemyFrame.zw*.25;
+  previousOffset=enemyFrame.zw*vec2(.25,.125);
   paintStyle=enemyStyle.yz;
   vec4 mv=modelViewMatrix*vec4(enemyCenter,1.);
   mv.xy+=(uv-enemyAnchor.xy)*enemyStyle.x;
@@ -51,7 +52,7 @@ void main(){
     feet+=foot(enemyFeetExtra.z,enemyFeetExtra.w,enemyGait.y+.5,uv);
   }
   if(legCount>.5)mv.xyz+=feet.xyz/max(1.,feet.w)*enemyGait.x;
-  float facingRight=1.-mod(3.-enemyFrame.y,2.);
+  float row=7.-enemyFrame.y;float facingRight=row<4.?1.-mod(row,2.):row==7.?1.:0.;
   float tail=facingRight>.5?1.-smoothstep(.16,.30,uv.x):smoothstep(.70,.84,uv.x);
   tail*=smoothstep(.20,.36,uv.y)*(1.-smoothstep(.58,.76,uv.y));
   if(hasTail>.5)mv.x+=tail*sin(gameTime*3.+enemyGait.y*6.2831853)*enemyStyle.x*.006;
@@ -75,7 +76,8 @@ uniform vec3 outlineTint;
 varying vec2 paintUv,paintOrigin,previousPoint,previousOffset,paintStyle;
 float edgeAlpha(vec2 point,vec2 origin){
  float inside=step(0.,point.x)*step(point.x,1.)*step(0.,point.y)*step(point.y,1.);
- return texture2D(atlas,origin+clamp(point,vec2(.001),vec2(.999))*.25).a*inside;
+ float alpha=texture2D(atlas,origin+clamp(point,vec2(.001),vec2(.999))*vec2(.25,.125)).a;
+ return smoothstep(alphaCutoff,alphaCutoff+max(.025,edgeSoftness),alpha)*inside;
 }
 float edgeNeighbors(vec2 point,vec2 origin,vec2 d){
  float axial=max(max(edgeAlpha(point+vec2(d.x,0.),origin),edgeAlpha(point-vec2(d.x,0.),origin)),max(edgeAlpha(point+vec2(0.,d.y),origin),edgeAlpha(point-vec2(0.,d.y),origin)));
@@ -87,9 +89,9 @@ vec4 clippedPose(vec4 paint){
   return paint*coverage/max(paint.a,.001);
 }
 void main(){
-  vec2 outlineStep=clamp(fwidth(paintUv)*outlineWidth,vec2(.0003),vec2(.025))*4.;
+  vec2 outlineStep=clamp(fwidth(paintUv)*outlineWidth,vec2(.0003),vec2(.025))/vec2(.25,.125);
   float inside=step(0.,previousPoint.x)*step(previousPoint.x,1.)*step(0.,previousPoint.y)*step(previousPoint.y,1.);
-  vec4 oldPaint=texture2D(atlas,previousPoint*.25+previousOffset)*inside;
+  vec4 oldPaint=texture2D(atlas,previousPoint*vec2(.25,.125)+previousOffset)*inside;
   vec4 newPaint=texture2D(atlas,paintUv);
   // Clip atlas noise before mixing. Clipping the mixture at .55 made the
   // boss silhouette disappear halfway through every pose change.
@@ -97,9 +99,9 @@ void main(){
   vec4 color=mix(oldPaint,newPaint,paintStyle.y);
   if(color.a<(softPoseBlend>.5?.18:alphaCutoff)){
     vec2 d=outlineStep;
-    float border=edgeNeighbors((paintUv-paintOrigin)*4.,paintOrigin,d);
+    float border=edgeNeighbors((paintUv-paintOrigin)/vec2(.25,.125),paintOrigin,d);
     if(paintStyle.y<.999)border=mix(edgeNeighbors(previousPoint,previousOffset,d),border,paintStyle.y);
-    float coverage=smoothstep(.18,.55,border);if(coverage<.2)discard;
+    float coverage=smoothstep(.22,.68,border);if(coverage<.06)discard;
     color=vec4(outlineTint,coverage);
   }else{
     color.rgb/=max(color.a,.001);
@@ -116,15 +118,15 @@ function makeBatch(scene,kind,definition,texture){
   const sizes={enemyCenter:3,enemyStyle:3,enemyFrame:4,enemyAnchor:4,enemyFeetX:4,enemyFeetY:4,enemyFeetExtra:4,enemyMotion:4,enemyGait:4,enemyAction:4};
   for(const [name,size] of Object.entries(sizes))geometry.setAttribute(name,new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY*size),size).setUsage(THREE.DynamicDrawUsage));
   geometry.instanceCount=0;
-  const material=new THREE.ShaderMaterial({uniforms:{atlas:{value:texture},viewRotation:{value:new THREE.Matrix3()},quadruped:{value:kind==='hound'?1:0},gameTime:{value:0},bodyWeight:{value:definition.weight??(kind==='brute'?1:0)},hasTail:{value:definition.tail||['imp','hound'].includes(kind)?1:0},footLift:{value:definition.gait?.lift??.045},alphaCutoff:{value:definition.alphaCutoff??.18},edgeSoftness:{value:definition.edgeSoftness??0}},vertexShader,fragmentShader,depthWrite:true,transparent:false,alphaToCoverage:true,toneMapped:false,side:THREE.DoubleSide});
+  const material=new THREE.ShaderMaterial({uniforms:{atlas:{value:texture},viewRotation:{value:new THREE.Matrix3()},quadruped:{value:kind==='hound'?1:0},gameTime:{value:0},bodyWeight:{value:definition.weight??(kind==='brute'?1:0)},hasTail:{value:definition.tail||['imp','hound'].includes(kind)?1:0},footLift:{value:definition.gait?.lift??.045},alphaCutoff:{value:definition.alphaCutoff??.18},edgeSoftness:{value:definition.edgeSoftness??0}},vertexShader,fragmentShader,depthWrite:true,transparent:true,alphaToCoverage:false,toneMapped:false,side:THREE.DoubleSide});
   const mesh=new THREE.Mesh(geometry,material);mesh.name='Enemigos ilustrados / '+kind;mesh.frustumCulled=false;mesh.visible=false;scene.add(mesh);
   const legs=definition.legs??(kind==='hound'?4:2);
   material.uniforms.quadruped.value=legs>=4?1:0;
   material.uniforms.legCount={value:legs};
   material.uniforms.softPoseBlend={value:definition.boss||definition.ally||kind==='krampus'?1:0};
   const special=kind==='caster'||kind==='bomber';
-  material.uniforms.outlineWidth={value:special?2.4:1.6};
-  material.uniforms.outlineTint={value:new THREE.Color(kind==='caster'?'#78e3ff':kind==='bomber'?'#ffc261':'#1c0e22')};
+  material.uniforms.outlineWidth={value:special?2:1.25};
+  material.uniforms.outlineTint={value:new THREE.Color(kind==='caster'?'#78e3ff':kind==='bomber'?'#ffc261':'#302333')};
   if(definition.boss||definition.ally||kind==='krampus'){
     material.uniforms.alphaCutoff.value=definition.alphaCutoff??.55;
     material.uniforms.edgeSoftness.value=definition.edgeSoftness??.16;
@@ -266,9 +268,7 @@ export class PaintedEnemies{
     let headingX=attack||windup||ranged||pose.strength<.15?tx-e.x:pose.mx,headingY=attack||windup||ranged||pose.strength<.15?ty-e.y:pose.my;
     if(Number.isFinite(aimAngle)){headingX=Math.cos(aimAngle);headingY=Math.sin(aimAngle);}
     let sx=headingX*this.right.x+headingY*this.right.z,sy=headingX*this.down.x+headingY*this.down.z;const length=Math.hypot(sx,sy)||1;sx/=length;sy/=length;
-    const turnThreshold=boss?.32:krampus?.28:.18;
-    if(pose.signX==null||Math.abs(sx)>turnThreshold)pose.signX=sx>=0?1:-1;if(pose.signY==null||Math.abs(sy)>turnThreshold)pose.signY=sy>=0?1:-1;
-    let row=pose.signY>=0?(pose.signX>=0?0:1):(pose.signX>=0?2:3);
+    let row=spriteDirection(sx,sy,pose.presented?pose.row:null);
     let frame=attack?3:recovery?(boss?(definition.recoveryFrame??0):2):windup?1:0;
     if(boss||krampus||e.type==='hound'||definition.ally){
       if(pose.turnCandidate!==row){pose.turnCandidate=row;pose.turnSince=t;}
@@ -307,7 +307,7 @@ export class PaintedEnemies{
     if(e.tpCharge>0)flash=Math.max(flash,.4+.4*Math.abs(Math.sin(t*22)));
     if(e.tpArrive>0)flash=Math.max(flash,.25+.65*Math.abs(Math.sin(t*25)));
     g.enemyCenter.setXYZ(i,this.toX(e.x),.195+pose.lift,this.toZ(e.y));g.enemyStyle.setXYZ(i,size,flash,mix);
-    g.enemyFrame.setXYZW(i,frame,3-row,pose.previousFrame,3-pose.previousRow);g.enemyAnchor.setXYZW(i,...anchor.center,...previous.center);
+    g.enemyFrame.setXYZW(i,frame,7-row,pose.previousFrame,7-pose.previousRow);g.enemyAnchor.setXYZW(i,...anchor.center,...previous.center);
     for(let j=0;j<4;j++){g.enemyFeetX.array[i*4+j]=THREE.MathUtils.lerp(previous.feetX[j]+shiftX,anchor.feetX[j],mix);g.enemyFeetY.array[i*4+j]=THREE.MathUtils.lerp(previous.feetY[j]+shiftY,anchor.feetY[j],mix);}
     const extra=anchor.extraFeet||[.5,.1,.5,.1],oldExtra=previous.extraFeet||extra;
     for(let j=0;j<4;j++)g.enemyFeetExtra.array[i*4+j]=THREE.MathUtils.lerp(oldExtra[j]+(j%2?shiftY:shiftX),extra[j],mix);

@@ -413,6 +413,34 @@ body.debug-open #debug-panel>summary::after{content:' · PAUSADO';color:#ffd27d;
  .touch #player-hud #dock-status .dock-wave{font-size:9px}.touch #player-hud #wave-progress{overflow-wrap:anywhere}
  .touch #loot-feed{bottom:calc(278px + env(safe-area-inset-bottom))}
 }
+/* Restore the controls legend without changing the centered HUD group. */
+#controls-help{pointer-events:auto;width:210px;max-width:calc(100vw - 24px);padding:7px 9px;border:1px solid #a1785555;border-radius:8px;background:rgba(24,17,30,.64);font:11px 'Segoe UI',sans-serif}
+#controls-help>summary{cursor:pointer;color:#e9c897;min-height:24px;line-height:24px}
+#controls-help #controls-hint{display:block;text-align:left;font-size:10px;line-height:1.8;max-height:160px;overflow:auto;padding-top:4px}
+.touch #controls-help{width:170px;padding:4px 7px}.touch #controls-help>summary{min-height:36px;line-height:36px}
+.touch #controls-help #controls-hint{font-size:9px;max-height:30vh}
+/* Portraits use the same four-column/eight-row atlas as the game actors. */
+.party-heroes .painted-portrait,.weapon-card .weapon-icon.painted-portrait{background-size:400% 800%}
+.painted-portrait[data-class="axe"]{background-image:url('../assets/art/heroes/axe-animado-v01.webp?art=eight-v1')}
+.painted-portrait[data-class="bow"]{background-image:url('../assets/art/heroes/bow-animado-v01.webp?art=eight-v1')}
+.painted-portrait[data-class="staff"]{background-image:url('../assets/art/heroes/staff-animado-v01.webp?art=eight-v1')}
+.painted-portrait[data-class="necro"]{background-image:url('../assets/art/heroes/necro-animado-v01.webp?art=eight-v1')}
+body[data-visual-quality="high"] .painted-portrait[data-class="axe"]{background-image:url('../assets/art/high/heroes/axe-animado-v01.webp')}
+body[data-visual-quality="high"] .painted-portrait[data-class="bow"]{background-image:url('../assets/art/high/heroes/bow-animado-v01.webp')}
+body[data-visual-quality="high"] .painted-portrait[data-class="staff"]{background-image:url('../assets/art/high/heroes/staff-animado-v01.webp')}
+body[data-visual-quality="high"] .painted-portrait[data-class="necro"]{background-image:url('../assets/art/high/heroes/necro-animado-v01.webp')}
+body[data-visual-quality="ultra"] .painted-portrait[data-class="axe"]{background-image:url('../assets/art/ultra/heroes/axe-animado-v01.png')}
+body[data-visual-quality="ultra"] .painted-portrait[data-class="bow"]{background-image:url('../assets/art/ultra/heroes/bow-animado-v01.png')}
+body[data-visual-quality="ultra"] .painted-portrait[data-class="staff"]{background-image:url('../assets/art/ultra/heroes/staff-animado-v01.png')}
+body[data-visual-quality="ultra"] .painted-portrait[data-class="necro"]{background-image:url('../assets/art/ultra/heroes/necro-animado-v01.png')}
+body[data-visual-quality="high"] .equipment-art{background-image:url('../assets/art/high/assets/ui/equipo-pintado-v01.webp')}
+body[data-visual-quality="ultra"] .equipment-art{background-image:url('../assets/art/ultra/assets/ui/equipo-pintado-v01.png')}
+body[data-visual-quality="light"] .painted-portrait[data-class="axe"]{background-image:url('../assets/art/light/heroes/axe-animado-v01.webp')}
+body[data-visual-quality="light"] .painted-portrait[data-class="bow"]{background-image:url('../assets/art/light/heroes/bow-animado-v01.webp')}
+body[data-visual-quality="light"] .painted-portrait[data-class="staff"]{background-image:url('../assets/art/light/heroes/staff-animado-v01.webp')}
+body[data-visual-quality="light"] .painted-portrait[data-class="necro"]{background-image:url('../assets/art/light/heroes/necro-animado-v01.webp')}
+body[data-visual-quality="light"] .equipment-art{background-image:url('../assets/art/light/ui/equipo-pintado-v01.webp')}
+body[data-visual-quality="balanced"] .equipment-art{background-image:url('../assets/art/balanced/ui/equipo-pintado-v01.webp')}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }

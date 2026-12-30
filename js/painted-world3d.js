@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 
 export async function createPaintedWorld(scene,{S,toX,toZ,camera,manifest}){
-  const atlas=await new THREE.TextureLoader().loadAsync('assets/art/objects/objetos-pintados-v01.webp');atlas.colorSpace=THREE.SRGBColorSpace;atlas.premultiplyAlpha=true;
+  const atlasUrl=new URL('../assets/art/objects/objetos-pintados-v01.webp?v='+new URL(import.meta.url).searchParams.get('v'),import.meta.url);
+  const atlas=await new THREE.TextureLoader().loadAsync(atlasUrl.href);atlas.colorSpace=THREE.SRGBColorSpace;atlas.premultiplyAlpha=true;
+  atlas.minFilter=THREE.LinearMipmapLinearFilter;atlas.magFilter=THREE.LinearFilter;atlas.anisotropy=2;
   const capacity=256,geometry=new THREE.PlaneGeometry(1,1),frames=new THREE.InstancedBufferAttribute(new Float32Array(capacity*4),4),tints=new THREE.InstancedBufferAttribute(new Float32Array(capacity*3),3);
   geometry.setAttribute('propFrame',frames);geometry.setAttribute('propTint',tints);
   const flameTint={value:new THREE.Color(1,1,1)},flameWash={value:0},gameTime={value:0};
@@ -9,6 +11,7 @@ export async function createPaintedWorld(scene,{S,toX,toZ,camera,manifest}){
     vertexShader:`attribute vec4 propFrame;attribute vec3 propTint;varying vec2 tex;varying vec4 frame;varying vec3 tint;
 void main(){tex=uv;frame=propFrame;tint=propTint;vec2 anchor=vec2(.5,propFrame.x<4.?.12:.05);gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(uv-anchor,0.,1.);}`,
     fragmentShader:`uniform sampler2D atlas;uniform vec3 flameTint;uniform float flameWash;uniform float gameTime;varying vec2 tex;varying vec4 frame;varying vec3 tint;
+vec4 rawCell(float tile,vec2 uv){return texture2D(atlas,(vec2(mod(tile,4.),3.-floor(tile/4.))+clamp(uv,.003,.997))*.25);}
 vec4 cell(float tile){
   vec2 uv=tex;
   if(tile==4.){
@@ -18,9 +21,22 @@ vec4 cell(float tile){
     float angle=.16*sin(gameTime*1.8-r*7.)*mask;
     uv=center+vec2(p.x*cos(angle)-p.y*sin(angle),p.x*sin(angle)+p.y*cos(angle))*radius;
   }
-  return texture2D(atlas,(vec2(mod(tile,4.),3.-floor(tile/4.))+clamp(uv,.003,.997))*.25);
+  return rawCell(tile,uv);
 }
-void main(){vec4 a=cell(frame.x),b=cell(frame.y);a*=smoothstep(.13,.32,a.a)/max(.001,a.a);b*=smoothstep(.13,.32,b.a)/max(.001,b.a);vec4 color=mix(a,b,frame.z);if(color.a*frame.w<.025)discard;vec3 pigment=color.rgb/max(.001,color.a);if(frame.x>=8.&&frame.x<12.){float value=dot(pigment,vec3(.2126,.7152,.0722));pigment=mix(pigment,vec3(value)*flameTint,flameWash);}gl_FragColor=vec4(pigment*tint,color.a*frame.w);
+void main(){
+ vec2 edgeStep=clamp(fwidth(tex)*.9,vec2(.001),vec2(.045));
+ vec4 a=cell(frame.x),b=cell(frame.y);a*=smoothstep(.13,.32,a.a)/max(.001,a.a);b*=smoothstep(.13,.32,b.a)/max(.001,b.a);
+ vec4 color=mix(a,b,frame.z);
+ if(frame.x<4.&&color.a<.13){
+   float tile=frame.z<.5?frame.x:frame.y;
+   float border=max(max(rawCell(tile,tex+vec2(edgeStep.x,0.)).a,rawCell(tile,tex-vec2(edgeStep.x,0.)).a),max(rawCell(tile,tex+vec2(0.,edgeStep.y)).a,rawCell(tile,tex-vec2(0.,edgeStep.y)).a));
+   float coverage=smoothstep(.22,.68,border)*.8;color=vec4(vec3(.10,.055,.045)*coverage,coverage);
+ }
+ if(color.a*frame.w<.025)discard;
+ vec3 pigment=color.rgb/max(.001,color.a);
+ if(frame.x<4.)pigment=clamp((pigment-.5)*1.06+.5,0.,1.);
+ if(frame.x>=8.&&frame.x<12.){float value=dot(pigment,vec3(.2126,.7152,.0722));pigment=mix(pigment,vec3(value)*flameTint,flameWash);}
+ gl_FragColor=vec4(pigment*tint,color.a*frame.w);
 #include <colorspace_fragment>
 }`});
   const mesh=new THREE.InstancedMesh(geometry,material,capacity);mesh.name='Objetos / ilustrados';mesh.count=0;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(mesh);

@@ -9,11 +9,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <meta name="marea-build" content="15ffdbdab996" />
+  <meta name="marea-build" content="050ec60d8513" />
   <meta name="marea-visual-profile" content="light" />
   <title>Mareas Infernales · El abismo despierta</title>
   <link rel="stylesheet" href="css/estilos.css?v=8217e0a98454" />
-  <link rel="stylesheet" href="css/interfaz.css?v=15ffdbdab996" />
+  <link rel="stylesheet" href="css/interfaz.css?v=050ec60d8513" />
   <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
 
@@ -23,7 +23,7 @@
     <canvas id="game"></canvas>
     <div id="loading-3d" role="status"><span class="loading-dot"></span><strong>Abriendo el santuario</strong><span id="loading-status">Preparando los héroes y la arena…</span><button id="loading-retry" class="btn btn-small" type="button" hidden>Reintentar</button><a id="loading-local" href="http://127.0.0.1:4173/game/" hidden>Abrir versión local</a></div>
     <button id="tools-toggle" type="button" aria-label="Abrir herramientas temporales" title="Herramientas temporales" aria-expanded="false" aria-controls="view-tools debug-panel">⚙</button>
-    <div id="view-tools" hidden><button id="view-zoom-out" type="button" title="Alejar cámara">−</button><span id="view-style-label">Vista 2.5D</span><button id="view-zoom-in" type="button" title="Acercar cámara">+</button><label class="quality-control" for="visual-quality"><span>Calidad</span><select id="visual-quality" aria-label="Calidad visual"><option value="auto">Automática</option><option value="light">Ligera</option><option value="balanced" selected>Equilibrada</option><option value="high">Alta</option></select></label></div>
+    <div id="view-tools" hidden><button id="view-zoom-out" type="button" title="Alejar cámara">−</button><span id="view-style-label">Vista 2.5D</span><button id="view-zoom-in" type="button" title="Acercar cámara">+</button><label class="quality-control" for="visual-quality"><span>Calidad</span><select id="visual-quality" aria-label="Calidad visual"><option value="auto">Automática</option><option value="light">Ligera</option><option value="balanced" selected>Equilibrada</option><option value="high">Alta</option><option value="ultra">Ultra</option></select></label></div>
     <canvas id="locator-layer" aria-hidden="true"></canvas>
     <details id="debug-panel" hidden>
       <summary>Debug ▾</summary>
@@ -162,12 +162,15 @@
           </div>
         </div>
         <div id="hud-br">
+          <details id="controls-help" open>
+          <summary>Controles</summary>
           <div id="controls-hint">
             <kbd>W A S D</kbd> / flechas — mover<br />
             <kbd>ratón</kbd> apunta — ataques automáticos<br />
             <kbd>Espacio</kbd> esquive — <kbd>E</kbd> cofre / portal<br />
             <kbd>I/F</kbd> inventario — <kbd>Esc</kbd> menú
           </div>
+          </details>
           <button id="pause-btn" title="Pausa" aria-label="Pausa">⏸</button>
           <div id="audio-controls">
             <button id="sound-btn" title="Silenciar sonido" aria-label="Silenciar sonido" aria-pressed="false">🔊</button>
@@ -226,7 +229,7 @@
                 <button class="btn btn-sec" id="btn-graphics" aria-expanded="false" aria-controls="menu-graphics-settings"><span class="nav-symbol" aria-hidden="true">⚙</span><span class="button-copy">Gráficos<small id="menu-quality-label">Calidad de imagen</small></span><span class="button-arrow" aria-hidden="true">⌄</span></button>
                 <div class="graphics-settings" id="menu-graphics-settings" hidden>
                   <label for="menu-visual-quality">Calidad gráfica</label>
-                  <select id="menu-visual-quality"><option value="auto">Automática</option><option value="light">Ligera</option><option value="balanced" selected>Equilibrada</option><option value="high">Alta</option></select>
+                  <select id="menu-visual-quality"><option value="auto">Automática</option><option value="light">Ligera</option><option value="balanced" selected>Equilibrada</option><option value="high">Alta</option><option value="ultra">Ultra</option></select>
                   <p id="menu-quality-description" role="status">Ajustá la calidad según la fluidez de tu dispositivo.</p>
                 </div>
                 <button class="btn btn-sec touch-only" type="button" data-fullscreen>Pantalla completa</button>
@@ -507,19 +510,19 @@
   </div>
 
   <!-- Simulacion en scripts clasicos; vista 3D en un modulo independiente. -->
-  <script src="js/mecanica.js?v=15ffdbdab996"></script>
+  <script src="js/mecanica.js?v=050ec60d8513"></script>
   <script src="js/ranking-config.js?v=8217e0a98454"></script>
   <script src="js/ranking-global.js?v=8217e0a98454"></script>
   <script src="js/enemy-navigation.js?v=8217e0a98454"></script>
   <script src="js/musica.js?v=8217e0a98454"></script>
   <script src="js/portal.js?v=8217e0a98454"></script>
-  <script src="js/personajes.js?v=15ffdbdab996"></script>
+  <script src="js/personajes.js?v=050ec60d8513"></script>
   <script src="js/jefes.js?v=8217e0a98454"></script>
   <script src="js/nigromante.js?v=8217e0a98454"></script>
-  <script src="js/enemigos.js?v=15ffdbdab996"></script>
+  <script src="js/enemigos.js?v=050ec60d8513"></script>
   <script src="js/tactil.js?v=8217e0a98454"></script>
-  <script src="js/interfaz.js?v=15ffdbdab996"></script>
-  <script src="js/boot3d.js?v=15ffdbdab996"></script>
+  <script src="js/interfaz.js?v=050ec60d8513"></script>
+  <script src="js/boot3d.js?v=050ec60d8513"></script>
 </body>
 
 </html>

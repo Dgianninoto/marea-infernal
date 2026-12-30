@@ -1,0 +1,346 @@
+{
+  "version": 2,
+  "textures": {
+    "assets/art/heroes/axe-animado-v01.webp": {
+      "base": "assets/art/heroes/axe-animado-v01.webp?art=eight-v1",
+      "high": "assets/art/high/heroes/axe-animado-v01.webp",
+      "ultra": "assets/art/ultra/heroes/axe-animado-v01.png",
+      "fullSize": [
+        1256,
+        2512
+      ],
+      "light": "assets/art/light/heroes/axe-animado-v01.webp",
+      "balanced": "assets/art/heroes/axe-animado-v01.webp?art=eight-v1"
+    },
+    "assets/art/heroes/bow-animado-v01.webp": {
+      "base": "assets/art/heroes/bow-animado-v01.webp?art=eight-v1",
+      "high": "assets/art/high/heroes/bow-animado-v01.webp",
+      "ultra": "assets/art/ultra/heroes/bow-animado-v01.png",
+      "fullSize": [
+        1256,
+        2512
+      ],
+      "light": "assets/art/light/heroes/bow-animado-v01.webp",
+      "balanced": "assets/art/heroes/bow-animado-v01.webp?art=eight-v1"
+    },
+    "assets/art/heroes/staff-animado-v01.webp": {
+      "base": "assets/art/heroes/staff-animado-v01.webp?art=eight-v1",
+      "high": "assets/art/high/heroes/staff-animado-v01.webp",
+      "ultra": "assets/art/ultra/heroes/staff-animado-v01.png",
+      "fullSize": [
+        1256,
+        2512
+      ],
+      "light": "assets/art/light/heroes/staff-animado-v01.webp",
+      "balanced": "assets/art/heroes/staff-animado-v01.webp?art=eight-v1"
+    },
+    "assets/art/heroes/necro-animado-v01.webp": {
+      "base": "assets/art/heroes/necro-animado-v01.webp?art=eight-v1",
+      "high": "assets/art/high/heroes/necro-animado-v01.webp",
+      "ultra": "assets/art/ultra/heroes/necro-animado-v01.png",
+      "fullSize": [
+        1256,
+        2512
+      ],
+      "light": "assets/art/light/heroes/necro-animado-v01.webp",
+      "balanced": "assets/art/heroes/necro-animado-v01.webp?art=eight-v1"
+    },
+    "assets/art/heroes/necro-siega-v01.webp": {
+      "base": "assets/art/heroes/necro-siega-v01.webp?art=eight-v1",
+      "high": "assets/art/high/heroes/necro-siega-v01.webp",
+      "ultra": "assets/art/ultra/heroes/necro-siega-v01.png",
+      "fullSize": [
+        1256,
+        2512
+      ],
+      "light": "assets/art/light/heroes/necro-siega-v01.webp",
+      "balanced": "assets/art/heroes/necro-siega-v01.webp?art=eight-v1"
+    },
+    "assets/art/enemies/imp-v01.webp": {
+      "base": "assets/art/enemies/imp-v01.webp?art=eight-v1",
+      "high": "assets/art/high/enemies/imp-v01.webp",
+      "ultra": "assets/art/ultra/enemies/imp-v01.png",
+      "fullSize": [
+        1256,
+        2512
+      ],
+      "light": "assets/art/light/enemies/imp-v01.webp",
+      "balanced": "assets/art/enemies/imp-v01.webp?art=eight-v1"
+    },
+    "assets/art/enemies/hound-v02.webp": {
+      "base": "assets/art/enemies/hound-v02.webp?art=eight-v1",
+      "high": "assets/art/high/enemies/hound-v02.webp",
+      "ultra": "assets/art/ultra/enemies/hound-v02.png",
+      "fullSize": [
+        1256,
+        2512
+      ],
+      "light": "assets/art/light/enemies/hound-v02.webp",
+      "balanced": "assets/art/enemies/hound-v02.webp?art=eight-v1"
+    },
+    "assets/art/enemies/brute-v01.webp": {
+      "base": "assets/art/enemies/brute-v01.webp?art=eight-v1",
+      "high": "assets/art/high/enemies/brute-v01.webp",
+      "ultra": "assets/art/ultra/enemies/brute-v01.png",
+      "fullSize": [
+        1260,
+        2520
+      ],
+      "light": "assets/art/light/enemies/brute-v01.webp",
+      "balanced": "assets/art/enemies/brute-v01.webp?art=eight-v1"
+    },
+    "assets/art/enemies/leaper-v01.webp": {
+      "base": "assets/art/enemies/leaper-v01.webp?art=eight-v1",
+      "high": "assets/art/high/enemies/leaper-v01.webp",
+      "ultra": "assets/art/ultra/enemies/leaper-v01.png",
+      "fullSize": [
+        1260,
+        2520
+      ],
+      "light": "assets/art/light/enemies/leaper-v01.webp",
+      "balanced": "assets/art/enemies/leaper-v01.webp?art=eight-v1"
+    },
+    "assets/art/enemies/bomber-v01.webp": {
+      "base": "assets/art/enemies/bomber-v01.webp?art=eight-v1",
+      "high": "assets/art/high/enemies/bomber-v01.webp",
+      "ultra": "assets/art/ultra/enemies/bomber-v01.png",
+      "fullSize": [
+        1260,
+        2520
+      ],
+      "light": "assets/art/light/enemies/bomber-v01.webp",
+      "balanced": "assets/art/enemies/bomber-v01.webp?art=eight-v1"
+    },
+    "assets/art/enemies/caster-v01.webp": {
+      "base": "assets/art/enemies/caster-v01.webp?art=eight-v1",
+      "high": "assets/art/high/enemies/caster-v01.webp",
+      "ultra": "assets/art/ultra/enemies/caster-v01.png",
+      "fullSize": [
+        1264,
+        2528
+      ],
+      "light": "assets/art/light/enemies/caster-v01.webp",
+      "balanced": "assets/art/enemies/caster-v01.webp?art=eight-v1"
+    },
+    "assets/art/enemies/kraken-v01.webp": {
+      "base": "assets/art/enemies/kraken-v01.webp?art=eight-v1",
+      "high": "assets/art/high/enemies/kraken-v01.webp",
+      "ultra": "assets/art/ultra/enemies/kraken-v01.png",
+      "fullSize": [
+        1264,
+        2528
+      ],
+      "light": "assets/art/light/enemies/kraken-v01.webp",
+      "balanced": "assets/art/enemies/kraken-v01.webp?art=eight-v1"
+    },
+    "assets/art/enemies/boss-b2-pintado-v01.webp": {
+      "base": "assets/art/enemies/boss-b2-pintado-v01.webp?art=eight-v1",
+      "high": "assets/art/high/enemies/boss-b2-pintado-v01.webp",
+      "ultra": "assets/art/ultra/enemies/boss-b2-pintado-v01.png",
+      "fullSize": [
+        1264,
+        2528
+      ],
+      "light": "assets/art/light/enemies/boss-b2-pintado-v01.webp",
+      "balanced": "assets/art/enemies/boss-b2-pintado-v01.webp?art=eight-v1"
+    },
+    "assets/art/enemies/boss-b3-pintado-v01.webp": {
+      "base": "assets/art/enemies/boss-b3-pintado-v01.webp?art=eight-v1",
+      "high": "assets/art/high/enemies/boss-b3-pintado-v01.webp",
+      "ultra": "assets/art/ultra/enemies/boss-b3-pintado-v01.png",
+      "fullSize": [
+        1260,
+        2520
+      ],
+      "light": "assets/art/light/enemies/boss-b3-pintado-v01.webp",
+      "balanced": "assets/art/enemies/boss-b3-pintado-v01.webp?art=eight-v1"
+    },
+    "assets/art/enemies/boss-c1-pintado-v01.webp": {
+      "base": "assets/art/enemies/boss-c1-pintado-v01.webp?art=eight-v1",
+      "high": "assets/art/high/enemies/boss-c1-pintado-v01.webp",
+      "ultra": "assets/art/ultra/enemies/boss-c1-pintado-v01.png",
+      "fullSize": [
+        1264,
+        2528
+      ],
+      "light": "assets/art/light/enemies/boss-c1-pintado-v01.webp",
+      "balanced": "assets/art/enemies/boss-c1-pintado-v01.webp?art=eight-v1"
+    },
+    "assets/art/enemies/boss-c2-pintado-v01.webp": {
+      "base": "assets/art/enemies/boss-c2-pintado-v01.webp?art=eight-v1",
+      "high": "assets/art/high/enemies/boss-c2-pintado-v01.webp",
+      "ultra": "assets/art/ultra/enemies/boss-c2-pintado-v01.png",
+      "fullSize": [
+        1260,
+        2520
+      ],
+      "light": "assets/art/light/enemies/boss-c2-pintado-v01.webp",
+      "balanced": "assets/art/enemies/boss-c2-pintado-v01.webp?art=eight-v1"
+    },
+    "assets/art/enemies/boss-f1-pintado-v01.webp": {
+      "base": "assets/art/enemies/boss-f1-pintado-v01.webp?art=eight-v1",
+      "high": "assets/art/high/enemies/boss-f1-pintado-v01.webp",
+      "ultra": "assets/art/ultra/enemies/boss-f1-pintado-v01.png",
+      "fullSize": [
+        1264,
+        2528
+      ],
+      "light": "assets/art/light/enemies/boss-f1-pintado-v01.webp",
+      "balanced": "assets/art/enemies/boss-f1-pintado-v01.webp?art=eight-v1"
+    },
+    "assets/art/enemies/boss-f2-pintado-v01.webp": {
+      "base": "assets/art/enemies/boss-f2-pintado-v01.webp?art=eight-v1",
+      "high": "assets/art/high/enemies/boss-f2-pintado-v01.webp",
+      "ultra": "assets/art/ultra/enemies/boss-f2-pintado-v01.png",
+      "fullSize": [
+        1264,
+        2528
+      ],
+      "light": "assets/art/light/enemies/boss-f2-pintado-v01.webp",
+      "balanced": "assets/art/enemies/boss-f2-pintado-v01.webp?art=eight-v1"
+    },
+    "assets/art/enemies/boss-f3-pintado-v01.webp": {
+      "base": "assets/art/enemies/boss-f3-pintado-v01.webp?art=eight-v1",
+      "high": "assets/art/high/enemies/boss-f3-pintado-v01.webp",
+      "ultra": "assets/art/ultra/enemies/boss-f3-pintado-v01.png",
+      "fullSize": [
+        1264,
+        2528
+      ],
+      "light": "assets/art/light/enemies/boss-f3-pintado-v01.webp",
+      "balanced": "assets/art/enemies/boss-f3-pintado-v01.webp?art=eight-v1"
+    },
+    "assets/art/enemies/duende-tesoro-dorado-v02.webp": {
+      "base": "assets/art/enemies/duende-tesoro-dorado-v02.webp?art=eight-v1",
+      "high": "assets/art/high/enemies/duende-tesoro-dorado-v02.webp",
+      "ultra": "assets/art/ultra/enemies/duende-tesoro-dorado-v02.png",
+      "fullSize": [
+        1256,
+        2512
+      ],
+      "light": "assets/art/light/enemies/duende-tesoro-dorado-v02.webp",
+      "balanced": "assets/art/enemies/duende-tesoro-dorado-v02.webp?art=eight-v1"
+    },
+    "assets/art/enemies/skeleton-v01.webp": {
+      "base": "assets/art/enemies/skeleton-v01.webp?art=eight-v1",
+      "high": "assets/art/high/enemies/skeleton-v01.webp",
+      "ultra": "assets/art/ultra/enemies/skeleton-v01.png",
+      "fullSize": [
+        1260,
+        2520
+      ],
+      "light": "assets/art/light/enemies/skeleton-v01.webp",
+      "balanced": "assets/art/enemies/skeleton-v01.webp?art=eight-v1"
+    },
+    "assets/art/enemies/skeleton-archer-v01.webp": {
+      "base": "assets/art/enemies/skeleton-archer-v01.webp?art=eight-v1",
+      "high": "assets/art/high/enemies/skeleton-archer-v01.webp",
+      "ultra": "assets/art/ultra/enemies/skeleton-archer-v01.png",
+      "fullSize": [
+        1260,
+        2520
+      ],
+      "light": "assets/art/light/enemies/skeleton-archer-v01.webp",
+      "balanced": "assets/art/enemies/skeleton-archer-v01.webp?art=eight-v1"
+    },
+    "assets/art/enemies/krampus-pintado-v01.webp": {
+      "base": "assets/art/enemies/krampus-pintado-v01.webp?art=eight-v1",
+      "high": "assets/art/high/enemies/krampus-pintado-v01.webp",
+      "ultra": "assets/art/ultra/enemies/krampus-pintado-v01.png",
+      "fullSize": [
+        1263,
+        1246
+      ],
+      "light": "assets/art/light/enemies/krampus-pintado-v01.webp",
+      "balanced": "assets/art/enemies/krampus-pintado-v01.webp?art=eight-v1"
+    },
+    "assets/art/heroes/materiales-pintados-v01.webp": {
+      "base": "assets/art/heroes/materiales-pintados-v01.webp?art=eight-v1",
+      "high": "assets/art/high/heroes/materiales-pintados-v01.webp",
+      "ultra": "assets/art/ultra/heroes/materiales-pintados-v01.png",
+      "fullSize": [
+        1254,
+        1254
+      ],
+      "light": "assets/art/light/heroes/materiales-pintados-v01.webp",
+      "balanced": "assets/art/heroes/materiales-pintados-v01.webp?art=eight-v1"
+    },
+    "assets/art/map/basalto-pintado-v01.webp": {
+      "base": "assets/art/map/basalto-pintado-v01.webp?art=eight-v1",
+      "high": "assets/art/high/map/basalto-pintado-v01.webp",
+      "ultra": "assets/art/ultra/map/basalto-pintado-v01.png",
+      "fullSize": [
+        1254,
+        1254
+      ],
+      "light": "assets/art/light/map/basalto-pintado-v01.webp",
+      "balanced": "assets/art/balanced/map/basalto-pintado-v01.webp"
+    },
+    "assets/art/map/estandarte-pintado-v01.webp": {
+      "base": "assets/art/map/estandarte-pintado-v01.webp?art=eight-v1",
+      "high": "assets/art/high/map/estandarte-pintado-v01.webp",
+      "ultra": "assets/art/ultra/map/estandarte-pintado-v01.png",
+      "fullSize": [
+        887,
+        1774
+      ],
+      "light": "assets/art/light/map/estandarte-pintado-v01.webp",
+      "balanced": "assets/art/balanced/map/estandarte-pintado-v01.webp"
+    },
+    "assets/art/map/lava-pintada-v01.webp": {
+      "base": "assets/art/map/lava-pintada-v01.webp?art=eight-v1",
+      "high": "assets/art/high/map/lava-pintada-v01.webp",
+      "ultra": "assets/art/ultra/map/lava-pintada-v01.png",
+      "fullSize": [
+        1254,
+        1254
+      ],
+      "light": "assets/art/light/map/lava-pintada-v01.webp",
+      "balanced": "assets/art/balanced/map/lava-pintada-v01.webp"
+    },
+    "assets/art/map/piso-pintado-v01.webp": {
+      "base": "assets/art/map/piso-pintado-v01.webp?art=eight-v1",
+      "high": "assets/art/high/map/piso-pintado-v01.webp",
+      "ultra": "assets/art/ultra/map/piso-pintado-v01.png",
+      "fullSize": [
+        1254,
+        1254
+      ],
+      "light": "assets/art/light/map/piso-pintado-v01.webp",
+      "balanced": "assets/art/balanced/map/piso-pintado-v01.webp"
+    },
+    "assets/art/objects/objetos-pintados-v01.webp": {
+      "base": "assets/art/objects/objetos-pintados-v01.webp?art=eight-v1",
+      "high": "assets/art/high/objects/objetos-pintados-v01.webp",
+      "ultra": "assets/art/ultra/objects/objetos-pintados-v01.png",
+      "fullSize": [
+        1247,
+        1261
+      ],
+      "light": "assets/art/light/objects/objetos-pintados-v01.webp",
+      "balanced": "assets/art/balanced/objects/objetos-pintados-v01.webp"
+    },
+    "assets/art/skills/efectos-pintados-v01.webp": {
+      "base": "assets/art/skills/efectos-pintados-v01.webp?art=eight-v1",
+      "high": "assets/art/high/skills/efectos-pintados-v01.webp",
+      "ultra": "assets/art/ultra/skills/efectos-pintados-v01.png",
+      "fullSize": [
+        1274,
+        1234
+      ],
+      "light": "assets/art/light/skills/efectos-pintados-v01.webp",
+      "balanced": "assets/art/balanced/skills/efectos-pintados-v01.webp"
+    },
+    "assets/ui/equipo-pintado-v01.webp": {
+      "base": "assets/ui/equipo-pintado-v01.webp?art=eight-v1",
+      "high": "assets/art/high/assets/ui/equipo-pintado-v01.webp",
+      "ultra": "assets/art/ultra/assets/ui/equipo-pintado-v01.png",
+      "fullSize": [
+        1254,
+        1254
+      ],
+      "light": "assets/art/light/ui/equipo-pintado-v01.webp",
+      "balanced": "assets/art/balanced/ui/equipo-pintado-v01.webp"
+    }
+  }
+}
