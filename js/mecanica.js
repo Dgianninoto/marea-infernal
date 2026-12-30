@@ -1824,7 +1824,9 @@ function itemCard(item) {
       <span class='item-meta'>(${item.slotLabel} · ${tier.name} · +${totalPts}/${MAX_PLUS} · rareza ×${RARITY_MULT[item.level]})</span>
     </div>`;
 
-  // one row per stat: current value -> value with +1 point, and its own "+1" button
+  const upgradeGrid=document.createElement('div');upgradeGrid.className='item-upgrades';
+  div.appendChild(upgradeGrid);
+  // At full points, one rarity button spans the attribute rows on the right.
   for (const st of item.stats) {
     const meta = AFFIX[st.key];
     const row = document.createElement("div");
@@ -1851,8 +1853,8 @@ function itemCard(item) {
       maxBtn.addEventListener("click", () => upgradeMax(item.slot, st.key));
       btns.appendChild(maxBtn);
     }
-    row.appendChild(btns);
-    div.appendChild(row);
+    if(!plusFull)row.appendChild(btns);
+    upgradeGrid.appendChild(row);
   }
 
   const actions = document.createElement("div");
@@ -1867,8 +1869,11 @@ function itemCard(item) {
     btn.disabled = state.ash < cost;
     btn.addEventListener("click", () => upgradeItem(item.slot));
   }
-  actions.appendChild(btn);
-  div.insertBefore(actions, div.querySelector('.item-stat'));
+  if(plusFull){
+    upgradeGrid.classList.add('rarity-ready');
+    actions.style.gridRow='1 / span '+item.stats.length;
+    actions.appendChild(btn);upgradeGrid.appendChild(actions);
+  }
   return div;
 }
 
@@ -2067,6 +2072,7 @@ function updateHud() {
   killsTxt.textContent = state.kills;
   lootTxt.textContent = state.lootCount;
   powerTxt.textContent = p.power;
+  el('damage-txt').textContent = Math.round(p.dmg * 10) / 10;
 
   tideTimer.hidden = !state.stagePortal && state.phase !== "intermission";
   if (state.stagePortal) {

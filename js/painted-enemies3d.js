@@ -16,7 +16,7 @@ attribute vec3 enemyStyle;
 attribute vec4 enemyFrame, enemyAnchor, enemyFeetX, enemyFeetY, enemyFeetExtra, enemyMotion, enemyGait, enemyAction;
 uniform mat3 viewRotation;
 uniform float quadruped, legCount, gameTime, bodyWeight, footLift, hasTail;
-varying vec2 paintUv, previousPoint, previousOffset, paintStyle;
+varying vec2 paintUv, paintOrigin, previousPoint, previousOffset, paintStyle;
 vec4 foot(float fx,float fy,float cycle,vec2 point){
   float ankle=fy+0.055;
   float amount=clamp((enemyGait.z-point.y)/max(.025,enemyGait.z-ankle),0.,1.);
@@ -34,6 +34,7 @@ vec4 foot(float fx,float fy,float cycle,vec2 point){
 }
 void main(){
   paintUv=(uv+enemyFrame.xy)*.25;
+  paintOrigin=enemyFrame.xy*.25;
   previousPoint=uv+enemyAnchor.zw-enemyAnchor.xy;
   previousOffset=enemyFrame.zw*.25;
   paintStyle=enemyStyle.yz;
@@ -69,8 +70,16 @@ void main(){
 
 const fragmentShader=`
 uniform sampler2D atlas;
-uniform float alphaCutoff,edgeSoftness,softPoseBlend;
-varying vec2 paintUv,previousPoint,previousOffset,paintStyle;
+uniform float alphaCutoff,edgeSoftness,softPoseBlend,outlineWidth;
+uniform vec3 outlineTint;
+varying vec2 paintUv,paintOrigin,previousPoint,previousOffset,paintStyle;
+float edgeAlpha(vec2 point,vec2 origin){
+ float inside=step(0.,point.x)*step(point.x,1.)*step(0.,point.y)*step(point.y,1.);
+ return texture2D(atlas,origin+clamp(point,vec2(.001),vec2(.999))*.25).a*inside;
+}
+float edgeNeighbors(vec2 point,vec2 origin,vec2 d){
+ return max(max(edgeAlpha(point+vec2(d.x,0.),origin),edgeAlpha(point-vec2(d.x,0.),origin)),max(edgeAlpha(point+vec2(0.,d.y),origin),edgeAlpha(point-vec2(0.,d.y),origin)));
+}
 vec4 clippedPose(vec4 paint){
   float coverage=smoothstep(alphaCutoff,alphaCutoff+max(.001,edgeSoftness),paint.a);
   return paint*coverage/max(paint.a,.001);
@@ -83,10 +92,17 @@ void main(){
   // boss silhouette disappear halfway through every pose change.
   if(softPoseBlend>.5){oldPaint=clippedPose(oldPaint);newPaint=clippedPose(newPaint);}
   vec4 color=mix(oldPaint,newPaint,paintStyle.y);
-  if(color.a<(softPoseBlend>.5?.025:alphaCutoff))discard;
-  color.rgb/=max(color.a,.001);
-  color.rgb=mix(color.rgb,vec3(1.),paintStyle.x);
-  if(edgeSoftness>0.&&softPoseBlend<.5)color.a=smoothstep(alphaCutoff,alphaCutoff+edgeSoftness,color.a);
+  if(color.a<(softPoseBlend>.5?.025:alphaCutoff)){
+    vec2 d=clamp(fwidth(paintUv)*outlineWidth,vec2(.0003),vec2(.006))*4.;
+    float border=edgeNeighbors((paintUv-paintOrigin)*4.,paintOrigin,d);
+    if(paintStyle.y<.999)border=mix(edgeNeighbors(previousPoint,previousOffset,d),border,paintStyle.y);
+    float coverage=smoothstep(.18,.55,border);if(coverage<.2)discard;
+    color=vec4(outlineTint,coverage);
+  }else{
+    color.rgb/=max(color.a,.001);
+    color.rgb=mix(color.rgb,vec3(1.),paintStyle.x);
+    if(edgeSoftness>0.&&softPoseBlend<.5)color.a=smoothstep(alphaCutoff,alphaCutoff+edgeSoftness,color.a);
+  }
   gl_FragColor=color;
   #include <colorspace_fragment>
 }`;
@@ -103,6 +119,9 @@ function makeBatch(scene,kind,definition,texture){
   material.uniforms.quadruped.value=legs>=4?1:0;
   material.uniforms.legCount={value:legs};
   material.uniforms.softPoseBlend={value:definition.boss||definition.ally||kind==='krampus'?1:0};
+  const special=kind==='caster'||kind==='bomber';
+  material.uniforms.outlineWidth={value:special?1.8:.85};
+  material.uniforms.outlineTint={value:new THREE.Color(kind==='caster'?'#78e3ff':kind==='bomber'?'#ffc261':'#382535')};
   if(definition.boss||definition.ally||kind==='krampus'){
     material.uniforms.alphaCutoff.value=definition.alphaCutoff??.55;
     material.uniforms.edgeSoftness.value=definition.edgeSoftness??.16;

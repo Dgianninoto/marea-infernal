@@ -8,6 +8,11 @@ export function createEnemySignals(scene,{S,toX,toZ,poseFor}){
     mesh.name='Senal / '+key;mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);if(geo===disc||geo===ring||geo===box)mesh.renderOrder=-9;root.add(mesh);batches[key]=mesh;
   };
   add('carga arcana',sphere,'#56c9ec',.68);add('halo arcano',sphere,'#4e7df3',.22);add('nucleo de area',sphere,'#ff8a22',.65);add('aviso de portador',ring,'#ffbf65',.5);
+  add('sombra de actores',new THREE.PlaneGeometry(2,2),'#120c19',.3);
+  batches['sombra de actores'].material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,
+    vertexShader:'varying vec2 tex;void main(){tex=uv;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
+    fragmentShader:'varying vec2 tex;void main(){float r=length((tex-.5)*2.);if(r>1.)discard;gl_FragColor=vec4(.035,.02,.045,.32*exp(-r*r*3.)*(1.-smoothstep(.7,1.,r)));}'});
+  batches['sombra de actores'].renderOrder=-12;
   // Identificadores permanentes, agrupados por tipo sin luces individuales.
   add('especial caster',new THREE.RingGeometry(.88,1,24),'#63ddff',.85);
   add('especial bomber',new THREE.RingGeometry(.86,1,4),'#ffaf48',.9);
@@ -36,8 +41,13 @@ export function createEnemySignals(scene,{S,toX,toZ,poseFor}){
     footprints=footprints.filter(mark=>state.time-mark.time<2.4);
     let largestCharge=0;
     if(!overview){
+      const shadow=e=>put('sombra de actores',toX(e.x),.271,toZ(e.y),Math.max(8,e.r||12)*S*1.45,true);
+      if(!(state.player.dashFx==='blink'&&state.player.dashTime>0))shadow(state.player);
+      for(const e of state.bosses)if(e.hp>0)shadow(e);
+      for(const e of state.minions)if(e.life>0)shadow(e);
       for(const e of state.enemies){
         if(e.hp<=0)continue;
+        shadow(e);
         const pose=poseFor(e),scale=pose?.scale??.5,heading=pose?.heading??Math.atan2(state.player.x-e.x,state.player.y-e.y),sin=Math.sin(heading),cos=Math.cos(heading),x=toX(e.x),z=toZ(e.y);
         if(e.type==='goblin'){
           let track=tracks.get(e);

@@ -53,15 +53,29 @@ mvPosition.xyz += paperFoot(paperLegs.x, paperPhase, uv, scale) + paperFoot(pape
 varying vec2 vPaperUv;
 uniform vec2 paperAnchor, paperPreviousAnchor, paperPreviousOffset;
 uniform float paperMix, paperPreviousScale;
-uniform sampler2D paperPreviousMap;`).replace('#include <map_fragment>',`
+uniform sampler2D paperPreviousMap;
+float paperEdgeAlpha(sampler2D source,vec2 point,vec2 origin){
+ float inside=step(0.,point.x)*step(point.x,1.)*step(0.,point.y)*step(point.y,1.);
+ return texture2D(source,origin+clamp(point,vec2(.001),vec2(.999))*.25).a*inside;
+}
+float paperEdgeNeighbors(sampler2D source,vec2 point,vec2 origin,vec2 d){
+ return max(max(paperEdgeAlpha(source,point+vec2(d.x,0.),origin),paperEdgeAlpha(source,point-vec2(d.x,0.),origin)),max(paperEdgeAlpha(source,point+vec2(0.,d.y),origin),paperEdgeAlpha(source,point-vec2(0.,d.y),origin)));
+}`).replace('#include <map_fragment>',`
 vec2 previousPoint = (vPaperUv - paperAnchor) * paperPreviousScale + paperPreviousAnchor;
 float previousInside = step(0.0, previousPoint.x) * step(previousPoint.x, 1.0) * step(0.0, previousPoint.y) * step(previousPoint.y, 1.0);
 vec4 previousPaint = texture2D(paperPreviousMap, previousPoint * 0.25 + paperPreviousOffset) * previousInside;
 vec4 currentPaint = texture2D(map, vMapUv);
 vec4 mixedPaint = mix(previousPaint, currentPaint, paperMix);
+if(mixedPaint.a<.18){
+ vec2 origin=floor(vMapUv*4.)*.25,d=clamp(fwidth(vMapUv)*.85,vec2(.0003),vec2(.006))*4.;
+ float border=paperEdgeNeighbors(map,(vMapUv-origin)*4.,origin,d);
+ if(paperMix<.999)border=mix(paperEdgeNeighbors(paperPreviousMap,previousPoint,paperPreviousOffset,d),border,paperMix);
+ float coverage=smoothstep(.18,.55,border)*.85;
+ mixedPaint=vec4(vec3(.20,.12,.19)*coverage,coverage);
+}
 diffuseColor *= mixedPaint;
 diffuseColor.rgb /= max(diffuseColor.a, 0.001);
 `);
   };
-  material.customProgramCacheKey=()=> 'painted-continuous-walk-v2';
+  material.customProgramCacheKey=()=> 'painted-continuous-walk-outline-v3';
 }

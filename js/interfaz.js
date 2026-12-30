@@ -4,8 +4,9 @@
   const status=document.getElementById('dock-status'),stageStatus=document.getElementById('dock-stage-status');
   document.getElementById('dock-wave-value').append(document.getElementById('wave-txt'));
   status.insertBefore(document.querySelector('.tide-panel .ash'),stageStatus);
-  status.insertBefore(document.getElementById('inv-btn'),stageStatus);
+  document.getElementById('hud-br').prepend(document.getElementById('inv-btn'));
   stageStatus.append(document.getElementById('tide-timer'),document.getElementById('wave-progress'));
+  document.getElementById('combat-stats').append(document.querySelector('.hud-summary'));
   const graphicsButton=document.getElementById('btn-graphics'),graphicsSettings=document.getElementById('menu-graphics-settings');
   graphicsButton.addEventListener('click',()=>{
     const open=graphicsSettings.hidden;

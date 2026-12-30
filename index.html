@@ -9,11 +9,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <meta name="marea-build" content="71a9b75ae1af" />
+  <meta name="marea-build" content="c939c615a9a4" />
   <meta name="marea-visual-profile" content="light" />
   <title>Mareas Infernales · El abismo despierta</title>
   <link rel="stylesheet" href="css/estilos.css?v=8217e0a98454" />
-  <link rel="stylesheet" href="css/interfaz.css?v=71a9b75ae1af" />
+  <link rel="stylesheet" href="css/interfaz.css?v=c939c615a9a4" />
   <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
 
@@ -101,6 +101,7 @@
               id="kills-txt">0</b></div>
           <div class="stat-row stat-row-end"><span class="stat-label">Mejoras</span><b
               id="loot-txt">0</b></div>
+          <div class="stat-row stat-row-end"><span class="stat-label">Daño</span><b class="text-gold" id="damage-txt">0</b></div>
           <div class="stat-row stat-row-end"><span class="stat-label">Poder</span><b class="text-gold" id="power-txt"
              >0</b></div>
           <div class="stat-row stat-row-end" title="Daño efectivo (sin sobreataque) de los últimos 15 s ÷ 15"><span class="stat-label">DPS</span><b class="text-fire" id="dps-txt"
@@ -108,15 +109,18 @@
         </div>
       </div>
 
+      <div id="combat-stats" aria-label="Estadísticas de combate"></div>
       <div class="hud-bottom">
-        <div id="loot-feed"></div>
-        <!-- Dock inferior estilo Diablo: orbe de vida a la izquierda; a la derecha, barra de experiencia
-             (con el nivel) encima de las habilidades. Los ids hp-fill/hp-txt/xp-fill/xp-txt/level-txt los usa updateHud(). -->
-        <div id="dock">
+        <div id="hud-left">
           <div id="dock-status">
             <div class="dock-wave"><span>Oleada</span><span id="dock-wave-value"></span></div>
             <div id="dock-stage-status"></div>
           </div>
+          <div id="loot-feed"></div>
+        </div>
+        <!-- Dock inferior estilo Diablo: orbe de vida a la izquierda; a la derecha, barra de experiencia
+             (con el nivel) encima de las habilidades. Los ids hp-fill/hp-txt/xp-fill/xp-txt/level-txt los usa updateHud(). -->
+        <div id="dock">
           <div id="hp-orb" title="Vida">
             <div id="hp-fill"></div>
             <div class="orb-shine"></div>
@@ -503,19 +507,19 @@
   </div>
 
   <!-- Simulacion en scripts clasicos; vista 3D en un modulo independiente. -->
-  <script src="js/mecanica.js?v=71a9b75ae1af"></script>
+  <script src="js/mecanica.js?v=c939c615a9a4"></script>
   <script src="js/ranking-config.js?v=8217e0a98454"></script>
   <script src="js/ranking-global.js?v=8217e0a98454"></script>
   <script src="js/enemy-navigation.js?v=8217e0a98454"></script>
   <script src="js/musica.js?v=8217e0a98454"></script>
   <script src="js/portal.js?v=8217e0a98454"></script>
-  <script src="js/personajes.js?v=71a9b75ae1af"></script>
+  <script src="js/personajes.js?v=c939c615a9a4"></script>
   <script src="js/jefes.js?v=8217e0a98454"></script>
   <script src="js/nigromante.js?v=8217e0a98454"></script>
-  <script src="js/enemigos.js?v=71a9b75ae1af"></script>
+  <script src="js/enemigos.js?v=c939c615a9a4"></script>
   <script src="js/tactil.js?v=8217e0a98454"></script>
-  <script src="js/interfaz.js?v=71a9b75ae1af"></script>
-  <script src="js/boot3d.js?v=71a9b75ae1af"></script>
+  <script src="js/interfaz.js?v=c939c615a9a4"></script>
+  <script src="js/boot3d.js?v=c939c615a9a4"></script>
 </body>
 
 </html>
