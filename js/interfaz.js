@@ -4,7 +4,8 @@
   const status=document.getElementById('dock-status'),stageStatus=document.getElementById('dock-stage-status');
   document.getElementById('dock-wave-value').append(document.getElementById('wave-txt'));
   status.insertBefore(document.querySelector('.tide-panel .ash'),stageStatus);
-  document.getElementById('hud-br').prepend(document.getElementById('inv-btn'));
+  const inventoryAnchor=document.createElement('div');inventoryAnchor.id='inventory-anchor';
+  document.querySelector('.hud-bottom').append(inventoryAnchor);inventoryAnchor.append(document.getElementById('inv-btn'));
   stageStatus.append(document.getElementById('tide-timer'),document.getElementById('wave-progress'));
   document.getElementById('combat-stats').append(document.querySelector('.hud-summary'));
   const graphicsButton=document.getElementById('btn-graphics'),graphicsSettings=document.getElementById('menu-graphics-settings');
@@ -14,20 +15,21 @@
   });
   const toolsToggle=document.getElementById('tools-toggle'),viewTools=document.getElementById('view-tools'),debugTools=document.getElementById('debug-panel');
   function setToolsOpen(open){
+    window.debugToolsPaused=open;document.body.classList.toggle('debug-open',open);window.clearKeyboardInput();
     viewTools.hidden=!open;debugTools.hidden=!open;debugTools.open=open;
     toolsToggle.setAttribute('aria-expanded',String(open));
     toolsToggle.setAttribute('aria-label',open?'Cerrar herramientas temporales':'Abrir herramientas temporales');
     toolsToggle.textContent=open?'×':'⚙';
   }
   toolsToggle.addEventListener('click',()=>setToolsOpen(toolsToggle.getAttribute('aria-expanded')!=='true'));
-  document.addEventListener('click',event=>{
-    if(event.target.closest('#tools-toggle'))return;
-    if(event.target.closest('#debug-menu button')||!event.target.closest('#view-tools,#debug-panel'))setToolsOpen(false);
-  });
-  document.addEventListener('keydown',event=>{
-    if(event.key==='Escape'&&toolsToggle.getAttribute('aria-expanded')==='true'){
-      event.preventDefault();event.stopPropagation();setToolsOpen(false);toolsToggle.focus();
-    }
+  // Only the explicit close button changes the tools' open state.
+  debugTools.querySelector('summary').addEventListener('click',event=>{if(window.debugToolsPaused)event.preventDefault();});
+  window.addEventListener('keydown',event=>{
+    if(!window.debugToolsPaused)return;
+    if(event.key==='Escape'||!event.target.closest?.('#view-tools,#debug-panel,#tools-toggle')){event.preventDefault();event.stopImmediatePropagation();}
+  },true);
+  for(const type of ['pointerdown','click'])document.addEventListener(type,event=>{
+    if(window.debugToolsPaused&&!event.target.closest('#tools-toggle,#view-tools,#debug-panel')){event.preventDefault();event.stopImmediatePropagation();}
   },true);
   const labels={bow:'Arquero',staff:'Mago',axe:'Bárbaro',necro:'Nigromante'};
   document.querySelectorAll('.weapon-card').forEach(card=>{

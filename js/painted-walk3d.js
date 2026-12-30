@@ -59,23 +59,26 @@ float paperEdgeAlpha(sampler2D source,vec2 point,vec2 origin){
  return texture2D(source,origin+clamp(point,vec2(.001),vec2(.999))*.25).a*inside;
 }
 float paperEdgeNeighbors(sampler2D source,vec2 point,vec2 origin,vec2 d){
- return max(max(paperEdgeAlpha(source,point+vec2(d.x,0.),origin),paperEdgeAlpha(source,point-vec2(d.x,0.),origin)),max(paperEdgeAlpha(source,point+vec2(0.,d.y),origin),paperEdgeAlpha(source,point-vec2(0.,d.y),origin)));
+ float axial=max(max(paperEdgeAlpha(source,point+vec2(d.x,0.),origin),paperEdgeAlpha(source,point-vec2(d.x,0.),origin)),max(paperEdgeAlpha(source,point+vec2(0.,d.y),origin),paperEdgeAlpha(source,point-vec2(0.,d.y),origin)));
+ vec2 diagonal=d*.707;
+ return max(axial,max(max(paperEdgeAlpha(source,point+diagonal,origin),paperEdgeAlpha(source,point-diagonal,origin)),max(paperEdgeAlpha(source,point+vec2(diagonal.x,-diagonal.y),origin),paperEdgeAlpha(source,point+vec2(-diagonal.x,diagonal.y),origin))));
 }`).replace('#include <map_fragment>',`
 vec2 previousPoint = (vPaperUv - paperAnchor) * paperPreviousScale + paperPreviousAnchor;
 float previousInside = step(0.0, previousPoint.x) * step(previousPoint.x, 1.0) * step(0.0, previousPoint.y) * step(previousPoint.y, 1.0);
 vec4 previousPaint = texture2D(paperPreviousMap, previousPoint * 0.25 + paperPreviousOffset) * previousInside;
 vec4 currentPaint = texture2D(map, vMapUv);
 vec4 mixedPaint = mix(previousPaint, currentPaint, paperMix);
+vec2 outlineStep=clamp(fwidth(vMapUv)*1.6,vec2(.0003),vec2(.025))*4.;
 if(mixedPaint.a<.18){
- vec2 origin=floor(vMapUv*4.)*.25,d=clamp(fwidth(vMapUv)*.85,vec2(.0003),vec2(.006))*4.;
+ vec2 origin=floor(vMapUv*4.)*.25,d=outlineStep;
  float border=paperEdgeNeighbors(map,(vMapUv-origin)*4.,origin,d);
  if(paperMix<.999)border=mix(paperEdgeNeighbors(paperPreviousMap,previousPoint,paperPreviousOffset,d),border,paperMix);
- float coverage=smoothstep(.18,.55,border)*.85;
- mixedPaint=vec4(vec3(.20,.12,.19)*coverage,coverage);
+ float coverage=smoothstep(.18,.55,border);
+ mixedPaint=vec4(vec3(.045,.02,.06)*coverage,coverage);
 }
 diffuseColor *= mixedPaint;
 diffuseColor.rgb /= max(diffuseColor.a, 0.001);
 `);
   };
-  material.customProgramCacheKey=()=> 'painted-continuous-walk-outline-v3';
+  material.customProgramCacheKey=()=> 'painted-continuous-walk-outline-v4';
 }

@@ -360,6 +360,35 @@ body:has(.overlay:not(.hidden):not([hidden])) #combat-stats{visibility:hidden}
  .touch #hud-left{bottom:calc(270px + env(safe-area-inset-bottom));max-width:180px}
  .touch #hud-br{max-width:90px}.touch #hud-br #inv-btn{width:84px;flex-wrap:wrap;gap:2px;font-size:9px}
 }
+/* Stable three-block layout: counters / health and skills / inventory. */
+#dock{grid-column:2;grid-row:1}
+#hud-left{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom));max-width:180px}
+#inventory-anchor{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));pointer-events:auto}
+#inventory-anchor #inv-btn{display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;width:168px;height:84px;min-height:84px;margin:0;padding:12px;font:600 14px 'Segoe UI',sans-serif;white-space:normal}
+#inventory-anchor .inventory-icon{width:30px;height:36px;flex-shrink:0}
+#hud-br{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:calc(108px + env(safe-area-inset-bottom))}
+#controls-hint{display:none}
+.item .item-upgrades .item-stat{display:grid;grid-template-columns:minmax(0,1fr) 190px;align-items:center;min-height:44px}
+.item .item-btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:190px;flex:none}
+#equip-list .item .item-btns .mini{box-sizing:border-box;width:100%;height:44px;min-height:44px;max-height:44px;padding:4px;font-size:10px;line-height:14px;overflow:hidden;overflow-wrap:anywhere}
+.item .item-upgrades.rarity-ready{grid-template-columns:minmax(0,1fr) 144px;grid-auto-rows:44px}
+.item .rarity-ready .item-stat{display:flex;min-height:44px}
+.item .rarity-ready .rarity-upgrade{box-sizing:border-box;width:144px;height:100%;min-height:44px;max-height:none;line-height:15px;font-size:11px;padding:6px}
+body.debug-open #debug-panel>summary::after{content:' · PAUSADO';color:#ffd27d;font-size:10px}
+.touch #hud-left{bottom:calc(12px + env(safe-area-inset-bottom));max-width:140px}
+.touch #inventory-anchor{bottom:calc(80px + env(safe-area-inset-bottom))}
+.touch #inventory-anchor #inv-btn{width:120px;height:58px;min-height:58px;padding:6px;font-size:11px}
+.touch #hud-br{bottom:calc(150px + env(safe-area-inset-bottom))}
+@media(max-width:620px){
+ .item .item-upgrades .item-stat{grid-template-columns:minmax(0,1fr) 154px}
+ .item .item-btns{width:154px;gap:4px}
+ .item .item-upgrades.rarity-ready{grid-template-columns:minmax(0,1fr) 120px}
+ .item .rarity-ready .rarity-upgrade{width:120px}
+}
+@media(orientation:portrait){
+ .touch #hud-left{bottom:calc(270px + env(safe-area-inset-bottom));max-width:170px}
+ .touch #inventory-anchor #inv-btn{width:84px;height:58px;min-height:58px;font-size:10px;gap:4px}
+}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }

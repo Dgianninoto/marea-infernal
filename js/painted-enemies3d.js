@@ -78,13 +78,16 @@ float edgeAlpha(vec2 point,vec2 origin){
  return texture2D(atlas,origin+clamp(point,vec2(.001),vec2(.999))*.25).a*inside;
 }
 float edgeNeighbors(vec2 point,vec2 origin,vec2 d){
- return max(max(edgeAlpha(point+vec2(d.x,0.),origin),edgeAlpha(point-vec2(d.x,0.),origin)),max(edgeAlpha(point+vec2(0.,d.y),origin),edgeAlpha(point-vec2(0.,d.y),origin)));
+ float axial=max(max(edgeAlpha(point+vec2(d.x,0.),origin),edgeAlpha(point-vec2(d.x,0.),origin)),max(edgeAlpha(point+vec2(0.,d.y),origin),edgeAlpha(point-vec2(0.,d.y),origin)));
+ vec2 diagonal=d*.707;
+ return max(axial,max(max(edgeAlpha(point+diagonal,origin),edgeAlpha(point-diagonal,origin)),max(edgeAlpha(point+vec2(diagonal.x,-diagonal.y),origin),edgeAlpha(point+vec2(-diagonal.x,diagonal.y),origin))));
 }
 vec4 clippedPose(vec4 paint){
   float coverage=smoothstep(alphaCutoff,alphaCutoff+max(.001,edgeSoftness),paint.a);
   return paint*coverage/max(paint.a,.001);
 }
 void main(){
+  vec2 outlineStep=clamp(fwidth(paintUv)*outlineWidth,vec2(.0003),vec2(.025))*4.;
   float inside=step(0.,previousPoint.x)*step(previousPoint.x,1.)*step(0.,previousPoint.y)*step(previousPoint.y,1.);
   vec4 oldPaint=texture2D(atlas,previousPoint*.25+previousOffset)*inside;
   vec4 newPaint=texture2D(atlas,paintUv);
@@ -92,8 +95,8 @@ void main(){
   // boss silhouette disappear halfway through every pose change.
   if(softPoseBlend>.5){oldPaint=clippedPose(oldPaint);newPaint=clippedPose(newPaint);}
   vec4 color=mix(oldPaint,newPaint,paintStyle.y);
-  if(color.a<(softPoseBlend>.5?.025:alphaCutoff)){
-    vec2 d=clamp(fwidth(paintUv)*outlineWidth,vec2(.0003),vec2(.006))*4.;
+  if(color.a<(softPoseBlend>.5?.18:alphaCutoff)){
+    vec2 d=outlineStep;
     float border=edgeNeighbors((paintUv-paintOrigin)*4.,paintOrigin,d);
     if(paintStyle.y<.999)border=mix(edgeNeighbors(previousPoint,previousOffset,d),border,paintStyle.y);
     float coverage=smoothstep(.18,.55,border);if(coverage<.2)discard;
@@ -120,8 +123,8 @@ function makeBatch(scene,kind,definition,texture){
   material.uniforms.legCount={value:legs};
   material.uniforms.softPoseBlend={value:definition.boss||definition.ally||kind==='krampus'?1:0};
   const special=kind==='caster'||kind==='bomber';
-  material.uniforms.outlineWidth={value:special?1.8:.85};
-  material.uniforms.outlineTint={value:new THREE.Color(kind==='caster'?'#78e3ff':kind==='bomber'?'#ffc261':'#382535')};
+  material.uniforms.outlineWidth={value:special?2.4:1.6};
+  material.uniforms.outlineTint={value:new THREE.Color(kind==='caster'?'#78e3ff':kind==='bomber'?'#ffc261':'#1c0e22')};
   if(definition.boss||definition.ally||kind==='krampus'){
     material.uniforms.alphaCutoff.value=definition.alphaCutoff??.55;
     material.uniforms.edgeSoftness.value=definition.edgeSoftness??.16;

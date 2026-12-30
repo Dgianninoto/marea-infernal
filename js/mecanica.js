@@ -677,7 +677,7 @@ function clearKeyboardInput() {
   for (const key of Object.keys(keys)) delete keys[key];
 }
 function focusGameCanvas() {
-  if (state && state.running && !state.over && !paused && !invOpen) canvas.focus({ preventScroll: true });
+  if (state && state.running && !state.over && !paused && !invOpen && !debugToolsPaused) canvas.focus({ preventScroll: true });
 }
 // Capture movement before HUD buttons handle their own keyboard shortcuts.
 window.addEventListener("keydown", e => {
@@ -1774,21 +1774,12 @@ el("dbg-skelhp").addEventListener("click", () => {
 });
 
 var debugPanel = el("debug-panel");
-// Actions collapse the panel; selects stay open until their action is chosen.
-debugPanel.addEventListener("click", e => {
-  if (!e.target.closest("button")) return;
-  debugPanel.open = false;
-  focusGameCanvas();
-});
-document.addEventListener("click", e => {
-  if (!debugPanel.contains(e.target)&&!e.target.closest('#tools-toggle,#view-tools')) debugPanel.open = false;
-});
+// Debug stays open until its explicit close button is pressed.
 debugPanel.addEventListener("keydown", e => {
   // Let native menu controls use Space/Enter without triggering gameplay shortcuts.
   e.stopPropagation();
   if (e.key === "Escape" && debugPanel.open) {
     e.preventDefault();
-    debugPanel.open = false;
     debugPanel.querySelector("summary").focus();
   }
 });
@@ -2209,6 +2200,7 @@ function openMenu() {
 
 // ---------------------------------------------------------------- Pause
 var paused = false;
+var debugToolsPaused = false;
 function pauseGame() {
   if (!state.running || state.over || invOpen) return;
   paused = true;
@@ -2226,7 +2218,7 @@ function startGame(weaponId) {
   el("dbg-ash").setAttribute("aria-pressed", "false");
   el("dbg-god").setAttribute("aria-pressed", "false");
   el("dbg-ash").classList.remove("on"); el("dbg-god").classList.remove("on");
-  debugPanel.open = false;
+  debugPanel.open = debugToolsPaused;
   pendingRun = null; // una partida anterior sin guardar se descarta
   Sound.resume(); // unlock audio on user gesture
   if (typeof weaponId === "string") selectedWeaponId = getWeapon(weaponId).id;
@@ -2429,7 +2421,7 @@ var last = performance.now(), nextPresentation = 0;
 function loop(now) {
   requestAnimationFrame(loop);
   if(document.hidden){last=now;nextPresentation=0;Music.setPlaying(false);return;}
-  const active=state&&state.running&&!state.over&&!paused&&!invOpen;
+  const active=state&&state.running&&!state.over&&!paused&&!invOpen&&!debugToolsPaused;
   const interval=1000/(active?60:20);
   if(now+.1<nextPresentation)return;
   nextPresentation=(now-nextPresentation>interval?now:nextPresentation)+interval;
@@ -2439,10 +2431,10 @@ function loop(now) {
   const inMenu = !menuScreen.classList.contains("hidden");
   if (inMenu) Music.selectMenu();
   else if (state) Music.selectForWave(state.wave, state.finalChallenge);
-  Music.setPlaying(!document.hidden && (inMenu || !!(state && state.running && !state.over && !paused)));
+  Music.setPlaying(!document.hidden && !debugToolsPaused && (inMenu || !!(state && state.running && !state.over && !paused)));
   updateStagePortalPrompt();
   if (state && state.running) {
-    if (!invOpen && !paused) update(dt); // inventory and pause menu freeze the action
+    if (!invOpen && !paused && !debugToolsPaused) update(dt);
     draw();
   } else if(window.Marea3D?.ready) draw();
 }
