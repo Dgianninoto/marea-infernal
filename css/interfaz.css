@@ -223,6 +223,34 @@ kbd{background:#28202b;border-color:#76574b;color:#f4d1a4;border-radius:5px;box-
 #touch-dash .support-art,#touch-chest .support-art{width:32px;height:32px;border-radius:50%;pointer-events:none}
 @media(max-width:620px) and (orientation:portrait){.touch #menu-weapons .weapon-grid{grid-template-columns:1fr}}
 @media(max-height:570px) and (orientation:landscape){.touch .section-kicker{display:none}.touch #dock .skill{width:52px;height:50px}.touch #dock .skill .skill-icon[data-icon]{width:34px;height:34px}}
+/* En tactil, el contenido del inventario comparte un solo scroll. Las filas
+   conservan su altura para que las habilidades no invadan las estadisticas. */
+.touch .inv-card .inv-cols{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);grid-template-rows:none;grid-auto-rows:max-content;align-content:start;align-items:start;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+.touch .inv-card .inv-cols>div{display:block;min-width:0;overflow:visible;padding-right:0;order:0}
+.touch .inv-card #skills-panel{display:grid!important;grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.touch .inv-card #skills-panel>.inv-sub{grid-column:1/-1;margin:0}
+.touch .inv-card #skills-panel .skill-box{margin:0;min-width:0}
+.touch .inv-card #stats-panel,.touch .inv-card #equip-list{overflow:visible;max-height:none;flex:none}
+.touch .inv-card>h2,.touch .inv-card>#inv-power,.touch .inv-card>.section-kicker{flex-shrink:0}
+.touch .inv-card{height:calc(var(--mobile-height,100dvh) - 24px);max-height:calc(var(--mobile-height,100dvh) - 24px)}
+.touch:has(#inv-screen:not(.hidden)) #rotate-hint{display:none}
+/* Dar un ancho real a cada panel superior, incluso al completar una etapa. */
+.touch .hud-top{grid-template-columns:44px minmax(0,1fr) auto}
+.touch .hud-top .tide-panel{min-width:0;max-width:100%;flex-wrap:wrap;gap:4px 8px}
+.touch #tide-timer,.touch #wave-progress{white-space:normal;overflow-wrap:anywhere}
+.touch #inv-btn::before{inset:0;height:auto}
+.touch #hud-br{top:72px;bottom:auto}
+.touch #audio-controls{display:grid;grid-template-columns:repeat(2,40px);gap:4px}
+.touch #volume-panel{bottom:auto;top:0;max-height:calc(var(--mobile-height,100dvh) - 92px)}
+@media(orientation:portrait){
+ .touch .hud-top{grid-template-columns:44px minmax(0,1fr)}
+ .touch .hud-top>.hud-summary{grid-column:2;justify-self:stretch}
+ .touch .inv-card .inv-cols{grid-template-columns:minmax(0,1fr)}
+ .touch .inv-card #skills-panel{grid-template-columns:minmax(0,1fr)}
+ .touch #dock{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(172px + env(safe-area-inset-bottom));max-width:calc(100% - 24px)}
+ .touch #hud-br{top:156px}
+ .touch #volume-panel{max-height:calc(var(--mobile-height,100dvh) - 176px)}
+}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }

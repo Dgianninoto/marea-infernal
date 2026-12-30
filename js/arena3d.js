@@ -13,7 +13,7 @@ import {createPaintedMap} from './painted-map3d.js?v=8217e0a98454';
 import {createSanctuaryDetails} from './sanctuary-details3d.js?v=8217e0a98454';
 import {createPaintedSkills} from './painted-skills3d.js?v=8217e0a98454';
 import {createPaintedWorld} from './painted-world3d.js?v=8217e0a98454';
-import {createVisualQuality,WEB_LIGHT} from './visual-quality3d.js?v=8217e0a98454';
+import {createVisualQuality,WEB_LIGHT} from './visual-quality3d.js?v=da4e9f27f222';
 import {drawPlayerProjectile,drawClassEffect} from './class-effects3d.js?v=8217e0a98454';
 import {createMotion,updateMotion,enemyBone,animateEnemyBone,skillPose,smooth} from './animation.js?v=8217e0a98454';
 import {WorldContent,drawGroundFracture} from './content3d.js?v=8217e0a98454';
@@ -81,7 +81,7 @@ async function boot(){
     if(!ray.ray.intersectPlane(ground,hit))return null;
     return {x:hit.x/S+HALF,y:hit.z/S+HALF};
   };
-  function zoomBy(amount){viewHeight=THREE.MathUtils.clamp(viewHeight+amount,10,30);resize();}
+  function zoomBy(amount){viewHeight=THREE.MathUtils.clamp(viewHeight+amount,6,30);resize();}
   document.getElementById('view-zoom-in').onclick=()=>zoomBy(-2);
   document.getElementById('view-zoom-out').onclick=()=>zoomBy(2);
   document.getElementById('game').addEventListener('wheel',e=>{e.preventDefault();zoomBy(Math.sign(e.deltaY)*1.2);},{passive:false});

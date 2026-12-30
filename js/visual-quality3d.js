@@ -1,7 +1,12 @@
 export const WEB_LIGHT=document.querySelector('meta[name="marea-visual-profile"]')?.content==='light';
 
 export function createVisualQuality({renderer,scene,sun,onChange}){
-  const select=document.getElementById('visual-quality'),key=WEB_LIGHT?'marea-pages-light-quality-v1':'marea-visual-quality-v1',initial=WEB_LIGHT?'light':'auto';
+  const mobile=matchMedia('(pointer: coarse)').matches;
+  // La preferencia movil empieza en equilibrada, tambien tras actualizar desde
+  // el perfil web que guardaba Ligera automaticamente. Luego respeta la eleccion.
+  const select=document.getElementById('visual-quality');
+  const key=mobile?(WEB_LIGHT?'marea-pages-mobile-quality-v2':'marea-mobile-quality-v2'):(WEB_LIGHT?'marea-pages-light-quality-v1':'marea-visual-quality-v1');
+  const initial=mobile?'balanced':WEB_LIGHT?'light':'auto';
   let saved=initial;try{saved=localStorage.getItem(key)||initial;}catch{}
   if(!['auto','light','balanced','high'].includes(saved))saved=initial;select.value=saved;
   const state={requested:saved,resolved:null,pixelRatio:1,shadows:true};
