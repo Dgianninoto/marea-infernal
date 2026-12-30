@@ -243,14 +243,17 @@ function meteorRadius(poder) { return 145 * (1 + poder); }
 // (Antes caia siempre a 320 px: minimo 160 = la mitad, maximo 640 = el doble.)
 var METEOR_MIN_RANGE = 160;
 var METEOR_MAX_RANGE = 500;
-function castArcaneMeteor() {
-  const p = state.player;
+function meteorTarget(p) {
   const distance = clamp(p.aimDist != null ? p.aimDist : 320, METEOR_MIN_RANGE, METEOR_MAX_RANGE);
+  return { x: p.x + p.aimX * distance, y: p.y + p.aimY * distance, radius: meteorRadius(p.poder || 0) };
+}
+function castArcaneMeteor() {
+  const p = state.player, target = meteorTarget(p);
   state.weaponEffects.push({
     kind: "meteor",
-    x: p.x + p.aimX * distance,
-    y: p.y + p.aimY * distance,
-    radius: meteorRadius(p.poder || 0),
+    x: target.x,
+    y: target.y,
+    radius: target.radius,
     color: "#bd8cff",
     phase: "falling",
     fallDuration: 0.85,
@@ -438,7 +441,7 @@ function useSkillInner(i) {
 
   if (weaponId === "bow") {
     if (i === 0) {
-      spawnArrow(base, { dmg: p.dmg, spd: 700, life: 0.8, color: "#ffd84d" });
+      spawnArrow(base, { dmg: p.dmg * getWeapon("bow").basicDamageMultiplier, spd: 700, life: 0.8, color: "#ffd84d" });
       Sound.shoot();
     } else if (i === 1) {
       const count = 7, spread = 0.9;
@@ -566,6 +569,10 @@ function tryDash() {
 var MAGE_BLINK_TIME = 0.4;   // duracion de los anillos
 var MAGE_BLINK_ARRIVE = 0.4; // segundos de parpadeo violeta al reaparecer
 function endMageBlink(p) {
+  // Reaparece fuera de la estructura si la distancia termina dentro de ella.
+  const landing = resolveObstacles(p.x, p.y, p.r);
+  const safe = resolveArenaLimits(landing.x, landing.y, p.r);
+  p.x = safe.x; p.y = safe.y;
   p.blinkArrive = MAGE_BLINK_ARRIVE;
   showWeaponArea(p.x, p.y, 38, "#bd8cff", MAGE_BLINK_TIME, "blink-in");
   for (let i = 0; i < 16; i++) {

@@ -525,7 +525,7 @@ function killBoss(boss) {
   }
 }
 
-// ---------------------------------------------------------------- Duende del Tesoro (Goblin de Diablo)
+// ---------------------------------------------------------------- Duende del Tesoro
 function spawnGoblin(x, y) {
   const p = state.player;
   const w = state.wave;
@@ -535,7 +535,7 @@ function spawnGoblin(x, y) {
     y: clamp(y, WALL + 30, WORLD.h - WALL - 30),
     type: "goblin",
     r: 18 * GOBLIN_SIZE_MULT,
-    speed: 155, // ágil y escurridizo
+    speed: Math.min(175, p.speed * 0.86), // alcanzable tambien por clases lentas
     hp: 390 * hpScale,
     maxHp: 390 * hpScale,
     dmg: 0, // ¡no daña al jugador!
@@ -551,9 +551,10 @@ function spawnGoblin(x, y) {
     ashTimer: rand(1.1, 1.6),
     trailTimer: 0,
     panicTimer: 0,
-    escapeTimer: 30, // tiempo total antes de escapar: 25 s corriendo + 5 s de portal (a los 25 s ya no se detiene)
-    portalGrace: 5, // segundos tras aparecer en los que no puede usar el portal
-    portalLocked: false, // true al pasar 25 s: el portal ya no se puede interrumpir
+    escapeTimer: 36, // 30 s de persecucion y 6 s de portal final
+    portalGrace: 8,
+    scavengeTimer: rand(2.6, 3.8), scavengeRest: 0,
+    portalLocked: false,
     portalState: "none", // "none" | "opening"
     portalTime: 0,
     edgeTimer: 0, // segundos seguidos cerca del borde del mapa
@@ -580,7 +581,7 @@ function spawnGoblinNearPlayer() {
   const p = state.player;
   let x = p.x, y = p.y + 240;
   for (let i = 0; i < 30; i++) {
-    const a = rand(0, Math.PI * 2), d = rand(280, 460);
+    const a = rand(0, Math.PI * 2), d = rand(220, 340);
     const gx = clamp(p.x + Math.cos(a) * d, WALL + 50, WORLD.w - WALL - 50);
     const gy = clamp(p.y + Math.sin(a) * d, WALL + 50, WORLD.h - WALL - 50);
     const m = 26;
@@ -592,8 +593,8 @@ function spawnGoblinNearPlayer() {
   spawnGoblin(x, y);
 }
 
-var GOBLIN_PORTAL_FAR = 500;     // a mas de esta distancia (px) del jugador empieza a abrir el portal
-var GOBLIN_PORTAL_CHANNEL = 5;   // segundos de canalizacion antes de escapar
+var GOBLIN_PORTAL_FAR = 600;     // distancia minima para intentar un escape anticipado
+var GOBLIN_PORTAL_CHANNEL = 6;
 var GOBLIN_EDGE_ZONE = 150;      // zona (px) junto al borde del mapa donde no puede quedarse mucho
 var GOBLIN_EDGE_MAX_TIME = 0.5;  // segundos maximos seguidos dentro de esa zona antes de ser obligado a salir
 
@@ -612,7 +613,7 @@ function updateGoblin(e, dt, p, dx, dy, d) {
   //  - antes de eso, pasados los 5 s de gracia iniciales y si esta a mas de GOBLIN_PORTAL_FAR px del jugador
   //    (y no esta en panico) empieza a
   //    abrirlo; un golpe lo interrumpe (ver onGoblinHit).
-  if (e.escapeTimer <= 5 && !e.portalLocked) {
+  if (e.escapeTimer <= GOBLIN_PORTAL_CHANNEL && !e.portalLocked) {
     e.portalLocked = true;
     if (e.portalState === "none") { e.portalState = "opening"; e.portalTime = 0; }
   } else if (e.portalState === "none" && e.panicTimer <= 0 && d > GOBLIN_PORTAL_FAR && !inEdgeZone && e.portalGrace <= 0) {
@@ -652,7 +653,7 @@ function updateGoblin(e, dt, p, dx, dy, d) {
     if (e.portalTime >= GOBLIN_PORTAL_CHANNEL) {
       e.hp = 0; // Desaparece a través del portal
       if (Sound && Sound.goblinEscape) Sound.goblinEscape();
-      floatText(e.x, e.y - 40, "¡Krampus escapó!", "#ff7675");
+      floatText(e.x, e.y - 40, "¡El duende escapó!", "#ff7675");
       for (let i = 0; i < 30; i++) {
         const a = rand(0, Math.PI * 2), s = rand(60, 240);
         state.particles.push({
@@ -667,8 +668,16 @@ function updateGoblin(e, dt, p, dx, dy, d) {
   }
 
   // Velocidad y huida del jugador
-  let moveSpd = e.speed;
-  if (e.panicTimer > 0) moveSpd *= 1.45; // sprint de pánico
+  const targetSpeed = Math.min(175, p.speed * 0.86);
+  e.speed += (targetSpeed - e.speed) * (1 - Math.exp(-dt * 4));
+  e.speed = Math.min(e.speed, p.speed * 0.86);
+  let moveSpd = e.panicTimer > 0 ? Math.min(e.speed * 1.12, p.speed * 0.96) : e.speed;
+  // El saco lo frena: una ventana para ataques de corto alcance.
+  if (!channeling) {
+    e.scavengeTimer = (e.scavengeTimer ?? 3) - dt;
+    if (e.scavengeTimer <= 0) { e.scavengeRest = 0.5; e.scavengeTimer = rand(2.6, 3.8); }
+    if (e.scavengeRest > 0) { e.scavengeRest = Math.max(0, e.scavengeRest - dt); moveSpd *= 0.28; }
+  }
 
   let fleeX = -dx / (d || 1);
   let fleeY = -dy / (d || 1);
@@ -681,7 +690,7 @@ function updateGoblin(e, dt, p, dx, dy, d) {
   if (e.y > WORLD.h - WALL - edgeDist) fleeY -= 0.8;
 
   // Zigzag errático al huir
-  const zigzag = Math.sin(performance.now() / 240) * 0.35;
+  const zigzag = Math.sin(state.time * 2.7 + e.id_ * 0.7) * 0.20;
   const perpX = -fleeY, perpY = fleeX;
   fleeX += perpX * zigzag;
   fleeY += perpY * zigzag;
@@ -699,6 +708,11 @@ function updateGoblin(e, dt, p, dx, dy, d) {
   }
 
   if (!channeling) {
+    const ease = 1 - Math.exp(-dt * 6);
+    e.fleeX = e.fleeX == null ? fleeX : e.fleeX + (fleeX - e.fleeX) * ease;
+    e.fleeY = e.fleeY == null ? fleeY : e.fleeY + (fleeY - e.fleeY) * ease;
+    const smoothedLength = Math.hypot(e.fleeX, e.fleeY) || 1;
+    fleeX = e.fleeX / smoothedLength; fleeY = e.fleeY / smoothedLength;
     e.vx = fleeX * moveSpd;
     e.vy = fleeY * moveSpd;
     moveHostile(e,e.vx*dt,e.vy*dt);
@@ -714,11 +728,11 @@ function updateGoblin(e, dt, p, dx, dy, d) {
   const ro = resolveObstacles(e.x, e.y, e.r);
   e.x = ro.x; e.y = ro.y;
 
-  // Ciclo de saltos ("va saltando")
-  const hopRate = channeling ? 4 : (e.panicTimer > 0 ? 16 : 10);
+  // Pasos cortos bajo el peso del saco; sin rebotes altos de cabra.
+  const hopRate = channeling ? 1.8 : 6 * Math.min(1.3, moveSpd / 100);
   e.hopPhase = (e.hopPhase || 0) + dt * hopRate;
   const sinHop = Math.sin(e.hopPhase);
-  e.hopHeight = Math.max(0, sinHop) * (channeling ? 5 : (e.panicTimer > 0 ? 17 : 13));
+  e.hopHeight = channeling ? 0 : Math.max(0, sinHop) * 2;
 
   // Pistas de partículas brillantes y cenizas
   e.trailTimer -= dt;
@@ -767,6 +781,7 @@ function onGoblinHit(e) {
     e.panicTimer = 1.2;
     e.portalState = "none";
     e.portalTime = 0;
+    e.portalGrace = Math.max(e.portalGrace, 1.5);
   }
   if (Sound && Sound.goblinHit) Sound.goblinHit();
   // Deja caer cenizas extras al ser golpeado
@@ -797,7 +812,7 @@ function killGoblin(e) {
 
   gainXp(e.xp || 100);
   state.shake = Math.max(state.shake, 14);
-  floatText(e.x, e.y - 45, "¡KRAMPUS DERROTADO! +" + totalAsh + "🔥", "#ffd84d");
+  floatText(e.x, e.y - 45, "¡DUENDE DERROTADO! +" + totalAsh + "🔥", "#ffd84d");
 
   // Lluvia explosiva de orbes de ceniza que suman 200 (afectados por bonus de cenizas)
   const orbCount = 10;

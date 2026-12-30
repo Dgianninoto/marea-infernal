@@ -3,20 +3,21 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createCombatParticles} from './combat-particles3d.js?v=8217e0a98454';
 import {createArrowProjectiles} from './arrow-projectiles3d.js?v=8217e0a98454';
-import {createEnemySignals} from './enemy-signals3d.js?v=8217e0a98454';
+import {createEnemySignals} from './enemy-signals3d.js?v=d42eb73da4b6';
 import {createNecroSignals} from './necro-signals3d.js?v=8217e0a98454';
 import {PlayableHeroes} from './playable-heroes3d.js?v=8217e0a98454';
 import {createHeroIllustration} from './hero-illustration3d.js?v=8217e0a98454';
 import {PaintedHeroSprites} from './painted-hero-sprites3d.js?v=8217e0a98454';
-import {PaintedEnemies} from './painted-enemies3d.js?v=8217e0a98454';
+import {PaintedEnemies} from './painted-enemies3d.js?v=d42eb73da4b6';
 import {createPaintedMap} from './painted-map3d.js?v=8217e0a98454';
 import {createSanctuaryDetails} from './sanctuary-details3d.js?v=8217e0a98454';
 import {createPaintedSkills} from './painted-skills3d.js?v=8217e0a98454';
 import {createPaintedWorld} from './painted-world3d.js?v=8217e0a98454';
-import {createVisualQuality,WEB_LIGHT} from './visual-quality3d.js?v=da4e9f27f222';
+import {createVisualQuality,WEB_LIGHT} from './visual-quality3d.js?v=d42eb73da4b6';
+import {createBasicAttackGhost,createSkillReadiness} from './basic-attack-ghost3d.js?v=d42eb73da4b6';
 import {drawPlayerProjectile,drawClassEffect} from './class-effects3d.js?v=8217e0a98454';
 import {createMotion,updateMotion,enemyBone,animateEnemyBone,skillPose,smooth} from './animation.js?v=8217e0a98454';
-import {WorldContent,drawGroundFracture} from './content3d.js?v=8217e0a98454';
+import {WorldContent,drawGroundFracture} from './content3d.js?v=d42eb73da4b6';
 import {createInfernalEnvironment} from './environment3d.js?v=8217e0a98454';
 import {createScenarios} from './scenarios3d.js?v=8217e0a98454';
 import {createSpecialEnemy} from './special-enemies3d.js?v=8217e0a98454';
@@ -150,6 +151,8 @@ async function boot(){
   const arrowProjectiles=createArrowProjectiles(scene,{S,toX,toZ});
   const combatParticles=createCombatParticles(scene,{S,toX,toZ});
   const paintedSkills=await createPaintedSkills(scene,{S,toX,toZ,camera});api.paintedSkills=paintedSkills;
+  const basicGhost=createBasicAttackGhost(scene,{S,toX,toZ});api.basicGhost=basicGhost;
+  const skillReadiness=createSkillReadiness(scene,{S,toX,toZ});api.skillReadiness=skillReadiness;
   const necroSignals=createNecroSignals(scene,{S,toX,toZ});
   const enemySignals=createEnemySignals(scene,{S,toX,toZ,poseFor:e=>paintedEnemies.enabled?paintedEnemies.poses.get(e)||enemyMotions.get(e):enemyMotions.get(e)});
   // Mismas huellas que las piezas visibles, incluidos los obstaculos interiores.
@@ -372,6 +375,8 @@ async function boot(){
     paintedWorld.update(s,t,overview,heroSprites.enabled,api.scenario.palettes[api.scenario.id]);content.paintedObjectsEnabled=paintedWorld.enabled;
     animatedWorld.setPainted(paintedWorld.enabled);animatedWorld.update(s,t,api.scenario.palettes[api.scenario.id]);
     paintedSkills.update(s,t,overview,heroStyle.value==='painted');
+    basicGhost.update(s,overview,window.paused,window.invOpen);
+    skillReadiness.update(s,t,overview,window.paused,window.invOpen);
     hostileProjectiles.update(overview||paintedSkills.enabled?[]:s.bossBullets,t);
     arrowProjectiles.update(overview||paintedSkills.enabled?[]:s.bullets,t);
     hero.visible=!overview&&s.weaponId==='axe';
@@ -549,9 +554,13 @@ async function boot(){
     renderer.render(scene,camera);
     overlay.clearRect(0,0,window.W,window.H);window.locatorCtx.clearRect(0,0,window.W,window.H);
     if(!overview){
+      const layers=skillReadiness.damageLayers;
+      if(layers)for(const band of layers.bands){
+        label('×'+(Math.round(band.mult*10)/10),layers.target.x+layers.target.radius*band.fraction,layers.target.y,.31,'#ffe1a0',window.TOUCH_MODE?9:11);
+      }
       for(const e of s.enemies)healthbar(e);
       for(const e of s.enemies)if(e.type==='goblin'&&e.hp>0){
-        label(e.channeling?'Krampus · portal '+Math.max(0,5-(e.portalTime||0)).toFixed(1)+' s':'Krampus',e.x,e.y,content.krampusHeight(e)+.16,'#ffdb88',12);
+        label(e.channeling?'Duende · portal '+Math.max(0,window.GOBLIN_PORTAL_CHANNEL-(e.portalTime||0)).toFixed(1)+' s':'Duende del tesoro',e.x,e.y,(paintedEnemies.heightFor(e)??content.krampusHeight(e))+.16,'#ffdb88',12);
       }
       for(const e of s.bosses)healthbar(e,true);
       if(window.debugMinionHp)for(const m of s.minions)if(m.life>0)healthbar(m);

@@ -1,5 +1,12 @@
 /* Presentación y navegación del interfaz; no modifica la simulación. */
 (() => {
+  // Move existing counters: keep one source of truth for HUD updates.
+  const status=document.getElementById('dock-status'),stageStatus=document.getElementById('dock-stage-status');
+  document.getElementById('dock-wave-value').append(document.getElementById('wave-txt'));
+  status.insertBefore(document.querySelector('.tide-panel .ash'),stageStatus);
+  status.insertBefore(document.getElementById('inv-btn'),stageStatus);
+  stageStatus.append(document.getElementById('tide-timer'),document.getElementById('wave-progress'));
+  document.getElementById('btn-graphics').addEventListener('click',()=>showMenuView('graphics'));
   const toolsToggle=document.getElementById('tools-toggle'),viewTools=document.getElementById('view-tools'),debugTools=document.getElementById('debug-panel');
   function setToolsOpen(open){
     viewTools.hidden=!open;debugTools.hidden=!open;debugTools.open=open;

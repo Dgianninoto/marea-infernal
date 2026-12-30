@@ -8,6 +8,14 @@ export function createEnemySignals(scene,{S,toX,toZ,poseFor}){
     mesh.name='Senal / '+key;mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);if(geo===disc||geo===ring||geo===box)mesh.renderOrder=-9;root.add(mesh);batches[key]=mesh;
   };
   add('carga arcana',sphere,'#56c9ec',.68);add('halo arcano',sphere,'#4e7df3',.22);add('nucleo de area',sphere,'#ff8a22',.65);add('aviso de portador',ring,'#ffbf65',.5);
+  // Identificadores permanentes, agrupados por tipo sin luces individuales.
+  add('especial caster',new THREE.RingGeometry(.88,1,24),'#63ddff',.85);
+  add('especial bomber',new THREE.RingGeometry(.86,1,4),'#ffaf48',.9);
+  add('especial leaper',new THREE.RingGeometry(.85,1,3),'#e7a0ff',.85);
+  const sole=new THREE.Shape();sole.moveTo(-.18,-.48);sole.bezierCurveTo(-.42,-.20,-.34,.30,-.20,.45);sole.bezierCurveTo(.14,.62,.40,.34,.27,.10);sole.bezierCurveTo(.16,-.10,.31,-.42,.12,-.49);sole.closePath();
+  const footprint=new THREE.ShapeGeometry(sole,5);
+  for(const [stage,opacity] of [['nueva',.78],['media',.42],['vieja',.15]])add('huella '+stage,footprint,'#ffda55',opacity,48);
+  let trailState=null,tracks=new WeakMap(),footprints=[];
   add('area aviso',disc,'#ff693b',.18);add('area activa',disc,'#ff250e',.65);add('area borde',ring,'#ffc77b',.70);
   add('salto destino',disc,'#ff4c24',.22,16);add('salto borde',ring,'#ffe397',.95,16);add('salto progreso',ring,'#ff9b35',.65,16);
   add('trio aura',ring,'#ffffff',.85,16);add('trio carga',sphere,'#ffffff',.65,16);
@@ -24,11 +32,27 @@ export function createEnemySignals(scene,{S,toX,toZ,poseFor}){
   }
   return {root,update(state,time,overview){
     for(const m of Object.values(batches))m.count=0;
+    if(trailState!==state){trailState=state;tracks=new WeakMap();footprints=[];}
+    footprints=footprints.filter(mark=>state.time-mark.time<2.4);
     let largestCharge=0;
     if(!overview){
       for(const e of state.enemies){
         if(e.hp<=0)continue;
         const pose=poseFor(e),scale=pose?.scale??.5,heading=pose?.heading??Math.atan2(state.player.x-e.x,state.player.y-e.y),sin=Math.sin(heading),cos=Math.cos(heading),x=toX(e.x),z=toZ(e.y);
+        if(e.type==='goblin'){
+          let track=tracks.get(e);
+          if(!track){track={x:e.x,y:e.y,side:1};tracks.set(e,track);}
+          const dx=e.x-track.x,dy=e.y-track.y,distance=Math.hypot(dx,dy);
+          if(distance>180){track.x=e.x;track.y=e.y;}
+          else if(distance>=24&&!e.channeling){
+            const ux=dx/distance,uy=dy/distance,side=track.side*e.r*.27;
+            footprints.push({x:e.x-ux*e.r*.5-uy*side,y:e.y-uy*e.r*.5+ux*side,angle:Math.atan2(dy,dx),time:state.time});
+            if(footprints.length>48)footprints.shift();track.x=e.x;track.y=e.y;track.side*=-1;
+          }
+        }
+        if(e.type==='caster'||e.type==='bomber'||e.type==='leaper'){
+          put('especial '+e.type,x,.292,z,Math.max(e.r*1.35*S,.17),true);
+        }
         if(e.type==='caster'){
           const inRange=Math.hypot(e.x-state.player.x,e.y-state.player.y)<520;
           const charge=e.trio?0:clamp01(e.castCharge??(inRange?1-e.shootCd/.65:0));
@@ -41,6 +65,10 @@ export function createEnemySignals(scene,{S,toX,toZ,poseFor}){
           put('nucleo de area',pose?.signalPoint?.x??(x+sin*.34*scale),pose?.signalPoint?.y??(.15+1.1*scale),pose?.signalPoint?.z??(z+cos*.34*scale),.05+charge*.025);
           if(charge>.7)put('aviso de portador',x,.285,z,e.r*1.1*S,true);
         }
+      }
+      for(const mark of footprints){
+        const age=state.time-mark.time,key='huella '+(age<.7?'nueva':age<1.5?'media':'vieja'),mesh=batches[key];
+        dummy.position.set(toX(mark.x),.297,toZ(mark.y));dummy.rotation.set(-Math.PI/2,0,-mark.angle-Math.PI/2);dummy.scale.setScalar(14*S);dummy.updateMatrix();mesh.setMatrixAt(mesh.count++,dummy.matrix);
       }
       for(const a of state.aoes){
         put(a.warn>0?'area aviso':'area activa',toX(a.x),.275,toZ(a.y),a.r*S,true);

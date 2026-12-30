@@ -342,10 +342,11 @@ var WEAPONS = {
   bow: {
     id: "bow", name: "Arco", icon: "🏹", color: "#ffd84d",
     baseHp: 120,         // base Vida at level 1 (default 100); level-ups still add +12
-    baseRate: 3.1,       // basic attack A/s at level 1
-    fireRateStep: 0.2,   // guantes: A/s por punto de Cadencia con este arma (por defecto 0.4)
+    baseRate: 2.17,      // 30 % menos cadencia, tambien en las mejoras de guantes
+    fireRateStep: 0.14,
+    basicDamageMultiplier: 1.75,
     skills: [
-      { name: "Flecha", icon: "➶", cooldown: 0.3226 },
+      { name: "Flecha", icon: "➶", cooldown: 1 / 2.17 },
       { name: "Abanico", icon: "🏹", cooldown: 5.5 },
       { name: "Devastación", icon: "💥", cooldown: 13 },
     ],
@@ -716,7 +717,7 @@ window.addEventListener("keydown", e => {
   if (movementKey(e)) return;
   if (e.repeat) return;
   if (e.key === " " || e.code === "Space") { e.preventDefault(); tryDash(); }
-  if (e.key.toLowerCase() === "i") { e.preventDefault(); toggleInventory(); }
+  if (e.key.toLowerCase() === "i" || e.key.toLowerCase() === "f") { e.preventDefault(); toggleInventory(); }
   if (e.key === "Escape") {
     e.preventDefault();
     if (invOpen) closeInventory();
@@ -1133,7 +1134,9 @@ function update(dt) {
     p.dashTime -= dt;
     p.x = clamp(p.x + p.dashVX * p.dashSpeed * dt, WALL + p.r, WORLD.w - WALL - p.r);
     p.y = clamp(p.y + p.dashVY * p.dashSpeed * dt, WALL + p.r, WORLD.h - WALL - p.r);
-    const rd = resolveObstacles(p.x, p.y, p.r); p.x = rd.x; p.y = rd.y;
+    // El parpadeo cruza estructuras interiores; los bordes siguen cerrados.
+    const rd = p.dashFx === "blink" ? resolveArenaLimits(p.x, p.y, p.r) : resolveObstacles(p.x, p.y, p.r);
+    p.x = rd.x; p.y = rd.y;
     // dash trail
     state.particles.push({ x: p.x, y: p.y, vx: rand(-20, 20), vy: rand(-20, 20), life: 0.25, r: rand(3, 6), color: p.dashFx === "blink" ? "#bd8cff" : "#6ad1ff" });
     if (p.dashTime <= 0 && p.dashFx === "blink") endMageBlink(p);
@@ -1817,7 +1820,7 @@ function itemCard(item) {
   const totalPts = itemPlus(item);
   const plusFull = totalPts >= MAX_PLUS;
   div.innerHTML =
-    `<div class="item-head" style="color:${tier.color}">${item.icon} ${item.name}
+    `<div class="item-head" style="color:${tier.color}"><span class="equipment-art" data-equipment-icon="${item.slot==='arma'?'arma-'+state.weaponId:item.slot}" aria-hidden="true"></span><span class="item-name">${item.name}</span>
       <span class='item-meta'>(${item.slotLabel} · ${tier.name} · +${totalPts}/${MAX_PLUS} · rareza ×${RARITY_MULT[item.level]})</span>
     </div>`;
 
@@ -1947,7 +1950,7 @@ function skillBoxes(p) {
   const rateTag = f2(rate) + " A/s";
   switch (state.weaponId) {
     case "bow": return [
-      { tag: rateTag, lines: [`Dispara una flecha recta hacia donde apuntas. Daño: <b>${f1(d)}</b> (100 % del Daño) a un solo enemigo. Alcance ≈ ${baldosas(560)}.` + (p.crit > 0 ? ` Crítico: <b>${f1(p.crit * 100)} %</b>.` : "")] },
+      { tag: rateTag, lines: [`Dispara una flecha recta hacia donde apuntas. Daño: <b>${f1(d * weapon.basicDamageMultiplier)}</b> (175 % del Daño) a un solo enemigo. Alcance ≈ ${baldosas(560)}.` + (p.crit > 0 ? ` Crítico: <b>${f1(p.crit * 100)} %</b>.` : "")] },
       { tag: cd(1), lines: [`Abanico de <b>7 flechas</b> (≈ 52°). Cada una hace <b>${pc(0.75)}</b> (75 % del Daño), atraviesa al primer enemigo y se detiene en el segundo.`] },
       { tag: cd(2), lines: [`Flecha gigante que atraviesa a <b>todos</b> los enemigos de su camino. Daño: <b>${f1(d * 6 + 60)}</b> (600 % del Daño + 60).`] },
     ];
@@ -2065,6 +2068,7 @@ function updateHud() {
   lootTxt.textContent = state.lootCount;
   powerTxt.textContent = p.power;
 
+  tideTimer.hidden = !state.stagePortal && state.phase !== "intermission";
   if (state.stagePortal) {
     tideTimer.textContent = "ETAPA COMPLETADA";
     tideTimer.classList.remove("low");
@@ -2175,7 +2179,7 @@ function escapeHtml(str) {
 var pendingRun = null;
 
 // ---------------------------------------------------------------- Menu navigation
-var menuViews = { home: el("menu-home"), weapons: el("menu-weapons"), howto: el("menu-howto"), scores: el("menu-scores") };
+var menuViews = { home: el("menu-home"), weapons: el("menu-weapons"), howto: el("menu-howto"), scores: el("menu-scores"), graphics: el("menu-graphics") };
 function showMenuView(name) {
   for (const k in menuViews) menuViews[k].classList.toggle("hidden", k !== name);
   menuScreen.scrollTop = 0;

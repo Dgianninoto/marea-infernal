@@ -115,7 +115,7 @@ export class PaintedEnemies{
   load(){
     if(this.loading)return this.loading;
     this.loading=(async()=>{
-      const response=await fetch('assets/art/enemies/basicos-v01.json');if(!response.ok)throw Error('No se pudieron preparar los enemigos ilustrados.');
+      const response=await fetch(new URL('../assets/art/enemies/basicos-v01.json?v='+new URL(import.meta.url).searchParams.get('v'),import.meta.url));if(!response.ok)throw Error('No se pudieron preparar los enemigos ilustrados.');
       this.definitions=await response.json();this.kindLoads=new Map();this.loadErrors=new Map();
       // Later bosses load only when needed; retain the existing common/B1 preload.
       await Promise.all(Object.keys(this.definitions).filter(kind=>!this.definitions[kind].boss&&!this.definitions[kind].ally&&kind!=='krampus'||kind==='B1').map(kind=>this.ensure(kind)));
@@ -147,7 +147,7 @@ export class PaintedEnemies{
     let pose=this.poses.get(e);
     if(!pose){pose={x:e.x,y:e.y,time:t,phase:(e.id_||0)*.618%1,strength:0,mx:0,my:0,row:0,frame:0,cadence:0,reach:0,contact:.5};this.poses.set(e,pose);}
     const animationDt=Math.max(0,Math.min(.35,t-pose.time));
-    const size=definition.size*THREE.MathUtils.clamp(e.r/definition.radius,.55,4.5);
+    const size=definition.size*THREE.MathUtils.clamp(e.r/definition.radius,.55,4.5)*(boss?1.25:1);
     if(t>pose.time){
       const dt=t-pose.time,dx=e.x-pose.x,dy=e.y-pose.y,d=Math.hypot(dx,dy);
       if(d>180||dt>.35){pose.phase=0;pose.strength=0;pose.cadence=0;pose.reach=0;pose.mx=0;pose.my=0;}
@@ -210,7 +210,9 @@ export class PaintedEnemies{
       pose.bodyLean=(pose.bodyLean||0)+(leanTarget-(pose.bodyLean||0))*(1-Math.exp(-animationDt/.065));
     }else if(krampus){
       attack=false;recovery=false;windup=!!e.channeling;specialStage=windup?'escape-channel':null;
-      footFactor=windup?0:1;pose.lift=(e.hopHeight||0)*this.S*.3;
+      const target=windup?0:1;
+      pose.footFactor=pose.footFactor==null?target:pose.footFactor+(target-pose.footFactor)*(1-Math.exp(-animationDt/.12));
+      footFactor=pose.footFactor;pose.lift=(e.hopHeight||0)*this.S*.2;
     }else if(ranged){
       const age=e.visualCastAt!=null&&t>=e.visualCastAt?t-e.visualCastAt:Infinity;
       const impactEnd=e.type==='caster'?.20:.24,recoverEnd=e.type==='caster'?.38:.48;
@@ -235,20 +237,20 @@ export class PaintedEnemies{
       }
       footFactor=flight?0:landing?.35:windup?.6:1;
     }
-    if(!boss&&!leaper){
+    if(!boss&&!leaper&&!krampus){
       const target=definition.ally?footFactor:attack?.25:windup?.55:recovery?.65:1;
       pose.footFactor=pose.footFactor==null?target:pose.footFactor+(target-pose.footFactor)*(1-Math.exp(-animationDt/.10));footFactor=pose.footFactor;
     }
     let headingX=attack||windup||ranged||pose.strength<.15?tx-e.x:pose.mx,headingY=attack||windup||ranged||pose.strength<.15?ty-e.y:pose.my;
     if(Number.isFinite(aimAngle)){headingX=Math.cos(aimAngle);headingY=Math.sin(aimAngle);}
     let sx=headingX*this.right.x+headingY*this.right.z,sy=headingX*this.down.x+headingY*this.down.z;const length=Math.hypot(sx,sy)||1;sx/=length;sy/=length;
-    const turnThreshold=boss?.32:.18;
+    const turnThreshold=boss?.32:krampus?.28:.18;
     if(pose.signX==null||Math.abs(sx)>turnThreshold)pose.signX=sx>=0?1:-1;if(pose.signY==null||Math.abs(sy)>turnThreshold)pose.signY=sy>=0?1:-1;
     let row=pose.signY>=0?(pose.signX>=0?0:1):(pose.signX>=0?2:3);
     let frame=attack?3:recovery?(boss?(definition.recoveryFrame??0):2):windup?1:0;
-    if(boss||e.type==='hound'||definition.ally){
+    if(boss||krampus||e.type==='hound'||definition.ally){
       if(pose.turnCandidate!==row){pose.turnCandidate=row;pose.turnSince=t;}
-      if(pose.presented&&row!==pose.row&&t-pose.turnSince<(boss?.10:.06))row=pose.row;
+      if(pose.presented&&row!==pose.row&&t-pose.turnSince<(krampus?.14:boss?.10:.06))row=pose.row;
     }
     if(leaper){
       if(flight&&!pose.wasFlying)pose.leapRow=row;
@@ -269,7 +271,7 @@ export class PaintedEnemies{
     pose.row=row;pose.frame=frame;pose.size=size;pose.stage=specialStage||(attack?'impact':recovery?'recovery':windup?'windup':pose.strength>.15?'walk':'idle');
     pose.heading=Math.atan2(headingX,headingY);pose.scale=size/2.4;
     const anchor=definition.frames[row*4+frame],g=batch.geometry.attributes,i=batch.count++;
-    const previous=definition.frames[pose.previousRow*4+pose.previousFrame],mix=THREE.MathUtils.smoothstep((t-pose.transitionStart)/(boss?(pose.transitionDuration||.18):heavy?(frame===3?.075:.14):.085),0,1);
+    const previous=definition.frames[pose.previousRow*4+pose.previousFrame],mix=THREE.MathUtils.smoothstep((t-pose.transitionStart)/(boss?(pose.transitionDuration||.18):krampus?.16:heavy?(frame===3?.075:.14):.085),0,1);
     const shiftX=anchor.center[0]-previous.center[0],shiftY=anchor.center[1]-previous.center[1];
     pose.headHeight=THREE.MathUtils.lerp(previous.height,anchor.height,mix);
     if(anchor.signal&&previous.signal){

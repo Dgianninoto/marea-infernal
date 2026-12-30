@@ -9,11 +9,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <meta name="marea-build" content="da4e9f27f222" />
+  <meta name="marea-build" content="d42eb73da4b6" />
   <meta name="marea-visual-profile" content="light" />
   <title>Mareas Infernales · El abismo despierta</title>
   <link rel="stylesheet" href="css/estilos.css?v=8217e0a98454" />
-  <link rel="stylesheet" href="css/interfaz.css?v=da4e9f27f222" />
+  <link rel="stylesheet" href="css/interfaz.css?v=d42eb73da4b6" />
   <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
 
@@ -23,7 +23,7 @@
     <canvas id="game"></canvas>
     <div id="loading-3d" role="status"><span class="loading-dot"></span><strong>Abriendo el santuario</strong><span id="loading-status">Preparando los héroes y la arena…</span><button id="loading-retry" class="btn btn-small" type="button" hidden>Reintentar</button><a id="loading-local" href="http://127.0.0.1:4173/game/" hidden>Abrir versión local</a></div>
     <button id="tools-toggle" type="button" aria-label="Abrir herramientas temporales" title="Herramientas temporales" aria-expanded="false" aria-controls="view-tools debug-panel">⚙</button>
-    <div id="view-tools" hidden><button id="view-zoom-out" type="button" title="Alejar cámara">−</button><span id="view-style-label">Vista 2.5D</span><button id="view-zoom-in" type="button" title="Acercar cámara">+</button><label class="quality-control" for="visual-quality"><span>Calidad</span><select id="visual-quality" aria-label="Calidad visual"><option value="auto">Automática</option><option value="light" selected>Ligera</option><option value="balanced">Equilibrada</option><option value="high">Alta</option></select></label></div>
+    <div id="view-tools" hidden><button id="view-zoom-out" type="button" title="Alejar cámara">−</button><span id="view-style-label">Vista 2.5D</span><button id="view-zoom-in" type="button" title="Acercar cámara">+</button><label class="quality-control" for="visual-quality"><span>Calidad</span><select id="visual-quality" aria-label="Calidad visual"><option value="auto">Automática</option><option value="light">Ligera</option><option value="balanced" selected>Equilibrada</option><option value="high">Alta</option></select></label></div>
     <canvas id="locator-layer" aria-hidden="true"></canvas>
     <details id="debug-panel" hidden>
       <summary>Debug ▾</summary>
@@ -32,7 +32,7 @@
         <button id="dbg-final" type="button">Desafío final</button>
         <button id="dbg-ash" type="button" aria-pressed="false">∞ Cenizas</button>
         <button id="dbg-god" type="button" aria-pressed="false">Invulnerable</button>
-        <button id="dbg-goblin" type="button">Invocar Krampus</button>
+        <button id="dbg-goblin" type="button">Invocar duende del tesoro</button>
         <button id="dbg-level" type="button">+ Nivel</button>
         <button id="dbg-skelhp" type="button" aria-pressed="false">Vida esqueletos</button>
         <label for="dbg-hero-style">Personajes · prueba local</label>
@@ -71,7 +71,7 @@
     <!-- Intermission banner (every 5 waves) -->
     <div id="inter-panel">
       <div class="inter-title">Intermedio</div>
-      <div class="inter-sub">Oleada superada. Revisa tu equipo con <kbd>I</kbd> y continúa cuando estés listo.</div>
+      <div class="inter-sub">Oleada superada. Revisa tu equipo con <kbd>I/F</kbd> y continúa cuando estés listo.</div>
       <button class="btn btn-small" id="inter-continue">Continuar ▶</button>
     </div>
 
@@ -91,7 +91,7 @@
           </div>
           <div class="ash"><span class="ability-art support-art" data-icon="cenizas" aria-hidden="true"></span><span id="ash-txt">0</span><span
  class="ash-label"             >cenizas</span></div>
-          <button id="inv-btn"><span class="inventory-icon" aria-hidden="true"></span>Inventario (I)</button>
+          <button id="inv-btn"><span class="inventory-icon" aria-hidden="true"></span>Inventario (I/F)</button>
         </div>
 
         <div class="panel hud-summary">
@@ -113,6 +113,10 @@
         <!-- Dock inferior estilo Diablo: orbe de vida a la izquierda; a la derecha, barra de experiencia
              (con el nivel) encima de las habilidades. Los ids hp-fill/hp-txt/xp-fill/xp-txt/level-txt los usa updateHud(). -->
         <div id="dock">
+          <div id="dock-status">
+            <div class="dock-wave"><span>Oleada</span><span id="dock-wave-value"></span></div>
+            <div id="dock-stage-status"></div>
+          </div>
           <div id="hp-orb" title="Vida">
             <div id="hp-fill"></div>
             <div class="orb-shine"></div>
@@ -158,7 +162,7 @@
             <kbd>W A S D</kbd> / flechas — mover<br />
             <kbd>ratón</kbd> apunta — ataques automáticos<br />
             <kbd>Espacio</kbd> esquive — <kbd>E</kbd> cofre / portal<br />
-            <kbd>I</kbd> inventario — <kbd>Esc</kbd> menú
+            <kbd>I/F</kbd> inventario — <kbd>Esc</kbd> menú
           </div>
           <button id="pause-btn" title="Pausa" aria-label="Pausa">⏸</button>
           <div id="audio-controls">
@@ -215,6 +219,7 @@
                 <button class="btn" id="btn-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8 10-8 10L4 12Z"/><path d="m10 8 6 4-6 4Z"/></svg><span class="button-copy">Jugar<small>Elegí a tu héroe</small></span><span class="button-arrow" aria-hidden="true">→</span></button>
                 <button class="btn btn-sec" id="btn-how"><span class="nav-symbol" aria-hidden="true">◇</span> Cómo jugar <span class="button-arrow" aria-hidden="true">→</span></button>
                 <button class="btn btn-sec" id="btn-scores"><span class="ability-art support-art" data-icon="trofeo" aria-hidden="true"></span> Puntuaciones <span class="button-arrow" aria-hidden="true">→</span></button>
+                <button class="btn btn-sec" id="btn-graphics"><span class="nav-symbol" aria-hidden="true">⚙</span><span class="button-copy">Gráficos<small id="menu-quality-label">Calidad de imagen</small></span><span class="button-arrow" aria-hidden="true">→</span></button>
                 <button class="btn btn-sec touch-only" type="button" data-fullscreen>Pantalla completa</button>
               </div>
             </div>
@@ -243,11 +248,22 @@
                 <div class="ctrl-row"><kbd>ratón</kbd><span>apuntar y orientar ataques</span></div>
                 <div class="ctrl-row"><kbd>Espacio</kbd><span>esquive (dash)</span></div>
                 <div class="ctrl-row"><kbd>E</kbd><span>abrir cofre cercano</span></div>
-                <div class="ctrl-row"><kbd>I</kbd><span>inventario (pausa)</span></div>
+                <div class="ctrl-row"><kbd>I/F</kbd><span>inventario (pausa)</span></div>
                 <div class="ctrl-row"><kbd>Esc</kbd><span>pausar / volver al menú</span></div>
               </div>
             </aside>
           </div>
+        </div>
+
+        <div class="menu-view hidden" id="menu-graphics">
+          <h2>Gráficos</h2>
+          <p>Elegí la calidad antes de entrar al santuario. Tu elección queda guardada en este dispositivo.</p>
+          <div class="graphics-settings">
+            <label for="menu-visual-quality">Calidad gráfica</label>
+            <select id="menu-visual-quality"><option value="auto">Automática</option><option value="light">Ligera</option><option value="balanced" selected>Equilibrada</option><option value="high">Alta</option></select>
+            <p id="menu-quality-description" role="status">Ajustá la calidad según la fluidez de tu dispositivo.</p>
+          </div>
+          <button class="btn btn-sec menu-back" data-back>← Volver</button>
         </div>
 
         <!-- Weapon selection view -->
@@ -336,14 +352,14 @@
                 (×2 exterior, ×4 central, ×7 interior).</p>
               <p><b class="text-soul">💀 Nigromante.</b> Tiene 95 de vida y 62 de daño base. Pelea con un barrido de guadaña, invoca
                 esqueletos y envenena a los enemigos cercanos con su Aura pestilente (el detalle de cada habilidad está
-                en el inventario, <kbd>I</kbd>). Cada 3 bajas levantan un esqueleto espectral durante 10 segundos, hasta tantos
+                en el inventario, <kbd>I/F</kbd>). Cada 3 bajas levantan un esqueleto espectral durante 10 segundos, hasta tantos
                 aliados como su <b>Mando</b> (8 de base, +1 por punto gastado, multiplicado por la rareza); la Hueste espectral
                 invoca tres arqueros y comparte ese máximo; los esqueletos de más no aparecen en el mapa: esperan en una reserva (la cuenta pasa del límite) y entran uno a uno cuando muere un aliado. Mientras la cuenta esté por encima del límite (mínimo 5 s) se enciende una luz verde que duplica la vida de todos. Los aliados atraviesan obstáculos (también las flechas de los arqueros) y sí reciben daño de los enemigos.
                 Su stat especial es <b>Mando</b> (en lugar de Crítico) y su Recarga sube un +5 % por punto en vez de un +10 %, y su Velocidad (botas) sube +1 por punto en vez de +2.</p>
               <p><b class="text-ember">Esquiva.</b> Pulsa <kbd>Espacio</kbd> para hacer un dash con una
                 breve invulnerabilidad. Tiene tiempo de recarga.</p>
               <p><b class="text-ember">Botín y equipo.</b> Empiezas con 6 piezas (una por ranura). Abre tu
-                mochila con <kbd>I</kbd>: a la izquierda de la ventana verás un cuadro por cada habilidad de tu héroe con lo
+                mochila con <kbd>I/F</kbd>: a la izquierda de la ventana verás un cuadro por cada habilidad de tu héroe con lo
                 que hace y sus valores actuales; dentro, tus estadísticas y tus piezas. Gasta cenizas: cada punto de stat sube la pieza +1 (cuesta 30, 50, 100, 250 o 2500 cenizas según la rareza de la pieza: Común, Mágico, Raro, Legendario o Único).
                 Al llegar a +5 puedes subir su rareza (Común → Único), y el indicador vuelve a +0 (conservas los stats
                 ya comprados) para repetir el ciclo en el rango superior.</p>
@@ -381,7 +397,7 @@
                 <div class="ctrl-row"><kbd>auto</kbd><span>los tres ataques se lanzan solos con sus cooldowns</span></div>
                 <div class="ctrl-row"><kbd>Espacio</kbd><span>esquive (dash)</span></div>
                 <div class="ctrl-row"><kbd>E</kbd><span>abrir cofre cercano</span></div>
-                <div class="ctrl-row"><kbd>I</kbd><span>inventario (pausa)</span></div>
+                <div class="ctrl-row"><kbd>I/F</kbd><span>inventario (pausa)</span></div>
                 <div class="ctrl-row"><kbd>Esc</kbd><span>pausar / volver al menú</span></div>
               </div>
               <div class="ctrl-col touch-only">
@@ -456,7 +472,7 @@
             <div id="equip-list"></div>
           </div>
         </div>
-        <button class="btn" id="inv-close">Cerrar (I)</button>
+        <button class="btn" id="inv-close">Cerrar (I/F)</button>
         <!-- El arsenal se integra en la grilla adaptable al abrir el inventario. -->
         <div id="skills-panel"></div>
       </div>
@@ -493,19 +509,19 @@
   </div>
 
   <!-- Simulacion en scripts clasicos; vista 3D en un modulo independiente. -->
-  <script src="js/mecanica.js?v=8217e0a98454"></script>
+  <script src="js/mecanica.js?v=d42eb73da4b6"></script>
   <script src="js/ranking-config.js?v=8217e0a98454"></script>
   <script src="js/ranking-global.js?v=8217e0a98454"></script>
   <script src="js/enemy-navigation.js?v=8217e0a98454"></script>
   <script src="js/musica.js?v=8217e0a98454"></script>
   <script src="js/portal.js?v=8217e0a98454"></script>
-  <script src="js/personajes.js?v=8217e0a98454"></script>
+  <script src="js/personajes.js?v=d42eb73da4b6"></script>
   <script src="js/jefes.js?v=8217e0a98454"></script>
   <script src="js/nigromante.js?v=8217e0a98454"></script>
-  <script src="js/enemigos.js?v=8217e0a98454"></script>
+  <script src="js/enemigos.js?v=d42eb73da4b6"></script>
   <script src="js/tactil.js?v=8217e0a98454"></script>
-  <script src="js/interfaz.js?v=8217e0a98454"></script>
-  <script src="js/boot3d.js?v=da4e9f27f222"></script>
+  <script src="js/interfaz.js?v=d42eb73da4b6"></script>
+  <script src="js/boot3d.js?v=d42eb73da4b6"></script>
 </body>
 
 </html>

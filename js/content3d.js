@@ -11,6 +11,48 @@ const GAITS={
   regal:{stride:.33,knee:.44,arm:.14,bob:.014,lean:.025,step:1.12},
   limp:{stride:.35,knee:.45,arm:.21,bob:.018,lean:.11,step:1.10}
 };
+// Lightweight original fallback; the old caprine asset remains archived unchanged.
+function createTreasureGoblin(){
+  const root=new THREE.Group();root.name='Duende del tesoro / modelo ligero';root.rotation.order='YXZ';
+  const skin=new THREE.MeshStandardMaterial({color:'#91a34e',roughness:.95}),cloth=new THREE.MeshStandardMaterial({color:'#f2bf35',roughness:.8,emissive:'#6e3d05',emissiveIntensity:.24}),leather=new THREE.MeshStandardMaterial({color:'#dba522',roughness:.8,emissive:'#6e3d05',emissiveIntensity:.18}),dark=new THREE.MeshStandardMaterial({color:'#48252a',roughness:1}),gold=new THREE.MeshBasicMaterial({color:'#ffe16a',toneMapped:false});
+  const sphere=new THREE.SphereGeometry(1,10,7),box=new THREE.BoxGeometry(1,1,1);
+  const part=(parent,name,geometry,material,x,y,z,sx,sy,sz)=>{const m=new THREE.Mesh(geometry,material);m.name=name;m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;parent.add(m);return m;};
+  const joint=(parent,name,x,y,z)=>{const g=new THREE.Group();g.name=name;g.position.set(x,y,z);parent.add(g);return g;};
+  part(root,'Torso',sphere,cloth,0,1.0,.04,.34,.47,.27);
+  part(root,'Cinturon',box,dark,0,.77,.08,.62,.10,.48);
+  const sack=joint(root,'Sack_Pack',0,1.18,-.28);
+  part(sack,'Saco remendado',sphere,leather,0,.13,-.12,.52,.68,.42);
+  part(sack,'Parche',box,cloth,.31,.20,-.40,.24,.29,.035);
+  for(const side of [-1,1]){
+    const suffix=side<0?'L':'R';
+    const leg=joint(root,'Leg_Upper_'+suffix,side*.19,.70,.05);
+    part(leg,'Muslo',sphere,cloth,0,-.17,0,.13,.25,.15);
+    const shin=joint(leg,'Leg_Lower_'+suffix,0,-.31,.015);
+    part(shin,'Pantorrilla',sphere,skin,0,-.11,0,.09,.18,.095);
+    const foot=joint(shin,'Leg_Foot_'+suffix,0,-.25,.035);
+    part(foot,'Pie',sphere,skin,0,.01,.10,.12,.065,.23);
+    const arm=joint(root,'Arm_Upper_'+suffix,side*.31,1.22,.10);
+    part(arm,'Brazo',sphere,skin,side*.07,-.18,.06,.11,.27,.12);
+    const hand=joint(arm,'Arm_Lower_'+suffix,side*.10,-.35,.14);
+    part(hand,'Mano',sphere,skin,0,-.08,.07,.12,.15,.11);
+    part(root,'Correa '+suffix,box,dark,side*.23,1.19,.23,.07,.56,.05);
+    part(sack,'Moneda '+suffix,new THREE.CylinderGeometry(.08,.08,.035,8),gold,side*.28,-.12,-.43,1,1,1);
+  }
+  const head=joint(root,'Head_Goblin',0,1.47,.18);
+  part(head,'Capucha',sphere,cloth,0,.04,-.04,.34,.36,.31);
+  part(head,'Cara',sphere,skin,0,-.025,.15,.25,.26,.21);
+  const nose=part(head,'Nariz',new THREE.ConeGeometry(.10,.38,7),skin,0,-.02,.42,1,1,1);nose.rotation.x=Math.PI/2;
+  for(const side of [-1,1]){
+    const ear=part(head,'Oreja '+side,new THREE.ConeGeometry(.14,.65,5),skin,side*.38,.12,.01,1,1,.40);ear.rotation.z=-side*1.12;
+    part(head,'Ojo '+side,sphere,gold,side*.105,.055,.335,.05,.03,.025);
+  }
+  root.userData.parts=[];root.userData.materials=[];
+  const materials=new Set();root.traverse(o=>{
+    if(/^(Leg_|Arm_|Head_|Sack_)/.test(o.name))root.userData.parts.push({o,rotation:o.rotation.clone(),position:o.position.clone()});
+    if(o.isMesh&&!materials.has(o.material)){materials.add(o.material);root.userData.materials.push({mat:o.material,color:o.material.color.clone()});}
+  });
+  return root;
+}
 export class WorldContent{
   constructor(scene,assets,manifest,{S,toX,toZ,actorScale}){
     Object.assign(this,{scene,assets,manifest,S,toX,toZ,actorScale});
@@ -53,7 +95,7 @@ export class WorldContent{
     });
     this.scene.add(obj);return obj;
   }
-  bossScale(e){return this.actorScale*THREE.MathUtils.clamp(e.r/52.8,.65,2.5);}
+  bossScale(e){return this.actorScale*1.25*THREE.MathUtils.clamp(e.r/52.8,.65,2.5);}
   bossHeight(e){return .25+(this.manifest[e.def?.id]?.height||3.5)*this.bossScale(e);}
   creaturePose(obj,motion,time,krampus=false,channeling=false,roaring=false,style='normal'){
     const gait=GAITS[style]||GAITS.normal;
@@ -62,12 +104,12 @@ export class WorldContent{
       const left=/_L(?:[._]?\d+)?$/.test(o.name);
       const phase=motion.phase+(left?0:Math.PI),blend=motion.blend;
       const limp=style==='limp'?(left?.62:1.10):1;
-      const upper=-Math.cos(phase)*(krampus?.48:gait.stride)*blend*limp;
-      const lower=Math.max(0,Math.sin(phase))*(krampus?.65:gait.knee)*blend*limp;
+      const upper=-Math.cos(phase)*(style==='treasure'?.34:krampus?.48:gait.stride)*blend*limp;
+      const lower=Math.max(0,Math.sin(phase))*(style==='treasure'?.42:krampus?.65:gait.knee)*blend*limp;
       if(o.name.startsWith('Leg_Upper'))o.rotation.x+=upper;
       else if(o.name.startsWith('Leg_Lower'))o.rotation.x+=lower;
       else if(o.name.startsWith('Leg_Foot'))o.rotation.x-=upper+lower;
-      else if(o.name.startsWith('Arm_Upper')){o.rotation.x+=Math.cos(phase)*gait.arm*blend+(roaring?-.38:0);}
+      else if(o.name.startsWith('Arm_Upper')){o.rotation.x+=Math.cos(phase)*gait.arm*blend+(roaring?-.38:style==='treasure'&&channeling?-.75:0);}
       else if(o.name.startsWith('Arm_Lower'))o.rotation.x+=Math.max(0,Math.sin(phase))*.18*blend+(roaring?.20:0);
       else if(o.name.startsWith('Arm_Hand'))o.rotation.x+=Math.sin(phase)*.035*blend;
       else if(o.name.startsWith('Arm_'))o.rotation.x+=channeling?-.55:Math.cos(phase)*.29*blend;
@@ -82,17 +124,17 @@ export class WorldContent{
     });
   }
   krampusScale(e){return this.actorScale*THREE.MathUtils.clamp(e.r/23.4,.7,1.8);}
-  krampusHeight(e){return .25+this.manifest.krampus.height*this.krampusScale(e);}
+  krampusHeight(e){return .25+1.98*this.krampusScale(e);}
   krampus(e,time,player){
     const index=this.krampusCount++;
-    if(!this.krampuses[index])this.krampuses[index]=this.clone('krampus','Krampus / saqueador caprino');
+    if(!this.krampuses[index]){this.krampuses[index]=createTreasureGoblin();this.scene.add(this.krampuses[index]);}
     const obj=this.krampuses[index];obj.visible=true;
     if(!this.memories.has(e))this.memories.set(e,createMotion(e.x,e.y,time));
-    const motion=updateMotion(this.memories.get(e),e.x,e.y,time,.72,e.speed||155,this.S);
+    const motion=updateMotion(this.memories.get(e),e.x,e.y,time,.60,e.speed||105,this.S);
     const heading=motion.blend>.1?Math.atan2(motion.dx,motion.dy):Math.atan2(player.x-e.x,player.y-e.y);
-    obj.position.set(this.toX(e.x),.15+Math.abs(Math.sin(motion.phase))*.025*motion.blend,this.toZ(e.y));
-    obj.scale.setScalar(this.krampusScale(e));obj.rotation.set(.06*motion.blend,heading,.025*Math.sin(motion.phase)*motion.blend);
-    this.creaturePose(obj,motion,time,true,e.channeling);
+    obj.position.set(this.toX(e.x),.15+Math.abs(Math.sin(motion.phase))*.010*motion.blend,this.toZ(e.y));
+    obj.scale.setScalar(this.krampusScale(e));obj.rotation.set(.045*motion.blend,heading,.018*Math.sin(motion.phase)*motion.blend);
+    this.creaturePose(obj,motion,time,true,e.channeling,false,'treasure');
     for(const {mat,color} of obj.userData.materials){mat.color.copy(color);if(e.flash>0)mat.color.lerp(new THREE.Color('#fff0ce'),.5);}
     obj.userData.channeling=!!e.channeling;
   }
