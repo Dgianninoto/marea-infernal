@@ -6,6 +6,9 @@
   status.insertBefore(document.querySelector('.tide-panel .ash'),stageStatus);
   const inventoryAnchor=document.createElement('div');inventoryAnchor.id='inventory-anchor';
   document.querySelector('.hud-bottom').append(inventoryAnchor);inventoryAnchor.append(document.getElementById('inv-btn'));
+  const hudRow=document.createElement('div');hudRow.id='player-hud';
+  const hudBottom=document.querySelector('.hud-bottom');hudBottom.append(document.getElementById('loot-feed'));
+  hudRow.append(document.getElementById('hud-left'),document.getElementById('dock'),inventoryAnchor);hudBottom.prepend(hudRow);
   stageStatus.append(document.getElementById('tide-timer'),document.getElementById('wave-progress'));
   document.getElementById('combat-stats').append(document.querySelector('.hud-summary'));
   const graphicsButton=document.getElementById('btn-graphics'),graphicsSettings=document.getElementById('menu-graphics-settings');

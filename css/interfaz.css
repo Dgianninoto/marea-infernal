@@ -389,6 +389,30 @@ body.debug-open #debug-panel>summary::after{content:' · PAUSADO';color:#ffd27d;
  .touch #hud-left{bottom:calc(270px + env(safe-area-inset-bottom));max-width:170px}
  .touch #inventory-anchor #inv-btn{width:84px;height:58px;min-height:58px;font-size:10px;gap:4px}
 }
+/* One centered group: wave/currency | health/skills | inventory. */
+#hud .hud-bottom{display:flex;justify-content:center;align-items:flex-end}
+#player-hud{display:grid;grid-template-columns:124px minmax(0,auto) 124px;align-items:stretch;gap:6px;width:max-content;max-width:100%;pointer-events:none}
+#player-hud #hud-left,#player-hud #dock,#player-hud #inventory-anchor{position:static;inset:auto;transform:none;margin:0;max-width:none;min-width:0;height:auto;align-self:stretch}
+#player-hud #hud-left{grid-column:1;grid-row:1;display:flex;align-items:stretch;gap:0}
+#player-hud #dock{grid-column:2;grid-row:1}
+#player-hud #inventory-anchor{grid-column:3;grid-row:1;display:flex;align-items:stretch}
+#player-hud #dock-status{box-sizing:border-box;width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;padding:8px;border-radius:12px}
+#player-hud #dock-stage-status{justify-content:center;text-align:center}
+#player-hud #inv-btn{box-sizing:border-box;width:100%;height:100%;min-height:44px;padding:8px;font-size:12px;border-radius:12px;pointer-events:auto}
+#loot-feed{position:absolute;left:12px;bottom:calc(158px + env(safe-area-inset-bottom));max-width:220px}
+.touch #player-hud{position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);grid-template-columns:78px minmax(0,auto) 78px;gap:4px;max-width:calc(100% - 20px)}
+.touch #player-hud #dock-status{padding:4px;gap:4px}.touch #player-hud .dock-wave{justify-content:center;flex-wrap:wrap;gap:2px 4px}
+.touch #player-hud #inv-btn{flex-direction:column;gap:4px;padding:4px;font-size:10px}
+.touch #player-hud #inv-btn .inventory-icon{width:25px;height:30px}
+@media(max-width:620px) and (orientation:portrait){
+ .touch #player-hud{bottom:calc(136px + env(safe-area-inset-bottom));grid-template-columns:64px minmax(0,auto) 64px}
+ .touch #player-hud #dock{padding:5px;gap:4px}
+ .touch #player-hud #hp-orb{width:36px;height:36px}.touch #player-hud .orb-label{font-size:7px}
+ .touch #player-hud #dock .skill{width:40px;height:44px}.touch #player-hud #skills-bar{gap:3px}
+ .touch #player-hud #inv-btn{font-size:9px}.touch #player-hud #dock-status .ash{font-size:9px}
+ .touch #player-hud #dock-status .dock-wave{font-size:9px}.touch #player-hud #wave-progress{overflow-wrap:anywhere}
+ .touch #loot-feed{bottom:calc(278px + env(safe-area-inset-bottom))}
+}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
