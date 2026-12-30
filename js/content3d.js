@@ -123,7 +123,7 @@ export class WorldContent{
       else if(o.name.startsWith('Tentacle_'))o.rotation.z+=Math.sin(time*1.7+i)*.08;
     });
   }
-  krampusScale(e){return this.actorScale*THREE.MathUtils.clamp(e.r/23.4,.7,1.8);}
+  krampusScale(e){return this.actorScale*THREE.MathUtils.clamp(e.r/23.4,.35,1.8);}
   krampusHeight(e){return .25+1.98*this.krampusScale(e);}
   krampus(e,time,player){
     const index=this.krampusCount++;

@@ -24,7 +24,7 @@
     retry.hidden=false;local.hidden=false;
   },30000);
   if(location.protocol==='file:'){fail(new Error('Se necesita el servidor local.'));return;}
-  import('./arena3d.js?v=d42eb73da4b6').then(module=>module.ready).then(()=>{
+  import('./arena3d.js?v=71a9b75ae1af').then(module=>module.ready).then(()=>{
     finished=true;clearTimeout(watchdog);loading.hidden=true;
   }).catch(fail);
 })();

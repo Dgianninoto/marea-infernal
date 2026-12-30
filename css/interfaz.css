@@ -133,7 +133,7 @@ kbd{background:#28202b;border-color:#76574b;color:#f4d1a4;border-radius:5px;box-
 .item .mini{font:600 11px 'Segoe UI',sans-serif;letter-spacing:0;min-height:36px;padding:6px 9px;border-radius:7px;background:#302a2c;border-color:#79644d;white-space:normal}
 .item .mini.equip{color:#d9e9b6}.item .mini:hover:not(:disabled){background:#494032;border-color:#d2b177}
 .item .mini:disabled{color:#c2aaa2;opacity:.45;background:#211a24}
-.item .item-actions{justify-content:stretch}.item .item-actions button{width:100%}
+.item .item-actions{justify-content:flex-end;margin:4px 0 8px}.item .item-actions button{width:auto;max-width:100%}
 .inv-card>#inv-close{align-self:flex-end;min-width:150px;margin-top:18px;flex-shrink:0}
 .howto-body{max-height:none;overflow:visible;gap:24px}.howto-text{font-family:'Segoe UI',sans-serif}.howto-text p{line-height:1.75;font-size:13px}
 .controls-table .ctrl-col{background:#1a1420;border-color:#63484b;border-radius:10px;padding:16px}
@@ -272,7 +272,9 @@ body:has(.overlay:not(.hidden):not([hidden])) :is(#hud,#hud-br,#touch-ui,#loot-f
 .graphics-settings label{display:block;font:600 13px 'Segoe UI',sans-serif;margin-bottom:10px;color:#f1d0a6}
 .graphics-settings select{width:100%;min-height:44px;padding:8px 12px;border:1px solid #aa8057;border-radius:7px;font:15px 'Segoe UI',sans-serif;color:#f6dfc0;background:#251b29}
 .graphics-settings #menu-quality-description{font:12px/1.6 'Segoe UI',sans-serif;margin:12px 0 0;color:#d9c6b9}
-#menu-graphics>p{font-size:13px}
+#menu-graphics-settings{grid-column:1/-1;max-width:none;margin:0;padding:12px}
+#menu-graphics-settings[hidden]{display:none}
+#btn-graphics[aria-expanded="true"] .button-arrow{transform:rotate(180deg)}
 #hud .panel{padding:6px 10px;border-radius:9px;background:linear-gradient(rgba(35,24,39,.57),rgba(19,15,27,.52));box-shadow:inset 0 1px #ffd6a516,0 3px 10px #0002}
 #tide-timer{font-size:20px}.ash{font-size:15px}#inv-btn{padding:6px 9px;min-height:34px}
 #dock{gap:9px;padding:7px 9px;border-radius:12px;background:rgba(23,17,29,.48);box-shadow:0 3px 12px #0003}
@@ -312,6 +314,8 @@ body:has(.overlay:not(.hidden):not([hidden])) :is(#hud,#hud-br,#touch-ui,#loot-f
 }
 /* All match information now lives above the health orb and skills. */
 #hud .hud-top{display:none}
+#hud{justify-content:flex-end}
+#hud .hud-bottom{margin-top:auto;width:100%}
 #dock{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:end}
 #dock-status{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;padding-bottom:5px;border-bottom:1px solid #c5935733;font:12px 'Segoe UI',sans-serif}
 .dock-wave{display:flex;align-items:center;gap:5px;color:#d3b994;white-space:nowrap}.dock-wave #wave-txt{color:#f6d29a;font-weight:700}
@@ -327,7 +331,10 @@ body:has(.overlay:not(.hidden):not([hidden])) :is(#hud,#hud-br,#touch-ui,#loot-f
 .touch #dock-status #inv-btn{min-height:44px;padding:3px 6px;font-size:9px}
 .touch #dock-status #inv-btn .inventory-icon{width:20px;height:20px}
 .touch #dock-stage-status #tide-timer,.touch #dock-stage-status #wave-progress{font-size:9px}
-.touch #hud-br{top:12px;bottom:auto}.touch #volume-panel{max-height:calc(var(--mobile-height,100dvh) - 36px)}
+.touch #dock{top:auto;bottom:calc(10px + env(safe-area-inset-bottom))}
+.touch #hud-br{top:auto;bottom:calc(82px + env(safe-area-inset-bottom))}
+.touch #volume-panel{top:auto;bottom:0;max-height:calc(var(--mobile-height,100dvh) - 110px)}
+@media(orientation:portrait){.touch #dock{bottom:calc(136px + env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }

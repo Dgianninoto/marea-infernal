@@ -1858,17 +1858,17 @@ function itemCard(item) {
   const actions = document.createElement("div");
   actions.className = "item-actions";
   const btn = document.createElement("button");
-  btn.className = "mini equip";
+  btn.className = "mini equip rarity-upgrade";
   if (item.level >= MAX_LEVEL) { btn.textContent = "Rareza máxima"; btn.disabled = true; }
   else if (!plusFull) { btn.textContent = "Rareza → " + RARITY[item.level + 1].name + " (requiere +" + MAX_PLUS + ")"; btn.disabled = true; }
   else {
     const cost = rarityCost(item.level);
-    btn.textContent = "Rareza → " + RARITY[item.level + 1].name + " · " + cost + " cenizas";
+    btn.textContent = "Mejorar a " + RARITY[item.level + 1].name + " · " + cost + " cenizas";
     btn.disabled = state.ash < cost;
     btn.addEventListener("click", () => upgradeItem(item.slot));
   }
   actions.appendChild(btn);
-  div.appendChild(actions);
+  div.insertBefore(actions, div.querySelector('.item-stat'));
   return div;
 }
 
@@ -2179,7 +2179,7 @@ function escapeHtml(str) {
 var pendingRun = null;
 
 // ---------------------------------------------------------------- Menu navigation
-var menuViews = { home: el("menu-home"), weapons: el("menu-weapons"), howto: el("menu-howto"), scores: el("menu-scores"), graphics: el("menu-graphics") };
+var menuViews = { home: el("menu-home"), weapons: el("menu-weapons"), howto: el("menu-howto"), scores: el("menu-scores") };
 function showMenuView(name) {
   for (const k in menuViews) menuViews[k].classList.toggle("hidden", k !== name);
   menuScreen.scrollTop = 0;

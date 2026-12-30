@@ -3,21 +3,21 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createCombatParticles} from './combat-particles3d.js?v=8217e0a98454';
 import {createArrowProjectiles} from './arrow-projectiles3d.js?v=8217e0a98454';
-import {createEnemySignals} from './enemy-signals3d.js?v=d42eb73da4b6';
+import {createEnemySignals} from './enemy-signals3d.js?v=71a9b75ae1af';
 import {createNecroSignals} from './necro-signals3d.js?v=8217e0a98454';
 import {PlayableHeroes} from './playable-heroes3d.js?v=8217e0a98454';
 import {createHeroIllustration} from './hero-illustration3d.js?v=8217e0a98454';
 import {PaintedHeroSprites} from './painted-hero-sprites3d.js?v=8217e0a98454';
-import {PaintedEnemies} from './painted-enemies3d.js?v=d42eb73da4b6';
+import {PaintedEnemies} from './painted-enemies3d.js?v=71a9b75ae1af';
 import {createPaintedMap} from './painted-map3d.js?v=8217e0a98454';
 import {createSanctuaryDetails} from './sanctuary-details3d.js?v=8217e0a98454';
 import {createPaintedSkills} from './painted-skills3d.js?v=8217e0a98454';
 import {createPaintedWorld} from './painted-world3d.js?v=8217e0a98454';
-import {createVisualQuality,WEB_LIGHT} from './visual-quality3d.js?v=d42eb73da4b6';
-import {createBasicAttackGhost,createSkillReadiness} from './basic-attack-ghost3d.js?v=d42eb73da4b6';
+import {createVisualQuality,WEB_LIGHT} from './visual-quality3d.js?v=71a9b75ae1af';
+import {createBasicAttackGhost,createSkillReadiness} from './basic-attack-ghost3d.js?v=71a9b75ae1af';
 import {drawPlayerProjectile,drawClassEffect} from './class-effects3d.js?v=8217e0a98454';
 import {createMotion,updateMotion,enemyBone,animateEnemyBone,skillPose,smooth} from './animation.js?v=8217e0a98454';
-import {WorldContent,drawGroundFracture} from './content3d.js?v=d42eb73da4b6';
+import {WorldContent,drawGroundFracture} from './content3d.js?v=71a9b75ae1af';
 import {createInfernalEnvironment} from './environment3d.js?v=8217e0a98454';
 import {createScenarios} from './scenarios3d.js?v=8217e0a98454';
 import {createSpecialEnemy} from './special-enemies3d.js?v=8217e0a98454';
@@ -56,7 +56,9 @@ async function boot(){
   sun.shadow.bias=-.0005;sun.shadow.normalBias=.04;scene.add(sun);
   const warm=new THREE.DirectionalLight('#ff572d',1.3);warm.position.set(-12,8,-6);scene.add(warm);
   const camera=new THREE.OrthographicCamera(-20,20,15,-15,.1,120);
-  const center=new THREE.Vector3(0,0,0),offset=new THREE.Vector3(18,25,23);
+  // Cuarto de vuelta hacia la derecha; conserva altura, inclinacion y distancia.
+  // Los ejes right/down tambien orientan controles y sprites desde esta vista.
+  const center=new THREE.Vector3(0,0,0),offset=new THREE.Vector3(23,25,-18);
   const pointer=new THREE.Vector2(),ray=new THREE.Raycaster(),hit=new THREE.Vector3();
   const ground=new THREE.Plane(new THREE.Vector3(0,1,0),-.17);
   const right=new THREE.Vector3(offset.z,0,-offset.x).normalize();

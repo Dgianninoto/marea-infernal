@@ -14,7 +14,8 @@
 var enemySeq = 0;
 var ENEMY_SIZE_MULT = 1.25;
 var BOSS_SIZE_MULT = 1.10;
-var GOBLIN_SIZE_MULT = 1.30;
+var GOBLIN_SIZE_MULT = 0.65;
+var GOBLIN_SPEED_MULT = 1.20;
 
 // Habilidad de los bichos (imp rojo, hound violeta y brute: la estrella grande roja): cada 1 s tiran un dado;
 // si sale, brillan en blanco (sin sonido) y reaparecen en el lado opuesto del jugador,
@@ -535,7 +536,7 @@ function spawnGoblin(x, y) {
     y: clamp(y, WALL + 30, WORLD.h - WALL - 30),
     type: "goblin",
     r: 18 * GOBLIN_SIZE_MULT,
-    speed: Math.min(175, p.speed * 0.86), // alcanzable tambien por clases lentas
+    speed: Math.min(175, p.speed * 0.86) * GOBLIN_SPEED_MULT,
     hp: 390 * hpScale,
     maxHp: 390 * hpScale,
     dmg: 0, // ¡no daña al jugador!
@@ -668,10 +669,10 @@ function updateGoblin(e, dt, p, dx, dy, d) {
   }
 
   // Velocidad y huida del jugador
-  const targetSpeed = Math.min(175, p.speed * 0.86);
+  const targetSpeed = Math.min(175, p.speed * 0.86) * GOBLIN_SPEED_MULT;
   e.speed += (targetSpeed - e.speed) * (1 - Math.exp(-dt * 4));
-  e.speed = Math.min(e.speed, p.speed * 0.86);
-  let moveSpd = e.panicTimer > 0 ? Math.min(e.speed * 1.12, p.speed * 0.96) : e.speed;
+  e.speed = Math.min(e.speed, p.speed * 0.86 * GOBLIN_SPEED_MULT);
+  let moveSpd = e.panicTimer > 0 ? Math.min(e.speed * 1.12, p.speed * 0.96 * GOBLIN_SPEED_MULT) : e.speed;
   // El saco lo frena: una ventana para ataques de corto alcance.
   if (!channeling) {
     e.scavengeTimer = (e.scavengeTimer ?? 3) - dt;

@@ -9,11 +9,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <meta name="marea-build" content="d42eb73da4b6" />
+  <meta name="marea-build" content="71a9b75ae1af" />
   <meta name="marea-visual-profile" content="light" />
   <title>Mareas Infernales · El abismo despierta</title>
   <link rel="stylesheet" href="css/estilos.css?v=8217e0a98454" />
-  <link rel="stylesheet" href="css/interfaz.css?v=d42eb73da4b6" />
+  <link rel="stylesheet" href="css/interfaz.css?v=71a9b75ae1af" />
   <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
 
@@ -219,7 +219,12 @@
                 <button class="btn" id="btn-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8 10-8 10L4 12Z"/><path d="m10 8 6 4-6 4Z"/></svg><span class="button-copy">Jugar<small>Elegí a tu héroe</small></span><span class="button-arrow" aria-hidden="true">→</span></button>
                 <button class="btn btn-sec" id="btn-how"><span class="nav-symbol" aria-hidden="true">◇</span> Cómo jugar <span class="button-arrow" aria-hidden="true">→</span></button>
                 <button class="btn btn-sec" id="btn-scores"><span class="ability-art support-art" data-icon="trofeo" aria-hidden="true"></span> Puntuaciones <span class="button-arrow" aria-hidden="true">→</span></button>
-                <button class="btn btn-sec" id="btn-graphics"><span class="nav-symbol" aria-hidden="true">⚙</span><span class="button-copy">Gráficos<small id="menu-quality-label">Calidad de imagen</small></span><span class="button-arrow" aria-hidden="true">→</span></button>
+                <button class="btn btn-sec" id="btn-graphics" aria-expanded="false" aria-controls="menu-graphics-settings"><span class="nav-symbol" aria-hidden="true">⚙</span><span class="button-copy">Gráficos<small id="menu-quality-label">Calidad de imagen</small></span><span class="button-arrow" aria-hidden="true">⌄</span></button>
+                <div class="graphics-settings" id="menu-graphics-settings" hidden>
+                  <label for="menu-visual-quality">Calidad gráfica</label>
+                  <select id="menu-visual-quality"><option value="auto">Automática</option><option value="light">Ligera</option><option value="balanced" selected>Equilibrada</option><option value="high">Alta</option></select>
+                  <p id="menu-quality-description" role="status">Ajustá la calidad según la fluidez de tu dispositivo.</p>
+                </div>
                 <button class="btn btn-sec touch-only" type="button" data-fullscreen>Pantalla completa</button>
               </div>
             </div>
@@ -253,17 +258,6 @@
               </div>
             </aside>
           </div>
-        </div>
-
-        <div class="menu-view hidden" id="menu-graphics">
-          <h2>Gráficos</h2>
-          <p>Elegí la calidad antes de entrar al santuario. Tu elección queda guardada en este dispositivo.</p>
-          <div class="graphics-settings">
-            <label for="menu-visual-quality">Calidad gráfica</label>
-            <select id="menu-visual-quality"><option value="auto">Automática</option><option value="light">Ligera</option><option value="balanced" selected>Equilibrada</option><option value="high">Alta</option></select>
-            <p id="menu-quality-description" role="status">Ajustá la calidad según la fluidez de tu dispositivo.</p>
-          </div>
-          <button class="btn btn-sec menu-back" data-back>← Volver</button>
         </div>
 
         <!-- Weapon selection view -->
@@ -509,19 +503,19 @@
   </div>
 
   <!-- Simulacion en scripts clasicos; vista 3D en un modulo independiente. -->
-  <script src="js/mecanica.js?v=d42eb73da4b6"></script>
+  <script src="js/mecanica.js?v=71a9b75ae1af"></script>
   <script src="js/ranking-config.js?v=8217e0a98454"></script>
   <script src="js/ranking-global.js?v=8217e0a98454"></script>
   <script src="js/enemy-navigation.js?v=8217e0a98454"></script>
   <script src="js/musica.js?v=8217e0a98454"></script>
   <script src="js/portal.js?v=8217e0a98454"></script>
-  <script src="js/personajes.js?v=d42eb73da4b6"></script>
+  <script src="js/personajes.js?v=71a9b75ae1af"></script>
   <script src="js/jefes.js?v=8217e0a98454"></script>
   <script src="js/nigromante.js?v=8217e0a98454"></script>
-  <script src="js/enemigos.js?v=d42eb73da4b6"></script>
+  <script src="js/enemigos.js?v=71a9b75ae1af"></script>
   <script src="js/tactil.js?v=8217e0a98454"></script>
-  <script src="js/interfaz.js?v=d42eb73da4b6"></script>
-  <script src="js/boot3d.js?v=d42eb73da4b6"></script>
+  <script src="js/interfaz.js?v=71a9b75ae1af"></script>
+  <script src="js/boot3d.js?v=71a9b75ae1af"></script>
 </body>
 
 </html>

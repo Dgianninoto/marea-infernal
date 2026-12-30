@@ -147,7 +147,7 @@ export class PaintedEnemies{
     let pose=this.poses.get(e);
     if(!pose){pose={x:e.x,y:e.y,time:t,phase:(e.id_||0)*.618%1,strength:0,mx:0,my:0,row:0,frame:0,cadence:0,reach:0,contact:.5};this.poses.set(e,pose);}
     const animationDt=Math.max(0,Math.min(.35,t-pose.time));
-    const size=definition.size*THREE.MathUtils.clamp(e.r/definition.radius,.55,4.5)*(boss?1.25:1);
+    const size=definition.size*THREE.MathUtils.clamp(e.r/definition.radius,krampus?.1:.55,4.5)*(boss?1.25:1);
     if(t>pose.time){
       const dt=t-pose.time,dx=e.x-pose.x,dy=e.y-pose.y,d=Math.hypot(dx,dy);
       if(d>180||dt>.35){pose.phase=0;pose.strength=0;pose.cadence=0;pose.reach=0;pose.mx=0;pose.my=0;}

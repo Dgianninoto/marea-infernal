@@ -6,7 +6,11 @@
   status.insertBefore(document.querySelector('.tide-panel .ash'),stageStatus);
   status.insertBefore(document.getElementById('inv-btn'),stageStatus);
   stageStatus.append(document.getElementById('tide-timer'),document.getElementById('wave-progress'));
-  document.getElementById('btn-graphics').addEventListener('click',()=>showMenuView('graphics'));
+  const graphicsButton=document.getElementById('btn-graphics'),graphicsSettings=document.getElementById('menu-graphics-settings');
+  graphicsButton.addEventListener('click',()=>{
+    const open=graphicsSettings.hidden;
+    graphicsSettings.hidden=!open;graphicsButton.setAttribute('aria-expanded',String(open));
+  });
   const toolsToggle=document.getElementById('tools-toggle'),viewTools=document.getElementById('view-tools'),debugTools=document.getElementById('debug-panel');
   function setToolsOpen(open){
     viewTools.hidden=!open;debugTools.hidden=!open;debugTools.open=open;
