@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import {spriteDirection} from './sprite-directions3d.js?v=13dbfc0bd1bf';
-import {walkCadence,paperWalkUniforms,attachPaperWalk} from './painted-walk3d.js?v=13dbfc0bd1bf';
+import {spriteDirection} from './sprite-directions3d.js?v=5ed8e8bf5754';
+import {walkCadence,paperWalkUniforms,attachPaperWalk} from './painted-walk3d.js?v=5ed8e8bf5754';
 import {WEB_LIGHT} from './visual-quality3d.js?v=8217e0a98454';
 
 const names={axe:'Bárbaro',bow:'Arquero',staff:'Mago',necro:'Nigromante'};

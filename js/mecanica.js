@@ -1872,7 +1872,7 @@ function itemCard(item) {
   }
   if(plusFull){
     upgradeGrid.classList.add('rarity-ready');
-    actions.style.gridRow='1 / span '+item.stats.length;
+    actions.style.gridRow='1 / span 2';
     actions.appendChild(btn);upgradeGrid.appendChild(actions);
   }
   return div;

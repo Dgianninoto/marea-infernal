@@ -465,6 +465,12 @@ body[data-visual-quality="balanced"] .equipment-art{background-image:url('../ass
  #inv-screen #skills-panel{grid-template-columns:minmax(0,1fr)}
  .inventory-sections{gap:6px;margin-bottom:10px}.inventory-sections button{flex:1;padding:6px 8px;font-size:11px}
 }
+/* Every equipment card reserves the same two upgrade rows. */
+#inv-screen #equip-list{grid-auto-rows:1fr;align-items:stretch}
+#inv-screen #equip-list .item{box-sizing:border-box;height:100%;display:grid;grid-template-rows:minmax(60px,auto) 94px;row-gap:8px;align-content:stretch}
+#inv-screen #equip-list .item-head{align-content:start;min-height:60px}
+#inv-screen #equip-list .item-upgrades{grid-template-rows:repeat(2,44px);grid-auto-rows:44px;min-height:94px;align-content:start}
+#inv-screen #equip-list .item-upgrades .item-actions{grid-row:1 / span 2}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
