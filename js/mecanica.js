@@ -1788,11 +1788,21 @@ debugPanel.addEventListener("keydown", e => {
 var invScreen = el("inv-screen");
 var powerTxt = el("power-txt");
 var invOpen = false;
+var inventoryView = 'equipment';
+function selectInventoryView(view,resetScroll=true){
+  const panels={equipment:el('inventory-equipment'),stats:el('inventory-stats'),arsenal:el('skills-panel')};
+  if(!panels[view])return;
+  inventoryView=view;
+  for(const [name,panel] of Object.entries(panels))panel.hidden=name!==view;
+  invScreen.querySelectorAll('[data-inventory-view]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.inventoryView===view)));
+  if(resetScroll)invScreen.querySelector('.inv-cols').scrollTop=0;
+}
 
 function openInventory() {
   if (!state || !state.running || state.over) return;
   if (paused) return;
   invOpen = true;
+  selectInventoryView('equipment');
   invScreen.classList.remove("hidden");
   renderInventory();
 }
@@ -2002,6 +2012,7 @@ function placeSkillsPanel() {
   const columns=invScreen.querySelector('.inv-cols');
   if(panel.parentNode!==columns)columns.prepend(panel);
   panel.classList.remove('sk-float');panel.removeAttribute('style');sub.hidden=true;
+  selectInventoryView(inventoryView,false);
 }
 window.addEventListener("resize", () => {
   if (typeof invOpen !== "undefined" && invOpen && state) { placeSkillsPanel(); }
@@ -2026,6 +2037,7 @@ function renderInventory() {
 
 el("inv-btn").addEventListener("click", toggleInventory);
 el("inv-close").addEventListener("click", closeInventory);
+invScreen.querySelectorAll('[data-inventory-view]').forEach(button=>button.addEventListener('click',()=>selectInventoryView(button.dataset.inventoryView)));
 
 function updateHud() {
   debugTopUpAsh();

@@ -441,6 +441,30 @@ body[data-visual-quality="light"] .painted-portrait[data-class="staff"]{backgrou
 body[data-visual-quality="light"] .painted-portrait[data-class="necro"]{background-image:url('../assets/art/light/heroes/necro-animado-v01.webp')}
 body[data-visual-quality="light"] .equipment-art{background-image:url('../assets/art/light/ui/equipo-pintado-v01.webp')}
 body[data-visual-quality="balanced"] .equipment-art{background-image:url('../assets/art/balanced/ui/equipo-pintado-v01.webp')}
+/* Combat counters and controls share a single top-right stack. */
+#combat-stats{display:flex;flex-direction:column;align-items:stretch;gap:8px;width:230px;max-width:calc(100vw - 24px)}
+#combat-stats .hud-summary{box-sizing:border-box;width:100%;max-width:none}
+#combat-stats #controls-help{box-sizing:border-box;width:100%;max-width:none;margin:0}
+.touch #combat-stats{width:210px}.touch #combat-stats .hud-summary{max-width:none}
+/* Inventory opens with equipment only; details have explicit navigation. */
+.inventory-sections{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px;flex-shrink:0}
+.inventory-sections button{min-height:44px;padding:7px 14px;border:1px solid #8a6a51;border-radius:8px;background:#21182899;color:#dfc7a7;font:600 12px 'Segoe UI',sans-serif;cursor:pointer}
+.inventory-sections button[aria-pressed="true"]{background:#67433199;border-color:#e4b46d;color:#ffe4b5}
+.inventory-sections button:focus-visible{outline:2px solid #e4b46d;outline-offset:2px}
+#inv-screen .inv-cols{display:block;grid-template-columns:none;grid-template-rows:none;overflow-y:auto;min-height:0;overscroll-behavior:contain;touch-action:pan-y}
+#inv-screen .inv-cols>div{padding:0;overflow:visible;order:0}
+#inv-screen #inventory-stats[hidden],#inv-screen #inventory-equipment[hidden],#inv-screen #skills-panel[hidden]{display:none!important}
+#inv-screen #equip-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-height:none;overflow:visible;align-items:start}
+#inv-screen #equip-list .item{min-width:0;margin:0}
+#inv-screen #inventory-stats{max-width:640px;margin:0 auto}
+#inv-screen #skills-panel{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:auto;max-height:none}
+#inv-screen #skills-panel>.inv-sub{grid-column:1/-1;margin:0}
+#inv-screen #skills-panel .skill-box{margin:0;min-width:0}
+@media(max-width:740px){
+ #inv-screen #equip-list{grid-template-columns:minmax(0,1fr)}
+ #inv-screen #skills-panel{grid-template-columns:minmax(0,1fr)}
+ .inventory-sections{gap:6px;margin-bottom:10px}.inventory-sections button{flex:1;padding:6px 8px;font-size:11px}
+}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }

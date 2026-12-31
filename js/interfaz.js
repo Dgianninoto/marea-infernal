@@ -11,7 +11,7 @@
   const hudBottom=document.querySelector('.hud-bottom');hudBottom.append(document.getElementById('loot-feed'));
   hudRow.append(document.getElementById('hud-left'),document.getElementById('dock'),inventoryAnchor);hudBottom.prepend(hudRow);
   stageStatus.append(document.getElementById('tide-timer'),document.getElementById('wave-progress'));
-  document.getElementById('combat-stats').append(document.querySelector('.hud-summary'));
+  document.getElementById('combat-stats').append(document.querySelector('.hud-summary'),document.getElementById('controls-help'));
   const graphicsButton=document.getElementById('btn-graphics'),graphicsSettings=document.getElementById('menu-graphics-settings');
   graphicsButton.addEventListener('click',()=>{
     const open=graphicsSettings.hidden;

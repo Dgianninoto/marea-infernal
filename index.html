@@ -9,11 +9,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <meta name="marea-build" content="050ec60d8513" />
+  <meta name="marea-build" content="13dbfc0bd1bf" />
   <meta name="marea-visual-profile" content="light" />
   <title>Mareas Infernales · El abismo despierta</title>
   <link rel="stylesheet" href="css/estilos.css?v=8217e0a98454" />
-  <link rel="stylesheet" href="css/interfaz.css?v=050ec60d8513" />
+  <link rel="stylesheet" href="css/interfaz.css?v=13dbfc0bd1bf" />
   <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
 
@@ -460,22 +460,27 @@
         <div class="section-kicker">PREPARÁ TU PRÓXIMA OLEADA</div>
         <h2 id="inventory-title">Inventario</h2>
         <p id="inv-power">Cenizas</p>
+        <nav class="inventory-sections" aria-label="Secciones del inventario">
+          <button type="button" data-inventory-view="equipment" aria-controls="inventory-equipment" aria-pressed="true">Objetos</button>
+          <button type="button" data-inventory-view="stats" aria-controls="inventory-stats" aria-pressed="false">Estadísticas</button>
+          <button type="button" data-inventory-view="arsenal" aria-controls="skills-panel" aria-pressed="false">Tu arsenal</button>
+        </nav>
         <div class="inv-cols">
-          <div class="inv-left">
+          <div class="inv-left" id="inventory-stats" hidden>
             <div class="inv-sub">Estadísticas</div>
             <div class="stat-legend"><b class="text-blue">■</b> Nivel (base) &nbsp; <b class="text-orange">■</b>
               Equipo</div>
             <div id="stats-panel"></div>
             <div class="inv-sub skills-heading" id="skills-sub" hidden>Habilidades</div>
           </div>
-          <div>
+          <div id="inventory-equipment">
             <div class="inv-sub">Equipo · mejóralo con cenizas</div>
             <div id="equip-list"></div>
           </div>
         </div>
         <button class="btn" id="inv-close">Cerrar (I/F)</button>
         <!-- El arsenal se integra en la grilla adaptable al abrir el inventario. -->
-        <div id="skills-panel"></div>
+        <div id="skills-panel" hidden></div>
       </div>
     </div>
 
@@ -510,19 +515,19 @@
   </div>
 
   <!-- Simulacion en scripts clasicos; vista 3D en un modulo independiente. -->
-  <script src="js/mecanica.js?v=050ec60d8513"></script>
+  <script src="js/mecanica.js?v=13dbfc0bd1bf"></script>
   <script src="js/ranking-config.js?v=8217e0a98454"></script>
   <script src="js/ranking-global.js?v=8217e0a98454"></script>
   <script src="js/enemy-navigation.js?v=8217e0a98454"></script>
   <script src="js/musica.js?v=8217e0a98454"></script>
   <script src="js/portal.js?v=8217e0a98454"></script>
-  <script src="js/personajes.js?v=050ec60d8513"></script>
+  <script src="js/personajes.js?v=13dbfc0bd1bf"></script>
   <script src="js/jefes.js?v=8217e0a98454"></script>
   <script src="js/nigromante.js?v=8217e0a98454"></script>
-  <script src="js/enemigos.js?v=050ec60d8513"></script>
+  <script src="js/enemigos.js?v=13dbfc0bd1bf"></script>
   <script src="js/tactil.js?v=8217e0a98454"></script>
-  <script src="js/interfaz.js?v=050ec60d8513"></script>
-  <script src="js/boot3d.js?v=050ec60d8513"></script>
+  <script src="js/interfaz.js?v=13dbfc0bd1bf"></script>
+  <script src="js/boot3d.js?v=13dbfc0bd1bf"></script>
 </body>
 
 </html>
