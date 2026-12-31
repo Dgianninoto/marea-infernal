@@ -471,6 +471,32 @@ body[data-visual-quality="balanced"] .equipment-art{background-image:url('../ass
 #inv-screen #equip-list .item-head{align-content:start;min-height:60px}
 #inv-screen #equip-list .item-upgrades{grid-template-rows:repeat(2,44px);grid-auto-rows:44px;min-height:94px;align-content:start}
 #inv-screen #equip-list .item-upgrades .item-actions{grid-row:1 / span 2}
+/* Combat polish: larger life orb and a clear vertical inventory button. */
+#player-hud #hp-orb{width:88px;height:88px;flex-shrink:0}
+#player-hud .orb-label{font-size:11px}
+#player-hud #inv-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+#player-hud #inv-btn .inventory-icon{width:44px;height:48px;flex:0 0 48px;margin:0}
+#player-hud #dock-status .ash{display:grid;grid-template-columns:auto auto;align-items:center;justify-content:center;gap:2px 5px}
+#player-hud #dock-status .ash-label{display:block;grid-column:1/-1;text-align:center;font-size:10px;line-height:1.2}
+#inv-screen #equip-list .item-btns .mini{padding:7px 8px;line-height:14px}
+#inv-screen #equip-list .rarity-upgrade{padding:10px 12px;overflow-wrap:anywhere}
+/* Audio stays at the lower right; its panel opens upwards. */
+#hud-br,.touch #hud-br{top:auto;bottom:calc(12px + env(safe-area-inset-bottom));right:max(12px,env(safe-area-inset-right));flex-direction:row;align-items:flex-end;max-width:none}
+#hud-br #audio-controls,.touch #hud-br #audio-controls{display:flex;flex-direction:row;gap:4px}
+#hud-br #volume-panel,.touch #hud-br #volume-panel{top:auto;bottom:calc(100% + 8px);max-height:calc(var(--mobile-height,100dvh) - 72px);overflow-y:auto}
+.touch #player-hud #hp-orb{width:60px;height:60px}
+.touch #player-hud .orb-label{font-size:9px}
+.touch #player-hud #inv-btn .inventory-icon{width:32px;height:36px;flex-basis:36px}
+.touch #player-hud #dock-status .ash-label{font-size:8px}
+.touch #touch-dash{bottom:calc(58px + env(safe-area-inset-bottom))}
+.touch #touch-chest{bottom:calc(64px + env(safe-area-inset-bottom));right:calc(80px + env(safe-area-inset-right))}
+@media(max-width:620px) and (orientation:portrait){
+ .touch #player-hud #hp-orb{width:44px;height:44px}.touch #player-hud .orb-label{font-size:8px}
+ .touch #player-hud #inv-btn .inventory-icon{width:29px;height:32px;flex-basis:32px}
+}
+@media(max-width:760px) and (orientation:landscape){
+ .touch #player-hud{bottom:calc(64px + env(safe-area-inset-bottom))}
+}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }

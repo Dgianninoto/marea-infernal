@@ -15,7 +15,7 @@ var enemySeq = 0;
 var ENEMY_SIZE_MULT = 1.25;
 var BOSS_SIZE_MULT = 1.10;
 var GOBLIN_SIZE_MULT = 0.65;
-var GOBLIN_SPEED_MULT = 1.20;
+var GOBLIN_SPEED_MULT = 1.20 * .95;
 
 // Habilidad de los bichos (imp rojo, hound violeta y brute: la estrella grande roja): cada 1 s tiran un dado;
 // si sale, brillan en blanco (sin sonido) y reaparecen en el lado opuesto del jugador,
@@ -389,7 +389,7 @@ function spawnEnemy() {
     e.bombCd = rand(2.0, 3.2); e.aoeDmg = 22 * dmgScale;
   }
   e.r *= ENEMY_SIZE_MULT;
-  e.speed *= 0.75 * 1.1; // -25% from the original, then +10% (net x0.825)
+  e.speed *= 0.75 * 1.1 * .95; // 5 % menos de velocidad base; bosses separados
   placeHostile(e);
   state.enemies.push(e);
 }

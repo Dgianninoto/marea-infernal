@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import {spriteDirection} from './sprite-directions3d.js?v=5ed8e8bf5754';
-import {walkCadence,paperWalkUniforms,attachPaperWalk} from './painted-walk3d.js?v=5ed8e8bf5754';
+import {spriteDirection} from './sprite-directions3d.js?v=5e393422133a';
+import {walkCadence,paperWalkUniforms,attachPaperWalk} from './painted-walk3d.js?v=5e393422133a';
 import {WEB_LIGHT} from './visual-quality3d.js?v=8217e0a98454';
 
 const names={axe:'Bárbaro',bow:'Arquero',staff:'Mago',necro:'Nigromante'};
-const HERO_SIZE=1.65*.70,TAU=Math.PI*2;
+const HERO_SIZE=1.65*.70*1.05,TAU=Math.PI*2;
 
 // Real illustrated animation frames in the existing 3D arena. Collision,
 // targeting and skill simulation stay in world coordinates; only presentation
@@ -64,8 +64,8 @@ export class PaintedHeroSprites{
         const cycles=targetCadence*dt+(previousCadence-targetCadence)*.10*(1-e);
         pose.phase=(pose.phase+cycles*TAU)%TAU;
         if(distance>.001){
-          const contact=THREE.MathUtils.clamp(.40*targetCadence/(speed*this.S),.12,.56);
-          const reach=Math.min(.20,speed*this.S*contact/targetCadence*.5),ease=1-Math.exp(-dt*14);
+          const contact=THREE.MathUtils.clamp((state.weaponId==='bow'?.30:.40)*targetCadence/(speed*this.S),.16,.56);
+          const reach=Math.min(state.weaponId==='bow'?.14:.20,speed*this.S*contact/targetCadence*.5),ease=1-Math.exp(-dt*14);
           pose.contact+=(contact-pose.contact)*ease;pose.reach+=(reach-pose.reach)*ease;
           pose.mx+=(mx/distance-pose.mx)*ease;pose.my+=(my/distance-pose.my)*ease;
         }
@@ -86,8 +86,12 @@ export class PaintedHeroSprites{
       scytheSweep=held&&held.life>0&&state.weaponEffects.includes(held)?held:state.weaponEffects.findLast(e=>e.kind==='axe-sweep'&&e.life>0);
       pose.scytheSweep=scytheSweep;
     }
-    const sweep=scytheSweep||state.weaponEffects.findLast(e=>e.kind==='axe-sweep'&&e.life>0&&e.duration-e.life<(e.windup||0)+e.sweepTime);
-    const attack=scytheSweep||(action&&action.kind!=='necro-sweep'?action:sweep||action),scythe=scytheSweep&&this.scytheSheet;
+    if(state.weaponId==='axe'){
+      const held=pose.axeSweep;
+      pose.axeSweep=held&&held.life>0&&state.weaponEffects.includes(held)?held:state.weaponEffects.findLast(e=>e.kind==='axe-sweep'&&e.life>0);
+    }
+    const sweep=scytheSweep||(state.weaponId==='axe'?pose.axeSweep:null)||state.weaponEffects.findLast(e=>e.kind==='axe-sweep'&&e.life>0&&e.duration-e.life<(e.windup||0)+e.sweepTime);
+    const attack=scytheSweep||(action?.skillIndex>0?action:state.weaponId==='axe'&&pose.axeSweep?pose.axeSweep:action&&action.kind!=='necro-sweep'?action:sweep||action),scythe=scytheSweep&&this.scytheSheet;
     let progress=0;
     if(attack){
       progress=scythe?(scytheSweep.duration-scytheSweep.life)/scytheSweep.duration:attack===sweep?(sweep.duration-sweep.life)/((sweep.windup||0)+sweep.sweepTime):(time-action.startedAt)/action.duration;
@@ -98,17 +102,22 @@ export class PaintedHeroSprites{
       }
     }
     pose.attack=attack;
-    const row=attack?pose.attackRow:pose.direction,walking=motion.blend>.15;
+    const dashing=p.dashTime>0&&state.weaponId!=='staff',dashProgress=dashing?1-p.dashTime/p.dashDur:0,dashPulse=Math.sin(Math.PI*dashProgress);
+    const dashX=p.dashVX*this.right.x+p.dashVY*this.right.z,dashY=p.dashVX*this.down.x+p.dashVY*this.down.z;
+    const row=dashing?spriteDirection(dashX,dashY):attack?pose.attackRow:pose.direction,walking=motion.blend>.15;
     let stage=attack?(progress<.08?'windup':progress>.82?'recover':'attack'):walking?'walk':'idle';
     // Keep one registered drawing: the GPU moves each leg continuously instead
     // of snapping between idle and two inconsistent walking illustrations.
     let frame=attack&&stage==='attack'?3:0,sheet='base',frames=this.anchors[state.weaponId],texture=this.baseTextures.get(state.weaponId);
+    if(state.weaponId==='axe'&&attack){stage=progress<.2?'windup':progress<.64?'attack':'recover';frame=stage==='attack'?3:0;}
+    if(state.weaponId==='bow'&&walking){frame=0;stage='walk';}
     if(scythe){
       const age=scytheSweep.duration-scytheSweep.life,windup=scytheSweep.windup||0,active=(age-windup)/scytheSweep.sweepTime;
       stage=age<windup?'windup':active<1?'attack':'recover';
       frame=stage==='windup'?0:stage==='recover'?3:active<.5?1:2;
       sheet='scythe';frames=scythe.frames;texture=scythe.texture;
     }
+    if(dashing){frame=0;sheet='base';frames=this.anchors[state.weaponId];texture=this.baseTextures.get(state.weaponId);stage='dash';}
     const pulse=attack?Math.sin(Math.PI*THREE.MathUtils.clamp(progress,0,1)):0;
     const uniforms=sprite.material.userData.paperWalk||(sprite.material.userData.paperWalk=paperWalkUniforms());
     const anchor=frames[row*4+frame];
@@ -122,7 +131,7 @@ export class PaintedHeroSprites{
       previous.sourceAnchor=previous.anchor;
       uniforms.paperPreviousOffset.value.set(previous.frame*.25,(7-previous.row)*.125);
       uniforms.paperPreviousAnchor.value.fromArray(previous.anchor.center);uniforms.paperPreviousMap.value=previous.texture;
-      previous.transitionStart=time;previous.transitionDuration=scythe||previous.sheet==='scythe'?.065:previous.row!==row?.10:.075;
+      previous.transitionStart=time;previous.transitionDuration=scythe||previous.sheet==='scythe'?.065:previous.row!==row?.10:state.weaponId==='axe'?.11:.075;
     }
     uniforms.paperMix.value=THREE.MathUtils.smoothstep((time-previous.transitionStart)/previous.transitionDuration,0,1);
     previous.row=row;previous.frame=frame;previous.sheet=sheet;previous.texture=texture;previous.anchor=anchor;
@@ -134,14 +143,19 @@ export class PaintedHeroSprites{
     const a=source.legs,b=anchor.legs;
     uniforms.paperLegs.value.set(THREE.MathUtils.lerp(a[0]*sourceRatio+shiftX,b[0],mix),THREE.MathUtils.lerp(a[1]*sourceRatio+shiftX,b[1],mix),THREE.MathUtils.lerp(a[2]*sourceRatio+shiftY,b[2],mix),THREE.MathUtils.lerp(a[3]*sourceRatio+shiftY,b[3],mix));
     uniforms.paperWidth.value=THREE.MathUtils.lerp(source.legs[4]*sourceRatio,anchor.legs[4],mix);
-    uniforms.paperPhase.value=pose.phase/TAU;uniforms.paperBlend.value=pose.strength;uniforms.paperReach.value=pose.reach;uniforms.paperContact.value=pose.contact;
+    uniforms.paperPhase.value=pose.phase/TAU;uniforms.paperBlend.value=pose.strength*(state.weaponId==='axe'&&attack?.kind==='axe-sweep' ? .35 : 1);uniforms.paperReach.value=pose.reach;uniforms.paperContact.value=pose.contact;
+    uniforms.paperFootLift.value=state.weaponId==='bow'?.026:.035;
+    uniforms.paperDash.value.set(dashX,dashY,dashPulse,dashing?1:0);
+    uniforms.paperRecoil.value=state.weaponId==='bow'&&walking?pulse*.018:0;
+    const strike=state.weaponId==='axe'&&attack&&!dashing?(progress<.2?-.5*THREE.MathUtils.smoothstep(progress,0,.2):progress<.64?THREE.MathUtils.lerp(-.5,1,THREE.MathUtils.smoothstep(progress,.2,.64)):1-THREE.MathUtils.smoothstep(progress,.64,1)):0;
+    uniforms.paperStrike.value.set(strike,dx<0?-1:1);
     uniforms.paperGround.value.set(pose.mx,0,pose.my);uniforms.paperUp.value.set(0,1,0);
     if(this.camera){const length=uniforms.paperGround.value.length();uniforms.paperGround.value.transformDirection(this.camera.matrixWorldInverse).multiplyScalar(length);uniforms.paperUp.value.transformDirection(this.camera.matrixWorldInverse);}
     sprite.material.map=texture;texture.offset.set(frame*.25,(7-row)*.125);
     sprite.center.fromArray(anchor.center);
-    sprite.material.rotation=attack?-(pose.attackRow%2===0?1:-1)*pulse*.015:0;
+    sprite.material.rotation=dashing?-dashX*dashPulse*.16:attack?-(pose.attackRow%2===0?1:-1)*pulse*.015:0;
     sprite.scale.set(HERO_SIZE*displayScale,HERO_SIZE*displayScale,1);
-    sprite.position.set(this.toX(p.x),.195,this.toZ(p.y));
+    sprite.position.set(this.toX(p.x),.195+dashPulse*.065,this.toZ(p.y));
     sprite.visible=!(p.dashFx==='blink'&&p.dashTime>0);
     Object.assign(sprite.userData,{row,frame,sheet,stage,action:!!attack,walkPhase:pose.phase,cadence:pose.cadence,walkStrength:pose.strength});
     return true;

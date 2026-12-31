@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {spriteDirection} from './sprite-directions3d.js?v=5ed8e8bf5754';
+import {spriteDirection} from './sprite-directions3d.js?v=5e393422133a';
 import {WEB_LIGHT} from './visual-quality3d.js?v=8217e0a98454';
 
 const CAPACITY=2048;

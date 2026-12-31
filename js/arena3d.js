@@ -1,25 +1,25 @@
 import * as THREE from 'three';
-import {installTextureQuality} from './texture-quality3d.js?v=5ed8e8bf5754';
+import {installTextureQuality} from './texture-quality3d.js?v=5e393422133a';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createCombatParticles} from './combat-particles3d.js?v=8217e0a98454';
 import {createArrowProjectiles} from './arrow-projectiles3d.js?v=8217e0a98454';
-import {createEnemySignals} from './enemy-signals3d.js?v=5ed8e8bf5754';
+import {createEnemySignals} from './enemy-signals3d.js?v=5e393422133a';
 import {createNecroSignals} from './necro-signals3d.js?v=8217e0a98454';
 import {PlayableHeroes} from './playable-heroes3d.js?v=8217e0a98454';
 import {createHeroIllustration} from './hero-illustration3d.js?v=8217e0a98454';
-import {PaintedHeroSprites} from './painted-hero-sprites3d.js?v=5ed8e8bf5754';
-import {PaintedEnemies} from './painted-enemies3d.js?v=5ed8e8bf5754';
+import {PaintedHeroSprites} from './painted-hero-sprites3d.js?v=5e393422133a';
+import {PaintedEnemies} from './painted-enemies3d.js?v=5e393422133a';
 import {createPaintedMap} from './painted-map3d.js?v=8217e0a98454';
 import {createSanctuaryDetails} from './sanctuary-details3d.js?v=8217e0a98454';
 import {createPaintedSkills} from './painted-skills3d.js?v=8217e0a98454';
-import {createPaintedWorld} from './painted-world3d.js?v=5ed8e8bf5754';
-import {createVisualQuality,WEB_LIGHT} from './visual-quality3d.js?v=5ed8e8bf5754';
-import {createBasicAttackGhost,createSkillReadiness} from './basic-attack-ghost3d.js?v=5ed8e8bf5754';
+import {createPaintedWorld} from './painted-world3d.js?v=5e393422133a';
+import {createVisualQuality,WEB_LIGHT} from './visual-quality3d.js?v=5e393422133a';
+import {createBasicAttackGhost,createSkillReadiness} from './basic-attack-ghost3d.js?v=5e393422133a';
 import {drawPlayerProjectile,drawClassEffect} from './class-effects3d.js?v=8217e0a98454';
 import {createMotion,updateMotion,enemyBone,animateEnemyBone,skillPose,smooth} from './animation.js?v=8217e0a98454';
-import {WorldContent,drawGroundFracture} from './content3d.js?v=5ed8e8bf5754';
-import {createInfernalEnvironment} from './environment3d.js?v=5ed8e8bf5754';
+import {WorldContent,drawGroundFracture} from './content3d.js?v=5e393422133a';
+import {createInfernalEnvironment} from './environment3d.js?v=5e393422133a';
 import {createScenarios} from './scenarios3d.js?v=8217e0a98454';
 import {createSpecialEnemy} from './special-enemies3d.js?v=8217e0a98454';
 import {createAnimatedWorld,createHostileProjectiles} from './animated-world3d.js?v=8217e0a98454';
@@ -27,6 +27,7 @@ import {createAnimatedWorld,createHostileProjectiles} from './animated-world3d.j
 // El combate sigue en las coordenadas originales; Blender usa metros.
 const S=32/2600, HALF=1300;
 const ACTOR_SCALE=.5;
+const HERO_SCALE=ACTOR_SCALE*1.05;
 const toX=x=>(x-HALF)*S;
 const toZ=y=>(y-HALF)*S;
 const loading=document.getElementById('loading-3d');
@@ -58,9 +59,9 @@ async function boot(){
   sun.shadow.bias=-.0005;sun.shadow.normalBias=.04;scene.add(sun);
   const warm=new THREE.DirectionalLight('#ff572d',1.3);warm.position.set(-12,8,-6);scene.add(warm);
   const camera=new THREE.OrthographicCamera(-20,20,15,-15,.1,120);
-  // Cuarto de vuelta hacia la derecha; conserva altura, inclinacion y distancia.
+  // Isometría real: ejes del suelo a ±30° y rombos simétricos, mirando a la derecha.
   // Los ejes right/down tambien orientan controles y sprites desde esta vista.
-  const center=new THREE.Vector3(0,0,0),offset=new THREE.Vector3(23,25,-18);
+  const center=new THREE.Vector3(0,0,0),offset=new THREE.Vector3(23,23.15,-23);
   const pointer=new THREE.Vector2(),ray=new THREE.Raycaster(),hit=new THREE.Vector3();
   const ground=new THREE.Plane(new THREE.Vector3(0,1,0),-.17);
   const right=new THREE.Vector3(offset.z,0,-offset.x).normalize();
@@ -204,8 +205,8 @@ async function boot(){
     window.clearKeyboardInput();window.updateHud();window.focusGameCanvas();
   };
 
-  const playableHeroes=new PlayableHeroes(scene,assets,{S,toX,toZ,scale:ACTOR_SCALE});
-  const hero=assets.hero;hero.name='Jugador / modelo';hero.scale.setScalar(ACTOR_SCALE);scene.add(hero);
+  const playableHeroes=new PlayableHeroes(scene,assets,{S,toX,toZ,scale:HERO_SCALE});
+  const hero=assets.hero;hero.name='Jugador / modelo';hero.scale.setScalar(HERO_SCALE);scene.add(hero);
   hero.rotation.order='YXZ'; // inclinarse sobre el eje local, cualquiera sea la mira
   const heroParts=[];
   const heroSecondary=[];
@@ -242,7 +243,7 @@ async function boot(){
     part.o.scale.y=part.scale.y*delta.length()/Math.max(.001,restLength);
   }
   const cyan=new THREE.MeshBasicMaterial({color:'#66ddff',transparent:true,opacity:.8,side:THREE.DoubleSide,depthWrite:false});
-  const selection=new THREE.Mesh(new THREE.RingGeometry(.56,.59,48),cyan);selection.scale.setScalar(ACTOR_SCALE);selection.rotation.x=-Math.PI/2;selection.position.y=.19;scene.add(selection);
+  const selection=new THREE.Mesh(new THREE.RingGeometry(.56,.59,48),cyan);selection.scale.setScalar(HERO_SCALE);selection.rotation.x=-Math.PI/2;selection.position.y=.19;scene.add(selection);
   const reticle=new THREE.Mesh(new THREE.RingGeometry(.10,.125,24),new THREE.MeshBasicMaterial({color:'#f3ddad',side:THREE.DoubleSide,transparent:true,opacity:.7,depthWrite:false}));reticle.rotation.x=-Math.PI/2;scene.add(reticle);
 
   // Un grupo de instancias por material permite mostrar las oleadas sin clonar
@@ -343,6 +344,23 @@ async function boot(){
   function project(x,y,height=.2){return new THREE.Vector3(toX(x),height,toZ(y)).project(camera);}
   function screenPoint(x,y,height=.2){const v=project(x,y,height);return {x:(v.x+1)/2*window.W,y:(1-v.y)/2*window.H,visible:Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1&&v.z>-1&&v.z<1};}
   const overlay=window.ctx;
+  function goblinLocator(s){
+    if(!s.running||s.over||window.paused||window.invOpen||window.debugToolsPaused)return;
+    let goblin=null,nearest=Infinity;
+    for(const enemy of s.enemies)if(enemy.type==='goblin'&&enemy.hp>0){const d=(enemy.x-s.player.x)**2+(enemy.y-s.player.y)**2;if(d<nearest){nearest=d;goblin=enemy;}}
+    if(!goblin)return;
+    const target=screenPoint(goblin.x,goblin.y,.35),w=window.W,h=window.H;
+    if(target.x>=0&&target.x<=w&&target.y>=0&&target.y<=h)return;
+    const origin=screenPoint(s.player.x,s.player.y,.2),dx=target.x-origin.x,dy=target.y-origin.y;
+    const margin=window.TOUCH_MODE?40:32,left=margin,right=w-margin,top=margin+16,bottom=Math.max(top+12,h-(window.TOUCH_MODE?190:160));
+    const ox=THREE.MathUtils.clamp(origin.x,left,right),oy=THREE.MathUtils.clamp(origin.y,top,bottom);
+    const tx=dx>0?(right-ox)/dx:dx<0?(left-ox)/dx:Infinity,ty=dy>0?(bottom-oy)/dy:dy<0?(top-oy)/dy:Infinity;
+    const edge=Math.max(0,Math.min(tx,ty)),x=ox+dx*edge,y=oy+dy*edge,ctx=window.locatorCtx;
+    ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(dy,dx));ctx.lineWidth=2;ctx.strokeStyle='#40230d';ctx.fillStyle='#ffd26b';
+    ctx.shadowColor='#ffac32';ctx.shadowBlur=8;ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(-9,-10);ctx.lineTo(-4,0);ctx.lineTo(-9,10);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+    ctx.save();ctx.font="700 11px 'Segoe UI',sans-serif";ctx.textAlign='center';ctx.fillStyle='#ffe6a1';ctx.shadowColor='#100914';ctx.shadowBlur=4;
+    ctx.fillText('Duende',THREE.MathUtils.clamp(x,36,w-36),y+25);ctx.restore();
+  }
   function label(text,x,y,height,hex='#eee',font=12){
     const p=screenPoint(x,y,height);if(!p.visible)return;
     overlay.font=`600 ${font}px 'Segoe UI',sans-serif`;overlay.textAlign='center';
@@ -395,7 +413,7 @@ async function boot(){
     const wrapAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
     const paintedAllies=heroSprites.enabled&&paintedEnemies.enabled&&s.minions.every(m=>m.life<=0||paintedEnemies.batches[m.archer?'skeleton_archer':'skeleton']);
     if(!heroSprites.enabled){
-    hero.position.set(toX(p.x),.15+((1-Math.cos(motion.phase*2))*.025*motion.blend+Math.sin(t*2)*.006*(1-motion.blend)+(action?.crouch||0))*ACTOR_SCALE,toZ(p.y));
+    hero.position.set(toX(p.x),.15+((1-Math.cos(motion.phase*2))*.025*motion.blend+Math.sin(t*2)*.006*(1-motion.blend)+(action?.crouch||0))*HERO_SCALE,toZ(p.y));
     hero.rotation.set(action?.lean||0,action?Math.PI/2-action.angle:aimHeading+(sweep?wrapAngle(Math.PI/2-(sweep.start+sweep.arc/2)-aimHeading)*recovery:0),action||sweep?0:gait*.02);
     hero.visible=hero.visible&&!(p.dashFx==='blink'&&p.dashTime>0);
     for(const part of heroParts){
@@ -415,7 +433,7 @@ async function boot(){
       const stride=Math.cos(phase)*.40*motion.blend;
       const lift=Math.max(0,Math.sin(phase))*.18*motion.blend;
       const hip=new THREE.Vector3(side*.20,.94,0);
-      const bodyRise=(hero.position.y-.15)/ACTOR_SCALE;
+      const bodyRise=(hero.position.y-.15)/HERO_SCALE;
       const foot=new THREE.Vector3(side*.28+stride*lateral,.13+lift-bodyRise,.14+stride*forward);
       const knee=hip.clone().lerp(foot,.50);knee.z+=lift*.6;
       for(const part of legParts.filter(b=>Math.sign(b.pos.x)===side)){
@@ -448,6 +466,10 @@ async function boot(){
     if(heroSprites.update(s,t,motion,overview)){
       hero.visible=false;for(const rig of playableHeroes.heroes.values())rig.model.visible=false;
     }
+    if(p.dashTime>0&&s.weaponId!=='staff'){
+      const dashPulse=Math.sin(Math.PI*(1-p.dashTime/p.dashDur)),model=s.weaponId==='axe'?hero:playableHeroes.heroes.get(s.weaponId)?.model;
+      if(model?.visible){model.rotation.y=Math.atan2(p.dashVX,p.dashVY);model.rotation.x=-dashPulse*.30;model.position.y+=dashPulse*.08;}
+    }
     api.animation={heroPhase:motion.phase,heroBlend:motion.blend,action:action?.kind||null};
     api.sweepVisual=sweep?{angle:sweep.start+sweep.arc*sweep.prog,progress:sweep.prog}:null;
     selection.position.set(toX(p.x),.20,toZ(p.y));
@@ -478,6 +500,7 @@ async function boot(){
     for(const axe of thrownAxes)axe.visible=false;
     let thrownCount=0;
     if(!overview){
+      goblinLocator(s);
       if(!paintedSkills.enabled){
       if(action?.kind==='axe-throw'&&action.flash>0){
         const burst=ball(p.x+p.aimX*38,p.y+p.aimY*38,12,'#ffe19a',.15+1.3*ACTOR_SCALE);
