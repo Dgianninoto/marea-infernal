@@ -254,17 +254,6 @@
       "light": "assets/art/light/enemies/krampus-pintado-v01.webp",
       "balanced": "assets/art/enemies/krampus-pintado-v01.webp?art=eight-v1"
     },
-    "assets/art/heroes/materiales-pintados-v01.webp": {
-      "base": "assets/art/heroes/materiales-pintados-v01.webp?art=eight-v1",
-      "high": "assets/art/high/heroes/materiales-pintados-v01.webp",
-      "ultra": "assets/art/ultra/heroes/materiales-pintados-v01.png",
-      "fullSize": [
-        1254,
-        1254
-      ],
-      "light": "assets/art/light/heroes/materiales-pintados-v01.webp",
-      "balanced": "assets/art/heroes/materiales-pintados-v01.webp?art=eight-v1"
-    },
     "assets/art/map/basalto-pintado-v01.webp": {
       "base": "assets/art/map/basalto-pintado-v01.webp?art=eight-v1",
       "high": "assets/art/high/map/basalto-pintado-v01.webp",

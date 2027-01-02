@@ -44,7 +44,7 @@ export function createScenarios({scene,arena,manifest,S,toX,toZ,environment,sun,
     const bases=batch('Bases / '+id,box,stone,36),caps=batch('Relieves / '+id,box,cap,36),runes=batch('Runas / '+id,box,glow,36),spires=batch('Cristales / '+id,crystal,cap,36);
     const d=new THREE.Object3D();
     const put=(m,x,y,z,w,h,depth)=>{d.position.set(x,y,z);d.rotation.set(0,0,0);d.scale.set(w,h,depth);d.updateMatrix();m.setMatrixAt(m.count++,d.matrix);};
-    for(const [i,o] of obstacles.entries()){
+    for(const o of obstacles){
       const x=toX(o.x+o.w/2),z=toZ(o.y+o.h/2),w=o.w*S,depth=o.h*S;
       const h=id==='frost'?(o.w===76?.65:1.05):id==='blood'?(o.w>100&&o.h>100?.8:1.65):1.8;
       put(bases,x,.15+h/2,z,w,h,depth);

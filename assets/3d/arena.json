@@ -215,10 +215,6 @@
     }
   ],
   "models": {
-    "hero": "hero.glb",
-    "imp": "imp.glb",
-    "hound": "hound.glb",
-    "brute": "brute.glb",
     "arena": "arena.glb"
   }
 }

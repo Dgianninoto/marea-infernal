@@ -254,19 +254,6 @@
       "alpha": true
     },
     {
-      "source": "assets/art/heroes/materiales-pintados-v01.png",
-      "target": "assets/art/heroes/materiales-pintados-v01.webp",
-      "originalSize": [
-        1254,
-        1254
-      ],
-      "webSize": [
-        1024,
-        1024
-      ],
-      "alpha": false
-    },
-    {
       "source": "assets/art/heroes/necro-animado-v01.png",
       "target": "assets/art/heroes/necro-animado-v01.webp",
       "originalSize": [
@@ -383,5 +370,6 @@
       ],
       "alpha": true
     }
-  ]
+  ],
+  "note": "Retired 3D hero material atlas; image totals describe the historical light-art build."
 }

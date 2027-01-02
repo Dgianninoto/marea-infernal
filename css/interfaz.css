@@ -45,18 +45,30 @@ kbd{background:#28202b;border-color:#76574b;color:#f4d1a4;border-radius:5px;box-
 .best-box .best-val{font-family:'Segoe UI',sans-serif;font-size:29px;font-weight:600;color:#f2c78c}
 .best-box .best-label{font-size:10px;color:#d0b69d;letter-spacing:1px}
 .home-side .ctrl-col{border-color:#58404a}.ctrl-row{color:#c5b1ad;font-family:'Segoe UI',sans-serif;font-size:12px}
-.weapon-grid{max-width:none;gap:16px}
-.weapon-card{border-radius:12px!important;padding:22px!important;background:radial-gradient(ellipse at 100% 0,#a2593130,transparent 65%),#211a24!important;box-shadow:inset 0 1px #e9c49c1a;overflow:hidden}
-.weapon-card[data-hero="staff"]{background:radial-gradient(ellipse at 100% 0,#8d54c130,transparent 65%),#211a24!important}
-.weapon-card[data-hero="necro"]{background:radial-gradient(ellipse at 100% 0,#55886430,transparent 65%),#1a2221!important}
-.weapon-card h3{margin:0 0 8px;font-size:26px}
-.weapon-card p{font-family:'Segoe UI',sans-serif;font-size:13px;line-height:1.55;min-height:40px}
-.weapon-card .weapon-icon.painted-portrait{width:116px;height:116px;top:6px;right:5px}
-.weapon-card:has(.painted-portrait) h3,.weapon-card:has(.painted-portrait) p{max-width:calc(100% - 100px)}
-.hero-abilities{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:20px 0 18px;flex:1}
-.hero-ability{display:flex;flex-direction:column;gap:7px;align-items:center;text-align:center;font:11px/1.35 'Segoe UI',sans-serif;color:#ddc9bd;min-width:0}
-.hero-ability .ability-art{width:52px;height:52px;border:1px solid #81604c;border-radius:10px}
-.weapon-card .weapon-start{font-size:13px;letter-spacing:.2px;min-height:46px}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 .diff-row{gap:7px;flex-wrap:wrap}
 .diff-btn{font:600 12px 'Segoe UI',sans-serif;min-height:42px;border-radius:8px;padding:8px 17px;background:#211a25;border-color:#6a4e49;color:#d8c2b7;cursor:pointer}
 .diff-btn.active,.diff-btn[aria-pressed="true"]{background:#74302f;border-color:#d59d6c;color:#ffe7bf;box-shadow:inset 0 1px #edc38b26}
@@ -172,7 +184,7 @@ kbd{background:#28202b;border-color:#76574b;color:#f4d1a4;border-radius:5px;box-
  #dock{padding:7px;gap:8px;border-radius:12px}#dock .skill{width:88px;height:70px}#dock .skill .skill-icon[data-icon]{width:42px;height:42px}
  #dock .skill .skill-name{font-size:9px;bottom:5px}.skill-state{font-size:8px;padding:1px 3px;right:3px;top:3px}
  #skills-bar{gap:6px}#hp-orb{width:66px;height:66px}.orb-label{font-size:10px}
- #tide-timer{font-size:20px}.tide-panel{min-width:160px}
+ #tide-timer{font-size:20px}
  #view-tools{gap:5px}.quality-control select{max-width:95px}
  .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stats-grid b{font-size:20px}
 }
@@ -180,9 +192,16 @@ kbd{background:#28202b;border-color:#76574b;color:#f4d1a4;border-radius:5px;box-
  .menu-card,.touch .menu-card{padding:24px 20px;border-radius:12px}.home-grid{grid-template-columns:1fr;gap:20px}
  .home-main .big{font-size:22px}.home-main .prototype-note{font-size:13px;max-width:none}.home-main .menu-buttons{max-width:none}
  .home-side{max-width:none;margin:0}.home-party{display:none}.home-main .menu-buttons .btn{font-size:14px}
- .weapon-card .weapon-icon.painted-portrait{position:absolute;width:100px;height:100px;top:8px;right:8px;margin:0}
- .weapon-card:has(.painted-portrait) h3,.weapon-card:has(.painted-portrait) p{max-width:calc(100% - 85px)}
- .hero-abilities{margin-top:18px}.hero-ability{font-size:10px}.hero-ability .ability-art{width:48px;height:48px}
+
+
+
+
+
+
+
+
+
+
  .score-row{grid-template-columns:22px minmax(0,1fr) auto;padding:11px 10px;gap:8px}.score-row .sc{font-size:15px}
  .name-row{align-items:stretch}.name-row label{flex-basis:100%}.over-card .menu-buttons-row>.btn{flex:1 1 120px}
  #dock .skill{width:74px;height:68px}#dock .skill .skill-name{font-size:8px}#dock .skill .skill-icon[data-icon]{width:38px;height:38px}
@@ -191,7 +210,12 @@ kbd{background:#28202b;border-color:#76574b;color:#f4d1a4;border-radius:5px;box-
 @media(max-height:570px) and (orientation:landscape){
  .overlay{padding:10px}.card,.menu-card,.touch .menu-card{max-height:calc(100dvh - 20px);padding:20px 24px}
  .home-side{margin:0}.home-party{display:none}.home-grid{grid-template-columns:1fr 210px;gap:24px}
- .weapon-card{padding:16px!important}.hero-abilities{margin:12px 0}.hero-ability .ability-art{width:42px;height:42px}
+
+
+
+
+
+
  #dock{padding:5px 7px;gap:7px}#dock .skill{width:86px;height:61px;padding-top:4px}#dock .skill .skill-icon[data-icon]{width:36px;height:36px}
  #dock .skill .skill-name{font-size:8px;bottom:4px}#hp-orb{width:58px;height:58px}#xp-bar{height:12px}#xp-bar .label{font-size:8px}#dock-main{gap:4px}
  .inv-card .inv-cols{grid-template-columns:1fr 1.3fr}#skills-panel{grid-column:1/-1}
@@ -217,11 +241,18 @@ kbd{background:#28202b;border-color:#76574b;color:#f4d1a4;border-radius:5px;box-
 .touch .item{padding:12px;font-size:13px}
 .touch .inv-card #equip-list{overflow:visible;max-height:none;flex:none}
 .touch .inv-card>#inv-close{min-height:44px;align-self:stretch;margin-top:12px}
-.touch .weapon-card h3{font-size:24px}.touch .weapon-card p{font-size:12px;line-height:1.55}
-.touch .weapon-card .weapon-start{min-height:44px;font-size:12px}
-.touch #menu-weapons .weapon-grid{max-height:none;overflow:visible;gap:14px}
+
+
+
+
+
+
+
+
 #touch-dash .support-art,#touch-chest .support-art{width:32px;height:32px;border-radius:50%;pointer-events:none}
-@media(max-width:620px) and (orientation:portrait){.touch #menu-weapons .weapon-grid{grid-template-columns:1fr}}
+@media(max-width:620px) and (orientation:portrait){
+
+}
 @media(max-height:570px) and (orientation:landscape){.touch .section-kicker{display:none}.touch #dock .skill{width:52px;height:50px}.touch #dock .skill .skill-icon[data-icon]{width:34px;height:34px}}
 /* En tactil, el contenido del inventario comparte un solo scroll. Las filas
    conservan su altura para que las habilidades no invadan las estadisticas. */
@@ -234,17 +265,13 @@ kbd{background:#28202b;border-color:#76574b;color:#f4d1a4;border-radius:5px;box-
 .touch .inv-card>h2,.touch .inv-card>#inv-power,.touch .inv-card>.section-kicker{flex-shrink:0}
 .touch .inv-card{height:calc(var(--mobile-height,100dvh) - 24px);max-height:calc(var(--mobile-height,100dvh) - 24px)}
 .touch:has(#inv-screen:not(.hidden)) #rotate-hint{display:none}
-/* Dar un ancho real a cada panel superior, incluso al completar una etapa. */
-.touch .hud-top{grid-template-columns:44px minmax(0,1fr) auto}
-.touch .hud-top .tide-panel{min-width:0;max-width:100%;flex-wrap:wrap;gap:4px 8px}
+/* Ajustes de textos táctiles. */
 .touch #tide-timer,.touch #wave-progress{white-space:normal;overflow-wrap:anywhere}
 .touch #inv-btn::before{inset:0;height:auto}
 .touch #hud-br{top:72px;bottom:auto}
 .touch #audio-controls{display:grid;grid-template-columns:repeat(2,40px);gap:4px}
 .touch #volume-panel{bottom:auto;top:0;max-height:calc(var(--mobile-height,100dvh) - 92px)}
 @media(orientation:portrait){
- .touch .hud-top{grid-template-columns:44px minmax(0,1fr)}
- .touch .hud-top>.hud-summary{grid-column:2;justify-self:stretch}
  .touch .inv-card .inv-cols{grid-template-columns:minmax(0,1fr)}
  .touch .inv-card #skills-panel{grid-template-columns:minmax(0,1fr)}
  .touch #dock{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(172px + env(safe-area-inset-bottom));max-width:calc(100% - 24px)}
@@ -288,7 +315,8 @@ body:has(.overlay:not(.hidden):not([hidden])) :is(#hud,#hud-br,#touch-ui,#loot-f
 .inv-card .inv-cols{gap:16px}.skill-box,.item{padding:10px;background:rgba(20,14,28,.28)}
 .item .item-head{font-size:13px;align-items:center;gap:6px}.item .item-meta{font-size:10px}.item .item-name{flex:1;min-width:0}
 .item .mini{background:rgba(46,35,42,.58)}.skill-box .sk-head{margin-bottom:8px}.sk-head .ability-art{width:38px;height:38px}
-.menu-card .weapon-card{background:rgba(29,20,32,.54)!important}
+
+
 .equipment-art{display:inline-block;flex:0 0 36px;width:36px;height:36px;pointer-events:none;background-image:url('../assets/ui/equipo-pintado-v01.webp');background-repeat:no-repeat;background-size:300% 300%;background-position:var(--equipment-x,0%) var(--equipment-y,0%)}
 [data-equipment-icon="arma-bow"]{--equipment-x:0%;--equipment-y:0%}[data-equipment-icon="arma-staff"]{--equipment-x:50%;--equipment-y:0%}[data-equipment-icon="arma-axe"]{--equipment-x:100%;--equipment-y:0%}
 [data-equipment-icon="arma-necro"]{--equipment-x:0%;--equipment-y:50%}[data-equipment-icon="casco"]{--equipment-x:50%;--equipment-y:50%}[data-equipment-icon="pecho"]{--equipment-x:100%;--equipment-y:50%}
@@ -312,15 +340,13 @@ body:has(.overlay:not(.hidden):not([hidden])) :is(#hud,#hud-br,#touch-ui,#loot-f
  .home-main .menu-buttons{margin-top:8px}.home-main .menu-buttons #btn-play{min-height:46px;font-size:17px}.home-main .menu-buttons .btn{padding:7px 10px}
  .menu-card .prototype-eyebrow{font-size:8px;letter-spacing:1.5px}.graphics-settings{margin:10px 0;padding:12px}
 }
-/* All match information now lives above the health orb and skills. */
-#hud .hud-top{display:none}
+/* Datos y habilidades del HUD inferior. */
 #hud{justify-content:flex-end}
 #hud .hud-bottom{margin-top:auto;width:100%}
 #dock{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:end}
 #dock-status{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;padding-bottom:5px;border-bottom:1px solid #c5935733;font:12px 'Segoe UI',sans-serif}
 .dock-wave{display:flex;align-items:center;gap:5px;color:#d3b994;white-space:nowrap}.dock-wave #wave-txt{color:#f6d29a;font-weight:700}
 #dock-status .ash{font-size:13px;gap:4px}#dock-status .ash .ability-art{width:24px;height:24px}
-#dock-status #inv-btn{pointer-events:auto;margin-left:auto;min-width:44px;min-height:36px;font-size:11px;white-space:nowrap}
 #dock-stage-status{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px 8px;width:100%;text-align:center}
 #dock-stage-status #tide-timer{font:600 11px 'Segoe UI',sans-serif}
 #dock-stage-status #tide-timer[hidden]{display:none}
@@ -328,8 +354,6 @@ body:has(.overlay:not(.hidden):not([hidden])) :is(#hud,#hud-br,#touch-ui,#loot-f
 .touch #dock-status{gap:3px 7px;font-size:10px;padding-bottom:3px}
 .touch #dock-status .ash{font-size:10px}.touch #dock-status .ash-label{display:none}
 .touch #dock-status .ash .ability-art{width:19px;height:19px}
-.touch #dock-status #inv-btn{min-height:44px;padding:3px 6px;font-size:9px}
-.touch #dock-status #inv-btn .inventory-icon{width:20px;height:20px}
 .touch #dock-stage-status #tide-timer,.touch #dock-stage-status #wave-progress{font-size:9px}
 .touch #dock{top:auto;bottom:calc(10px + env(safe-area-inset-bottom))}
 .touch #hud-br{top:auto;bottom:calc(82px + env(safe-area-inset-bottom))}
@@ -340,11 +364,9 @@ body:has(.overlay:not(.hidden):not([hidden])) :is(#hud,#hud-br,#touch-ui,#loot-f
 #hud-left #dock-status{display:grid;grid-template-columns:1fr;gap:4px;padding:8px 10px;border:1px solid #b68c5a55;border-radius:9px;background:rgba(25,18,31,.46)}
 #hud-left .dock-wave{font-size:12px}#hud-left #dock-status .ash{font-size:13px}
 #hud-left #dock-stage-status{justify-content:flex-start;text-align:left}
-#hud-br #inv-btn{display:flex;align-items:center;justify-content:center;gap:6px;width:auto;min-height:44px;padding:6px 10px;font:600 11px 'Segoe UI',sans-serif;pointer-events:auto}
 #combat-stats{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));font:11px 'Segoe UI',sans-serif}
 #combat-stats .hud-summary{display:grid;grid-template-columns:repeat(2,auto);gap:3px 12px;max-width:250px}
 #combat-stats .stat-row{display:flex;gap:8px;justify-content:space-between;font-size:11px}
-#combat-stats .stat-row:first-child{display:none}
 body:has(.overlay:not(.hidden):not([hidden])) #combat-stats{visibility:hidden}
 .item .item-upgrades{display:grid;grid-template-columns:minmax(0,1fr);gap:6px 12px}
 .item .item-upgrades.rarity-ready{grid-template-columns:minmax(0,1fr) minmax(90px,40%)}
@@ -353,12 +375,11 @@ body:has(.overlay:not(.hidden):not([hidden])) #combat-stats{visibility:hidden}
 .item .item-upgrades .rarity-upgrade{width:100%;height:100%;min-height:44px;white-space:normal;line-height:1.4;padding:8px}
 .touch #hud-left{position:absolute;left:max(8px,env(safe-area-inset-left));bottom:calc(150px + env(safe-area-inset-bottom));max-width:min(180px,27vw)}
 .touch #hud-left #dock-status{padding:5px 7px}.touch #hud-left .dock-wave,.touch #hud-left #dock-status .ash{font-size:10px}
-.touch #hud-br #inv-btn{min-width:44px;min-height:44px;font-size:10px;padding:5px 7px}
 .touch #combat-stats .hud-summary{gap:2px 8px;max-width:220px}.touch #combat-stats .stat-row{font-size:10px}
 @media(orientation:portrait){
  .touch #dock{left:max(12px,env(safe-area-inset-left));transform:none;max-width:calc(100% - 112px)}
  .touch #hud-left{bottom:calc(270px + env(safe-area-inset-bottom));max-width:180px}
- .touch #hud-br{max-width:90px}.touch #hud-br #inv-btn{width:84px;flex-wrap:wrap;gap:2px;font-size:9px}
+ .touch #hud-br{max-width:90px}
 }
 /* Stable three-block layout: counters / health and skills / inventory. */
 #dock{grid-column:2;grid-row:1}
@@ -420,7 +441,7 @@ body.debug-open #debug-panel>summary::after{content:' · PAUSADO';color:#ffd27d;
 .touch #controls-help{width:170px;padding:4px 7px}.touch #controls-help>summary{min-height:36px;line-height:36px}
 .touch #controls-help #controls-hint{font-size:9px;max-height:30vh}
 /* Portraits use the same four-column/eight-row atlas as the game actors. */
-.party-heroes .painted-portrait,.weapon-card .weapon-icon.painted-portrait{background-size:400% 800%}
+.party-heroes .painted-portrait{background-size:400% 800%}
 .painted-portrait[data-class="axe"]{background-image:url('../assets/art/heroes/axe-animado-v01.webp?art=eight-v1')}
 .painted-portrait[data-class="bow"]{background-image:url('../assets/art/heroes/bow-animado-v01.webp?art=eight-v1')}
 .painted-portrait[data-class="staff"]{background-image:url('../assets/art/heroes/staff-animado-v01.webp?art=eight-v1')}

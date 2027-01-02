@@ -1,0 +1,130 @@
+/* Escena inmersiva a pantalla completa, con controles flotantes sin marco. */
+.camp-sr-only{position:absolute!important;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+body.choosing-hero #menu-screen{padding:0;background:#080b16;overflow:hidden;scrollbar-gutter:auto}
+body.choosing-hero #menu-screen>.menu-card{width:100%;max-width:none;height:var(--mobile-height,100dvh);max-height:none;padding:0;margin:0;border:0;border-radius:0;background:#080b16;box-shadow:none;overflow:hidden;scrollbar-gutter:auto}
+body.choosing-hero #menu-screen>.menu-card>h1,body.choosing-hero #menu-screen>.menu-card>.prototype-eyebrow{display:none}
+#menu-weapons{height:100%;overflow:hidden;padding:0;scrollbar-gutter:auto}
+.camp-selection{--camp-accent:#dfb979;position:relative;isolation:isolate;width:100%;height:100%;min-height:100%;overflow:hidden;background:#090d19;color:#f8e4ca;text-align:left}
+.camp-selection::before{content:"";position:absolute;inset:0;z-index:-1;background:url('../assets/ui/camp-selection/forest.webp?v=fe3e23c05572') center/cover no-repeat}
+.camp-selection[data-accent="hunter"]{--camp-accent:#b8c88d}.camp-selection[data-accent="arcane"]{--camp-accent:#c5a5f2}.camp-selection[data-accent="ember"]{--camp-accent:#f0b174}.camp-selection[data-accent="soul"]{--camp-accent:#a9d2b5}
+.camp-selection,.camp-selection *{box-sizing:border-box}
+.camp-scene-wrap{position:absolute;inset:0;overflow:hidden;width:100%;height:100%}
+.camp-scene{position:absolute;left:50%;top:0;width:max(100%,calc(var(--mobile-height,100dvh)*1.77683));aspect-ratio:1672/941;transform:translateX(-50%);isolation:isolate;overflow:hidden}
+.camp-background,.camp-foreground{position:absolute;inset:0;background:url('../assets/ui/camp-selection/forest.webp?v=fe3e23c05572') center/100% 100% no-repeat;pointer-events:none}
+.camp-background{z-index:0}.camp-foreground{z-index:5;transform-origin:50% 90%;transform:scale(.494);background-image:url('../assets/ui/camp-selection/fire.webp?v=fe3e23c05572')}
+.camp-heroes{position:absolute;inset:0;z-index:2}
+.camp-hero{--hero-x:15%;--hero-bottom:7%;--hero-height:60%;--hero-ratio:.75;position:absolute;left:var(--hero-x);bottom:var(--hero-bottom);height:var(--hero-height);width:auto;aspect-ratio:var(--hero-ratio);transform:translateX(-50%);padding:0;border:0;background:transparent;box-shadow:none;outline:none;cursor:pointer;touch-action:manipulation;color:#e4ceaa;-webkit-tap-highlight-color:transparent}
+.camp-hero--staff{--hero-x:32%;--hero-bottom:9%;--hero-height:59%}.camp-hero--axe{--hero-x:68%;--hero-bottom:9%;--hero-height:60%}.camp-hero--necro{--hero-x:85%;--hero-bottom:8%;--hero-height:66%}
+.camp-hero{pointer-events:none}.camp-hit{position:absolute;left:20%;width:60%;height:66%;bottom:2%;pointer-events:auto}.camp-hero.is-selected .camp-hit{height:92%}.camp-hero .camp-name{pointer-events:auto}
+.camp-hero-art{position:absolute;inset:0;background-size:0 0;background-repeat:no-repeat;pointer-events:none}
+.camp-hero--bow .camp-hero-art{background-image:url('../assets/ui/camp-selection/bow.webp?v=fe3e23c05572')}.camp-hero--staff .camp-hero-art{background-image:url('../assets/ui/camp-selection/staff.webp?v=fe3e23c05572')}.camp-hero--axe .camp-hero-art{background-image:url('../assets/ui/camp-selection/axe.webp?v=fe3e23c05572')}.camp-hero--necro .camp-hero-art{background-image:url('../assets/ui/camp-selection/necro.webp?v=fe3e23c05572')}
+.camp-ground{position:absolute;width:42%;height:9%;left:29%;bottom:1%;border:1px solid transparent;border-radius:50%;background:radial-gradient(ellipse,#0007,transparent 70%);transition:background .2s,border-color .2s}
+.camp-name{position:absolute;left:50%;bottom:10%;transform:translateX(-50%);z-index:8;min-width:70px;padding:5px 10px;border:1px solid transparent;border-radius:0;background:transparent;text-shadow:0 2px 4px #000,0 0 10px #000;color:#e2c8a6;font:700 clamp(12.15px,1.2825vw,17.55px)/1.3 'Segoe UI',sans-serif;-webkit-text-stroke:1px #000;paint-order:stroke fill;letter-spacing:.02em;white-space:nowrap;transition:color .2s,border-color .2s,background .2s;pointer-events:none}
+.camp-hero:focus-visible .camp-name{outline:2px solid #ffe1a1;outline-offset:3px}
+.camp-hero.is-selected{z-index:4}.camp-hero.is-selected .camp-ground{border-color:#e7bb6b99;background:radial-gradient(ellipse,#ffd57133,transparent 70%);box-shadow:0 0 18px #e0a54933}
+.camp-hero.is-selected .camp-name{color:#ffe6ba;border-color:transparent;background:transparent;text-shadow:0 0 9px #ffbd55,0 2px 5px #000}
+.camp-pose{position:absolute;inset:0;background-image:inherit;background-size:400% 100%;background-repeat:no-repeat;opacity:0;pointer-events:none}
+.camp-pose[data-pose="0"]{background-position:0% 100%;opacity:1}.camp-pose[data-pose="1"]{background-position:33.333333% 100%}.camp-pose[data-pose="2"]{background-position:66.666667% 100%}.camp-pose[data-pose="3"]{background-position:100% 100%}
+.camp-hero.is-standing .camp-pose[data-pose="0"]{opacity:0}.camp-hero.is-standing .camp-pose[data-pose="3"]{opacity:1}
+.camp-hero.is-changing .camp-pose{will-change:opacity}
+.camp-embers{position:absolute;z-index:6;left:47%;top:73%;width:6%;height:15%;pointer-events:none}.camp-embers i{position:absolute;width:3px;height:3px;bottom:0;left:40%;background:#ffcb75;box-shadow:0 0 5px #ff7b3c;animation:camp-ember 4s linear infinite}.camp-embers i:nth-child(2){left:70%;animation-delay:-1.3s}.camp-embers i:nth-child(3){left:20%;animation-delay:-2.4s}.camp-embers i:nth-child(4){left:55%;animation-delay:-3s;width:2px}.camp-embers i:nth-child(5){left:80%;animation-delay:-.5s;width:2px}
+@keyframes camp-ember{0%{transform:translate(0,0);opacity:0}15%{opacity:.85}100%{transform:translate(-18px,-120px);opacity:0}}
+
+.camp-footer{position:absolute;z-index:8;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(1080px,calc(100% - 40px));padding:0;min-height:0;background:transparent;border:0;box-shadow:none;text-shadow:0 2px 4px #000,0 0 9px #000}
+.camp-selected-copy h3{font:normal 22px/1.2 Georgia,serif;color:var(--camp-accent);text-align:center;margin:0 0 12px}
+.camp-eyebrow{display:block;margin-bottom:5px;color:#ab9c88;font:600 9px/1.4 'Segoe UI',sans-serif;letter-spacing:1.4px}
+.camp-hero-controls{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(200px,1fr) minmax(170px,.8fr);gap:18px;align-items:end}
+.camp-hero-controls[hidden]{display:none}
+.camp-skills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;list-style:none;margin:0;padding:0}
+.camp-skills li{min-width:0}
+.camp-skill,.camp-difficulty .diff-btn,.camp-enter{min-height:48px;border:1px solid #c6a97455;border-radius:5px;background:#100e1b55;color:#ecdbbf;cursor:pointer;transition:background .15s,border-color .15s}
+#camp-selection .camp-skill{display:flex;align-items:center;gap:7px;width:100%;margin:0;padding:7px;text-align:left;box-shadow:none}
+.camp-skill .ability-art{width:30px;height:30px;flex:0 0 30px;border-radius:5px}
+.camp-skill strong{display:block;font:600 11px/1.3 'Segoe UI',sans-serif;overflow-wrap:anywhere}.camp-skill small{display:block;font:9px/1.3 'Segoe UI',sans-serif;color:#a69ba9;margin-top:3px}
+.camp-skill:hover,.camp-skill[aria-expanded="true"],.camp-difficulty .diff-btn:hover{background:#33273cbb;border-color:#d2ac6c}
+.camp-difficulty .diff-row{display:flex;gap:6px;margin:0;padding:0;background:none;border:0}
+.camp-difficulty .diff-btn{flex:1;min-width:0;margin:0;padding:8px;font:11px/1.3 'Segoe UI',sans-serif;letter-spacing:0}
+.camp-difficulty .diff-btn.active{border-color:#e0b975;background:#4d342866;color:#ffe1ac;box-shadow:inset 0 0 0 1px #d9b47a22}
+#camp-selection .camp-enter{width:100%;margin:0;padding:9px 14px;font:600 12px/1.3 'Segoe UI',sans-serif;background:linear-gradient(#a63d2dcc,#6c2026bb);border-color:#cf915d;letter-spacing:0;box-shadow:inset 0 1px #ffe0a333}
+#camp-selection .camp-enter:disabled{opacity:.55;cursor:default}
+#camp-selection .camp-help{margin:12px 0 0;text-align:center;color:#9a8f9c;font:10px/1.5 'Segoe UI',sans-serif}
+#camp-selection .camp-skill-detail{margin:10px 0 0;padding:9px 12px;border:1px solid #8d735344;border-radius:6px;background:#19172588;color:#d3c5b5;font:12px/1.6 'Segoe UI',sans-serif;text-align:center}
+.camp-options-toggle{position:fixed;z-index:12;top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid transparent;border-radius:50%;background:#11132155;color:#e5c88c;font:26px/1 'Segoe UI',sans-serif;cursor:pointer;box-shadow:0 3px 16px #0004}
+.camp-options-toggle:hover,.camp-options-toggle[aria-expanded="true"]{background:#362638dd;border-color:#e3b975}
+.camp-options{position:fixed;z-index:13;top:max(68px,calc(env(safe-area-inset-top) + 52px));left:max(16px,env(safe-area-inset-left));width:min(300px,calc(100vw - 32px));max-height:calc(var(--mobile-height,100dvh) - 84px);overflow:auto;padding:14px;border:1px solid #b2935d88;border-radius:10px;background:#10121bf2;box-shadow:0 12px 36px #0008}
+.camp-options[hidden]{display:none}.camp-options-heading{display:flex;align-items:center;justify-content:space-between;color:#e5c88c;font:18px Georgia,serif;margin-bottom:10px}
+.camp-options-close{display:grid;place-items:center;width:32px;height:32px;border:1px solid #8e745455;border-radius:5px;background:transparent;color:#ddc9a8;font-size:22px;cursor:pointer}
+.camp-menu-tools{display:grid;gap:7px}
+#camp-selection .camp-menu-tools .btn{display:flex;align-items:center;gap:9px;min-width:0;min-height:40px;width:100%;margin:0;padding:9px 11px;border:1px solid #a0875d55;border-radius:6px;background:#1c1b2988;box-shadow:none;font:12px/1.4 'Segoe UI',sans-serif;letter-spacing:0;color:#d6bfa5;text-align:left}
+#camp-selection .camp-menu-tools .btn:hover{background:#343042;color:#ffe2ac;border-color:#c3a06a}
+#camp-selection .camp-menu-tools #btn-graphics .button-copy{flex:1}#camp-selection .camp-menu-tools #btn-graphics small{display:block;font-size:10px;color:#b2a89f;margin-top:1px}
+#camp-selection .graphics-settings{margin:0;padding:10px;border:1px solid #a0875d55;border-radius:6px;background:#10131ee6;min-width:0}
+#camp-selection .graphics-settings[hidden]{display:none}#camp-selection .graphics-settings label{display:block;margin-bottom:7px;font-size:11px}
+#camp-selection .camp-menu-tools select{width:100%;min-height:38px;font-size:12px;background:#1b1c2b;color:#f0d9b7;border:1px solid #a0875d88;border-radius:5px;padding:6px}
+#camp-selection #menu-quality-description{font:10px/1.5 'Segoe UI',sans-serif;color:#b9afa5;margin:8px 0 0}
+#camp-selection .camp-record{margin:12px 0 0;padding-top:10px;border-top:1px solid #a0875d33;color:#a99b8a;font:11px/1.5 'Segoe UI',sans-serif}.camp-record strong{float:right;color:#eac88f}
+.camp-selection button:not(.camp-hero):focus-visible{outline:2px solid #ffe1a1;outline-offset:3px}
+@media(max-width:700px) and (orientation:portrait){
+ .camp-selection::before{background-size:auto 140%;background-position:center bottom;filter:brightness(.6)}
+ .camp-scene{width:100%;top:22%;overflow:visible;mask-image:linear-gradient(to bottom,transparent,#000 4%,#000 90%,transparent)}.camp-background{mask-image:linear-gradient(to bottom,#000 0%,#000 75%,transparent 100%)}
+ .camp-heroes{inset:0}.camp-hero--staff{--hero-height:59%}
+ .camp-footer{width:calc(100% - 32px);bottom:max(22px,env(safe-area-inset-bottom))}.camp-hero-controls{grid-template-columns:1fr;gap:12px}.camp-selected-copy h3{font-size:22px}.camp-skills{gap:6px}.camp-name{font-size:12.15px;min-width:54px;padding:5px}
+ #camp-selection .camp-skill{min-height:58px;flex-direction:column;text-align:center;gap:4px}.camp-skill small{font-size:8px}.camp-skill strong{font-size:10px}.camp-skill .ability-art{width:28px;height:28px}.camp-skill-detail{font-size:11px}.camp-help{display:none}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .camp-scene{width:100%;height:100%;aspect-ratio:auto}.camp-heroes{inset:0}.camp-hero--staff{--hero-height:59%}.camp-footer{width:calc(100% - 32px);bottom:max(9px,env(safe-area-inset-bottom))}.camp-selected-copy h3{font-size:16px;margin-bottom:6px}.camp-hero-controls{grid-template-columns:minmax(0,1.6fr) minmax(170px,1fr) minmax(140px,.8fr);gap:10px}.camp-eyebrow{font-size:8px;margin-bottom:3px}.camp-skill,.camp-difficulty .diff-btn,#camp-selection .camp-enter{min-height:38px}#camp-selection .camp-skill{padding:5px;flex-direction:row;text-align:left}.camp-skill .ability-art{width:24px;height:24px;flex-basis:24px}.camp-skill strong{font-size:9px}.camp-skill small,#camp-selection .camp-help{display:none}.camp-name{font-size:10.8px;min-width:52px;padding:3px}.camp-options-toggle{width:38px;height:38px;font-size:23px;top:10px;left:10px}.camp-options{top:56px;left:10px}
+}
+body[data-cover-quality="light"] .camp-selection::before,body[data-cover-quality="light"] .camp-background{background-image:url('../assets/ui/camp-selection/forest-light.webp?v=fe3e23c05572')}
+body[data-cover-quality="light"] .camp-hero--bow .camp-hero-art{background-image:url('../assets/ui/camp-selection/bow-light.webp?v=fe3e23c05572')}
+body[data-cover-quality="light"] .camp-hero--staff .camp-hero-art{background-image:url('../assets/ui/camp-selection/staff-light.webp?v=fe3e23c05572')}
+body[data-cover-quality="light"] .camp-hero--axe .camp-hero-art{background-image:url('../assets/ui/camp-selection/axe-light.webp?v=fe3e23c05572')}
+body[data-cover-quality="light"] .camp-hero--necro .camp-hero-art{background-image:url('../assets/ui/camp-selection/necro-light.webp?v=fe3e23c05572')}
+body[data-cover-quality="high"] .camp-selection::before,body[data-cover-quality="high"] .camp-background{background-image:url('../assets/ui/camp-selection/forest-high.webp?v=fe3e23c05572')}
+body[data-cover-quality="high"] .camp-hero--bow .camp-hero-art{background-image:url('../assets/ui/camp-selection/bow-high.webp?v=fe3e23c05572')}
+body[data-cover-quality="high"] .camp-hero--staff .camp-hero-art{background-image:url('../assets/ui/camp-selection/staff-high.webp?v=fe3e23c05572')}
+body[data-cover-quality="high"] .camp-hero--axe .camp-hero-art{background-image:url('../assets/ui/camp-selection/axe-high.webp?v=fe3e23c05572')}
+body[data-cover-quality="high"] .camp-hero--necro .camp-hero-art{background-image:url('../assets/ui/camp-selection/necro-high.webp?v=fe3e23c05572')}
+@media(prefers-reduced-motion:reduce){.camp-hero-art,.camp-hero.is-selected .camp-hero-art,.camp-hero.is-sitting .camp-hero-art{animation:none!important}.camp-embers{display:none}}
+body:not(.choosing-hero) .camp-background,body:not(.choosing-hero) .camp-foreground,body:not(.choosing-hero) .camp-hero-art{background-image:none}
+
+body:not(.choosing-hero) .camp-selection::before{background-image:none}
+
+/* Los pies permanecen registrados con las rocas de la ilustración. */
+.camp-selection[data-selected] .camp-selected-copy{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.camp-footer .camp-eyebrow,#camp-selection[data-selected] .camp-help{display:none}
+@media(max-height:500px) and (orientation:landscape){.camp-footer{bottom:max(4px,env(safe-area-inset-bottom))}.camp-skill,.camp-difficulty .diff-btn,#camp-selection .camp-enter{min-height:34px}#camp-selection .camp-skill{padding:4px}.camp-name{bottom:16%}}
+
+/* Recuadro flotante del mismo tono translúcido que el HUD de la partida. */
+.camp-selection[data-selected] .camp-footer{padding:12px 14px;border:1px solid #a1785588;border-radius:12px;background:rgba(24,17,30,.64);box-shadow:inset 0 1px #f0c38e12,0 5px 20px #0004}
+.camp-selection[data-selected] .camp-footer .camp-eyebrow{display:block;color:#d3b997;text-shadow:0 1px 3px #000}
+@media(max-width:700px) and (orientation:portrait){.camp-selection[data-selected] .camp-footer{padding:14px}}
+@media(max-height:500px) and (orientation:landscape){.camp-selection[data-selected] .camp-footer{padding:7px 9px;border-radius:9px}.camp-selection[data-selected] .camp-footer .camp-eyebrow{font-size:7px;margin-bottom:3px}}
+
+.camp-audio-settings{margin-top:14px;padding-top:12px;border-top:1px solid #a0875d33}
+.camp-audio-settings h3{margin:0 0 9px;font:600 11px/1.4 'Segoe UI',sans-serif;color:#d6bfa5}
+#camp-options #audio-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:6px;position:relative;z-index:auto;width:100%}
+#camp-options #audio-controls>button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:100%;min-width:0;height:60px;min-height:60px;margin:0;padding:7px;border:1px solid #a0875d66;border-radius:7px;background:#241d2b88;font-size:20px;color:#edcf9e}
+#camp-options #sound-btn::after{content:'Sonido'}#camp-options #music-mute-btn::after{content:'Música'}#camp-options #volume-btn::after{content:'Volumen'}
+#camp-options #audio-controls>button::after{font:11px/1.2 'Segoe UI',sans-serif;color:#dfcfbb}
+#camp-options #audio-controls>button[aria-pressed="true"]{opacity:.65;background:#16121f}
+#camp-options #audio-controls #fullscreen-btn{display:none}
+#camp-options #audio-controls #volume-panel{position:static;grid-column:1/-1;inset:auto;transform:none;width:100%;max-width:none;max-height:none;margin:4px 0 0;padding:12px 8px;border:1px solid #a0875d44;border-radius:7px;background:#16121c77;box-shadow:none;overflow:visible}
+#camp-options #volume-panel label{font:11px/1.5 'Segoe UI',sans-serif}#camp-options #volume-panel input{min-height:28px}
+#camp-options #music-track{font:10px/1.5 'Segoe UI',sans-serif;color:#a99b8a;margin-bottom:0}
+
+/* El quinto héroe es un adelanto estático: no entra en la selección jugable. */
+.camp-upcoming{position:absolute;z-index:2;left:50%;bottom:9.78%;height:54%;aspect-ratio:.75;transform:translateX(-50%);pointer-events:auto;cursor:default}
+.camp-upcoming-art{position:absolute;inset:0;background:url('../assets/ui/camp-selection/doctor.webp?v=fe3e23c05572') center bottom/contain no-repeat}
+.camp-upcoming-copy{position:absolute;z-index:7;left:50%;top:80.5%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;min-width:116px;padding:7px 10px;border:1px solid #b7965b66;border-radius:6px;background:#171222c9;color:#e6cfaa;text-align:center;pointer-events:none;text-shadow:0 1px 3px #000}
+.camp-upcoming-copy span{font:600 clamp(10px,1.1vw,16px)/1.25 Georgia,serif}.camp-upcoming-copy strong{font:600 clamp(8px,.7vw,10px)/1.3 'Segoe UI',sans-serif;color:#f2cd79;text-transform:uppercase;letter-spacing:1px}
+body[data-cover-quality="light"] .camp-upcoming-art{background-image:url('../assets/ui/camp-selection/doctor-light.webp?v=fe3e23c05572')}
+body[data-cover-quality="high"] .camp-upcoming-art{background-image:url('../assets/ui/camp-selection/doctor-high.webp?v=fe3e23c05572')}
+body:not(.choosing-hero) .camp-upcoming-art{background-image:none}
+@media(max-width:700px) and (orientation:portrait){.camp-upcoming-copy{min-width:74px;gap:2px;padding:4px 5px}.camp-upcoming-copy span{font-size:9px}.camp-upcoming-copy strong{font-size:6px;letter-spacing:.35px}.camp-hero .camp-name{font-size:10.8px;min-width:42px;padding:4px 2px}}
+@media(max-height:500px) and (orientation:landscape){.camp-upcoming-copy{top:72%;min-width:96px;gap:2px;padding:4px 7px}.camp-upcoming-copy span{font-size:10px}.camp-upcoming-copy strong{font-size:7px;letter-spacing:.6px}}
+
+body[data-cover-quality="light"] .camp-foreground{background-image:url('../assets/ui/camp-selection/fire-light.webp?v=fe3e23c05572')}
+
+body[data-cover-quality="high"] .camp-foreground{background-image:url('../assets/ui/camp-selection/fire-high.webp?v=fe3e23c05572')}
+
+body:not(.choosing-hero) .camp-foreground{background-image:none}

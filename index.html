@@ -9,15 +9,16 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <meta name="marea-build" content="5e393422133a" />
+  <meta name="marea-build" content="fe3e23c05572" />
   <meta name="marea-visual-profile" content="light" />
   <title>Mareas Infernales · El abismo despierta</title>
-  <link rel="stylesheet" href="css/estilos.css?v=8217e0a98454" />
-  <link rel="stylesheet" href="css/interfaz.css?v=5e393422133a" />
+  <link rel="stylesheet" href="css/estilos.css?v=fe3e23c05572" />
+  <link rel="stylesheet" href="css/interfaz.css?v=fe3e23c05572" />
+  <link rel="stylesheet" href="css/character-selection.css?v=fe3e23c05572" />
   <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
 
-<body class="in-menu">
+<body class="in-menu choosing-hero">
   <div id="game-wrap">
     <canvas id="scene-3d" aria-label="Arena tridimensional"></canvas>
     <canvas id="game"></canvas>
@@ -35,17 +36,6 @@
         <button id="dbg-goblin" type="button">Invocar duende del tesoro</button>
         <button id="dbg-level" type="button">+ Nivel</button>
         <button id="dbg-skelhp" type="button" aria-pressed="false">Vida esqueletos</button>
-        <label for="dbg-hero-style">Personajes · prueba local</label>
-        <select id="dbg-hero-style" aria-label="Acabado de personajes">
-          <option value="painted">Dibujo animado · 2.5D</option>
-          <option value="illustration">Modelo 3D pintado</option>
-          <option value="original">Aspecto anterior</option>
-        </select>
-        <label for="dbg-enemy-style">Enemigos · prueba local</label>
-        <select id="dbg-enemy-style" aria-label="Acabado de enemigos">
-          <option value="painted">Enemigos y jefes ilustrados</option>
-          <option value="original">Modelos 3D anteriores</option>
-        </select>
         <label for="dbg-map-select">Escenarios</label>
         <select id="dbg-map-select" aria-label="Escenario de prueba"></select>
         <button id="dbg-map-preview" type="button">Ver escenario</button>
@@ -82,21 +72,8 @@
 
     <!-- HUD -->
     <div id="hud">
-      <div class="hud-top">
-        <div></div><!-- hueco: Nivel/Vida/Exp ahora estan abajo (#dock), junto a las habilidades -->
-
-        <div class="panel tide-panel">
-          <div id="tide-timer">OLEADA 1</div>
-          <div class="wave-progress-label" id="wave-progress">0 / 0
-          </div>
-          <div class="ash"><span class="ability-art support-art" data-icon="cenizas" aria-hidden="true"></span><span id="ash-txt">0</span><span
- class="ash-label"             >cenizas</span></div>
-          <button id="inv-btn"><span class="inventory-icon" aria-hidden="true"></span>Inventario (I/F)</button>
-        </div>
-
+      <div id="combat-stats" aria-label="Estadísticas de combate">
         <div class="panel hud-summary">
-          <div class="stat-row stat-row-end"><span class="stat-label">Oleada</span><b class="text-ember" id="wave-txt"
-             >1</b></div>
           <div class="stat-row stat-row-end"><span class="stat-label">Bajas</span><b
               id="kills-txt">0</b></div>
           <div class="stat-row stat-row-end"><span class="stat-label">Mejoras</span><b
@@ -107,70 +84,75 @@
           <div class="stat-row stat-row-end" title="Daño efectivo (sin sobreataque) de los últimos 15 s ÷ 15"><span class="stat-label">DPS</span><b class="text-fire" id="dps-txt"
              >0</b></div>
         </div>
-      </div>
-
-      <div id="combat-stats" aria-label="Estadísticas de combate"></div>
-      <div class="hud-bottom">
-        <div id="hud-left">
-          <div id="dock-status">
-            <div class="dock-wave"><span>Oleada</span><span id="dock-wave-value"></span></div>
-            <div id="dock-stage-status"></div>
-          </div>
-          <div id="loot-feed"></div>
-        </div>
-        <!-- Dock inferior estilo Diablo: orbe de vida a la izquierda; a la derecha, barra de experiencia
-             (con el nivel) encima de las habilidades. Los ids hp-fill/hp-txt/xp-fill/xp-txt/level-txt los usa updateHud(). -->
-        <div id="dock">
-          <div id="hp-orb" title="Vida">
-            <div id="hp-fill"></div>
-            <div class="orb-shine"></div>
-            <div id="hp-txt" class="orb-label"></div>
-          </div>
-          <div id="dock-main">
-            <div id="necro-souls" class="bar" hidden aria-live="polite" title="Esqueletos: cuenta / límite">
-              <div class="fill" id="necro-fill"></div>
-              <div class="label" id="necro-txt"></div>
-            </div>
-            <div id="xp-row">
-              <div id="level-badge" title="Nivel"><small>Nv</small><b id="level-txt">1</b></div>
-              <div class="bar" id="xp-bar" title="Experiencia">
-                <div class="fill" id="xp-fill"></div>
-                <div class="label" id="xp-txt"></div>
-              </div>
-            </div>
-            <div id="dash-status"></div>
-            <div id="skills-bar">
-              <div class="skill" id="skill-0">
-                <div class="skill-icon"></div>
-                <div class="skill-cd"></div>
-                <span class="skill-state"></span>
-                <div class="skill-name"></div>
-              </div>
-              <div class="skill" id="skill-1">
-                <div class="skill-icon"></div>
-                <div class="skill-cd"></div>
-                <span class="skill-state"></span>
-                <div class="skill-name"></div>
-              </div>
-              <div class="skill" id="skill-2">
-                <div class="skill-icon"></div>
-                <div class="skill-cd"></div>
-                <span class="skill-state"></span>
-                <div class="skill-name"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div id="hud-br">
           <details id="controls-help">
           <summary>Controles</summary>
           <div id="controls-hint">
             <kbd>W A S D</kbd> / flechas — mover<br />
             <kbd>ratón</kbd> apunta — ataques automáticos<br />
             <kbd>Espacio</kbd> esquive — <kbd>E</kbd> cofre / portal<br />
-            <kbd>I/F</kbd> inventario — <kbd>Esc</kbd> menú
+            <kbd>I/F</kbd> inventario — <kbd>Esc / P</kbd> pausa
           </div>
           </details>
+      </div>
+      <div class="hud-bottom">
+        <div id="player-hud">
+          <div id="hud-left">
+            <div id="dock-status">
+              <div class="dock-wave"><span>Oleada</span><span id="dock-wave-value"><b class="text-ember" id="wave-txt">1</b></span></div>
+              <div class="ash"><span class="ability-art support-art" data-icon="cenizas" aria-hidden="true"></span><span id="ash-txt">0</span><span class="ash-label">cenizas</span></div>
+              <div id="dock-stage-status">
+                <div id="tide-timer">OLEADA 1</div>
+                <div class="wave-progress-label" id="wave-progress">0 / 0</div>
+              </div>
+            </div>
+          </div>
+          <div id="dock">
+            <div id="hp-orb" title="Vida">
+              <div id="hp-fill"></div>
+              <div class="orb-shine"></div>
+              <div id="hp-txt" class="orb-label"></div>
+            </div>
+            <div id="dock-main">
+              <div id="necro-souls" class="bar" hidden aria-live="polite" title="Esqueletos: cuenta / límite">
+                <div class="fill" id="necro-fill"></div>
+                <div class="label" id="necro-txt"></div>
+              </div>
+              <div id="xp-row">
+                <div id="level-badge" title="Nivel"><small>Nv</small><b id="level-txt">1</b></div>
+                <div class="bar" id="xp-bar" title="Experiencia">
+                  <div class="fill" id="xp-fill"></div>
+                  <div class="label" id="xp-txt"></div>
+                </div>
+              </div>
+              <div id="dash-status"></div>
+              <div id="skills-bar">
+                <div class="skill" id="skill-0">
+                  <div class="skill-icon"></div>
+                  <div class="skill-cd"></div>
+                  <span class="skill-state"></span>
+                  <div class="skill-name"></div>
+                </div>
+                <div class="skill" id="skill-1">
+                  <div class="skill-icon"></div>
+                  <div class="skill-cd"></div>
+                  <span class="skill-state"></span>
+                  <div class="skill-name"></div>
+                </div>
+                <div class="skill" id="skill-2">
+                  <div class="skill-icon"></div>
+                  <div class="skill-cd"></div>
+                  <span class="skill-state"></span>
+                  <div class="skill-name"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="inventory-anchor">
+            <button id="inv-btn"><span class="inventory-icon" aria-hidden="true"></span>Inventario (I/F)</button>
+          </div>
+        </div>
+        <div id="loot-feed"></div>
+        <div id="hud-br">
           <button id="pause-btn" title="Pausa" aria-label="Pausa">⏸</button>
           <div id="audio-controls">
             <button id="sound-btn" title="Silenciar sonido" aria-label="Silenciar sonido" aria-pressed="false">🔊</button>
@@ -216,16 +198,16 @@
         <div class="prototype-eyebrow"><span></span> EL ABISMO DESPIERTA <span></span></div>
         <h1><span class="title-prefix">Mareas</span> <span class="title-main">Infernales</span><span class="version-mark">2.0</span></h1>
 
-        <!-- HOME view -->
-        <div class="menu-view" id="menu-home">
-          <div class="home-grid">
-            <div class="home-main">
-              <p class="big">La marea vuelve a reclamar sus almas.</p>
-              <p class="prototype-note">Cuatro héroes ante el abismo. Elegí tu camino, dominá la arena y sobreviví al infierno.</p>
-              <div class="menu-buttons">
-                <button class="btn" id="btn-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8 10-8 10L4 12Z"/><path d="m10 8 6 4-6 4Z"/></svg><span class="button-copy">Jugar<small>Elegí a tu héroe</small></span><span class="button-arrow" aria-hidden="true">→</span></button>
-                <button class="btn btn-sec" id="btn-how"><span class="nav-symbol" aria-hidden="true">◇</span> Cómo jugar <span class="button-arrow" aria-hidden="true">→</span></button>
-                <button class="btn btn-sec" id="btn-scores"><span class="ability-art support-art" data-icon="trofeo" aria-hidden="true"></span> Puntuaciones <span class="button-arrow" aria-hidden="true">→</span></button>
+        <!-- Character selection: the approved cover, separated into animated layers. -->
+        <div class="menu-view" id="menu-weapons">
+          <section class="camp-selection" id="camp-selection" aria-labelledby="camp-title">
+            <h2 id="camp-title" class="camp-sr-only">Elegí tu héroe en la fogata</h2>
+            <button type="button" id="camp-options-toggle" class="camp-options-toggle" aria-label="Abrir opciones del juego" aria-expanded="false" aria-controls="camp-options">⚙</button>
+            <div id="camp-options" class="camp-options" hidden>
+              <div class="camp-options-heading"><span>Opciones</span><button type="button" class="camp-options-close" aria-label="Cerrar opciones">×</button></div>
+              <nav class="camp-menu-tools" aria-label="Opciones del juego">
+                <button class="btn btn-sec" id="btn-how" type="button">Cómo jugar</button>
+                <button class="btn btn-sec" id="btn-scores" type="button">Puntuaciones</button>
                 <button class="btn btn-sec" id="btn-graphics" aria-expanded="false" aria-controls="menu-graphics-settings"><span class="nav-symbol" aria-hidden="true">⚙</span><span class="button-copy">Gráficos<small id="menu-quality-label">Calidad de imagen</small></span><span class="button-arrow" aria-hidden="true">⌄</span></button>
                 <div class="graphics-settings" id="menu-graphics-settings" hidden>
                   <label for="menu-visual-quality">Calidad gráfica</label>
@@ -233,97 +215,56 @@
                   <p id="menu-quality-description" role="status">Ajustá la calidad según la fluidez de tu dispositivo.</p>
                 </div>
                 <button class="btn btn-sec touch-only" type="button" data-fullscreen>Pantalla completa</button>
+              </nav>
+              <section class="camp-audio-settings" aria-label="Sonido y música"><h3>Sonido y música</h3><div id="camp-audio-slot"></div></section>
+              <p class="camp-record">Mejor puntuación <strong id="menu-best">0</strong></p>
+            </div>
+            <div class="camp-scene-wrap">
+              <div class="camp-scene" aria-label="Los cinco héroes de Mareas Infernales junto a la fogata: cuatro disponibles y el médico brujo próximamente">
+                <div class="camp-background" aria-hidden="true"></div>
+                <div class="camp-heroes" role="group" aria-label="Héroes disponibles y próximos personajes">
+                  <button type="button" class="camp-hero camp-hero--bow" data-hero="bow" aria-label="Elegir Arquero" aria-pressed="false" tabindex="0">
+                    <span class="camp-ground" aria-hidden="true"></span><span class="camp-hero-art" aria-hidden="true"><span class="camp-pose" data-pose="0"></span><span class="camp-pose" data-pose="1"></span><span class="camp-pose" data-pose="2"></span><span class="camp-pose" data-pose="3"></span></span><span class="camp-hit" aria-hidden="true"></span><span class="camp-name">Arquero</span>
+                  </button>
+                  <button type="button" class="camp-hero camp-hero--staff" data-hero="staff" aria-label="Elegir Mago" aria-pressed="false" tabindex="-1">
+                    <span class="camp-ground" aria-hidden="true"></span><span class="camp-hero-art" aria-hidden="true"><span class="camp-pose" data-pose="0"></span><span class="camp-pose" data-pose="1"></span><span class="camp-pose" data-pose="2"></span><span class="camp-pose" data-pose="3"></span></span><span class="camp-hit" aria-hidden="true"></span><span class="camp-name">Mago</span>
+                  </button>
+                  <div class="camp-upcoming" role="img" aria-label="Médico brujo. Próximamente en futuras actualizaciones." title="Médico brujo · Próximamente">
+                    <span class="camp-upcoming-art" aria-hidden="true"></span>
+                  </div>
+                  <button type="button" class="camp-hero camp-hero--axe" data-hero="axe" aria-label="Elegir Bárbaro" aria-pressed="false" tabindex="-1">
+                    <span class="camp-ground" aria-hidden="true"></span><span class="camp-hero-art" aria-hidden="true"><span class="camp-pose" data-pose="0"></span><span class="camp-pose" data-pose="1"></span><span class="camp-pose" data-pose="2"></span><span class="camp-pose" data-pose="3"></span></span><span class="camp-hit" aria-hidden="true"></span><span class="camp-name">Bárbaro</span>
+                  </button>
+                  <button type="button" class="camp-hero camp-hero--necro" data-hero="necro" aria-label="Elegir Nigromante" aria-pressed="false" tabindex="-1">
+                    <span class="camp-ground" aria-hidden="true"></span><span class="camp-hero-art" aria-hidden="true"><span class="camp-pose" data-pose="0"></span><span class="camp-pose" data-pose="1"></span><span class="camp-pose" data-pose="2"></span><span class="camp-pose" data-pose="3"></span></span><span class="camp-hit" aria-hidden="true"></span><span class="camp-name">Nigromante</span>
+                  </button>
+                </div>
+                <div class="camp-foreground" aria-hidden="true"></div>
+                <div class="camp-upcoming-copy" aria-hidden="true"><span>Médico brujo</span><strong>Próximamente</strong></div>
+                <div class="camp-embers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
               </div>
             </div>
-            <aside class="home-side">
-              <div class="home-party" aria-label="Arquero, mago, bárbaro y nigromante">
-                <span class="party-kicker">ELEGÍ TU LEGADO</span>
-                <div class="party-heroes" aria-hidden="true"><span class="painted-portrait" data-class="bow"></span><span class="painted-portrait" data-class="staff"></span><span class="painted-portrait" data-class="axe"></span><span class="painted-portrait" data-class="necro"></span></div>
-                <span class="party-caption">Cuatro héroes. Un santuario por defender.</span>
+            <footer class="camp-footer" id="camp-footer" aria-label="Tu personaje y dificultad">
+              <div class="camp-selected-copy" aria-live="polite" aria-atomic="true">
+                <p class="camp-sr-only" id="camp-role">Cuatro destinos. Una fogata.</p>
+                <h3 id="camp-hero-name">Elegí tu héroe</h3>
+                <p class="camp-sr-only" id="camp-hero-description">Tocá a un personaje de la ilustración. Se pondrá de pie y te mostrará sus habilidades.</p>
               </div>
-              <div class="infernal-emblem" aria-hidden="true">
-                <svg viewBox="0 0 240 260" fill="none"><defs><linearGradient id="seal-metal" x1="120" y1="5" x2="120" y2="250" gradientUnits="userSpaceOnUse"><stop stop-color="#f4d39a"/><stop offset=".5" stop-color="#916038"/><stop offset="1" stop-color="#382017"/></linearGradient><linearGradient id="seal-flame" x1="120" y1="50" x2="120" y2="213" gradientUnits="userSpaceOnUse"><stop stop-color="#ffb15c"/><stop offset=".5" stop-color="#d93a22"/><stop offset="1" stop-color="#6b1014"/></linearGradient></defs>
-                <path d="m120 12 81 49v112l-81 72-81-72V61Z" stroke="url(#seal-metal)" stroke-width="2"/><path d="m120 27 68 41v99l-68 60-68-60V68Z" stroke="#7c3d29"/>
-                <circle cx="120" cy="130" r="85" stroke="#6c3324"/><circle cx="120" cy="130" r="77" stroke="#87472b" stroke-dasharray="2 12" stroke-width="3"/>
-                <path d="M125 52c12 38-28 50-8 79 3-20 17-28 23-40 5 23 34 37 29 73-4 29-25 48-51 48-32 0-53-24-51-52 2-25 20-40 23-60 8 11 10 20 9 30 17-24 5-44 26-78Z" fill="url(#seal-flame)" stroke="#eaa561" stroke-width="1.5"/>
-                <path d="M123 139c-2 20 20 26 17 44-2 13-10 23-22 23-13 0-24-10-23-24 1-13 12-18 14-33 6 7 7 15 7 22 8-11 2-18 7-32Z" fill="#f4c078"/>
-                <path d="m120 2 5 9-5 9-5-9Zm0 234 5 9-5 13-5-13ZM26 125l9 5-9 5-9-5Zm188 0 9 5-9 5-9-5Z" fill="#b07b4c"/></svg>
-                <span>EL SANTUARIO CAERÁ.<br>VOS DECIDÍS CUÁNDO.</span>
+              <div class="camp-hero-controls" id="camp-hero-controls" hidden>
+                <div class="camp-arsenal"><span class="camp-eyebrow">HABILIDADES</span><ul class="camp-skills" id="camp-skills"></ul></div>
+                <div class="camp-difficulty"><span class="camp-eyebrow">DIFICULTAD</span>
+                  <div class="diff-row" role="group" aria-label="Dificultad">
+                    <button type="button" class="diff-btn" data-diff="easy" title="Enemigos y jefes menos resistentes">Fácil</button>
+                    <button type="button" class="diff-btn active" data-diff="normal" title="Dificultad normal">Normal</button>
+                    <button type="button" class="diff-btn" data-diff="hard" title="La marea más exigente">Difícil</button>
+                  </div>
+                </div>
+                <button class="btn camp-enter" id="hero-enter" data-weapon="" type="button" disabled>Elegí un personaje</button>
               </div>
-              <div class="best-box">
-                <div class="best-label">Mejor puntuación</div>
-                <div class="best-val" id="menu-best">0</div>
-              </div>
-              <div class="ctrl-col">
-                <div class="ctrl-title">Controles</div>
-                <div class="ctrl-row"><kbd>W A S D</kbd><span>moverse</span></div>
-                <div class="ctrl-row"><kbd>ratón</kbd><span>apuntar y orientar ataques</span></div>
-                <div class="ctrl-row"><kbd>Espacio</kbd><span>esquive (dash)</span></div>
-                <div class="ctrl-row"><kbd>E</kbd><span>abrir cofre cercano</span></div>
-                <div class="ctrl-row"><kbd>I/F</kbd><span>inventario (pausa)</span></div>
-                <div class="ctrl-row"><kbd>Esc</kbd><span>pausar / volver al menú</span></div>
-              </div>
-            </aside>
-          </div>
-        </div>
-
-        <!-- Weapon selection view -->
-        <div class="menu-view hidden" id="menu-weapons">
-          <h2>Elegí tu héroe</h2>
-          <p class="weapon-intro">Cuatro caminos hacia el mismo infierno. Elegí tu dificultad y entrá al santuario.</p>
-          <div class="diff-row" role="group" aria-label="Dificultad">
-            <span class="diff-label">Dificultad</span>
-            <button type="button" class="diff-btn" data-diff="easy" title="Bichos sin multiplicador de vida ni daño; jefes con 50 % menos de vida">Fácil</button>
-            <button type="button" class="diff-btn active" data-diff="normal" title="Bichos x5 de vida y x3 de daño; jefes con 30 % menos de vida">Normal</button>
-            <button type="button" class="diff-btn" data-diff="hard" title="La dificultad original: bichos x15 de vida y x5 de daño">Difícil</button>
-          </div>
-          <div class="weapon-grid">
-            <article class="weapon-card">
-              <div class="weapon-icon painted-portrait" data-class="bow" aria-hidden="true"></div>
-              <h3>Arquero</h3>
-              <p>A distancia: flechas rápidas, golpes críticos y vida equilibrada.</p>
-              <ul>
-                <li>Flecha: disparo constante</li>
-                <li>Abanico: ráfaga en cono</li>
-                <li>Devastación: atraviesa todo</li>
-              </ul>
-              <button class="btn weapon-start" data-weapon="bow">Jugar con arco</button>
-            </article>
-            <article class="weapon-card">
-              <div class="weapon-icon painted-portrait" data-class="staff" aria-hidden="true"></div>
-              <h3>Mago</h3>
-              <p>Frágil y de largo alcance, con meteoritos y esquiva en parpadeo.</p>
-              <ul>
-                <li>Orbe arcano: proyectil guiado</li>
-                <li>Salva arcana: abanico de orbes</li>
-                <li>Meteorito: explosión de área</li>
-              </ul>
-              <button class="btn weapon-start" data-weapon="staff">Jugar con bastón</button>
-            </article>
-            <article class="weapon-card">
-              <div class="weapon-icon painted-portrait" data-class="axe" aria-hidden="true"></div>
-              <h3>Bárbaro</h3>
-              <p>Cuerpo a cuerpo y muy resistente, pero más lento.</p>
-              <ul>
-                <li>Tajo: barrido que crece con el daño</li>
-                <li>Hacha arrojadiza: hace sangrar</li>
-                <li>Golpe sísmico: onda de área</li>
-              </ul>
-              <button class="btn weapon-start" data-weapon="axe">Jugar con hacha</button>
-            </article>
-            <article class="weapon-card">
-              <div class="weapon-icon painted-portrait" data-class="necro" aria-hidden="true"></div>
-              <h3>Nigromante</h3>
-              <p>Magia oscura, esqueletos aliados y un aura de veneno acumulable.</p>
-              <ul>
-                <li>Siega espectral: barrido en arco</li>
-                <li>Hueste: invoca arqueros espectrales</li>
-                <li>Aura pestilente: veneno que se acumula</li>
-              </ul>
-              <button class="btn weapon-start" data-weapon="necro">Jugar con nigromante</button>
-            </article>
-          </div>
-          <button class="btn btn-sec menu-back" data-back>← Volver</button>
+              <p class="camp-skill-detail" id="camp-skill-detail" role="status" hidden></p>
+              <p class="camp-help">Tocá un personaje para elegirlo. Podés consultar sus habilidades pulsando sus botones.</p>
+            </footer>
+          </section>
         </div>
 
         <!-- HOW TO PLAY view -->
@@ -399,7 +340,7 @@
                 <div class="ctrl-row"><kbd>Espacio</kbd><span>esquive (dash)</span></div>
                 <div class="ctrl-row"><kbd>E</kbd><span>abrir cofre cercano</span></div>
                 <div class="ctrl-row"><kbd>I/F</kbd><span>inventario (pausa)</span></div>
-                <div class="ctrl-row"><kbd>Esc</kbd><span>pausar / volver al menú</span></div>
+                <div class="ctrl-row"><kbd>Esc / P</kbd><span>pausar / reanudar</span></div>
               </div>
               <div class="ctrl-col touch-only">
                 <div class="ctrl-title">Pantalla táctil</div>
@@ -515,19 +456,20 @@
   </div>
 
   <!-- Simulacion en scripts clasicos; vista 3D en un modulo independiente. -->
-  <script src="js/mecanica.js?v=5e393422133a"></script>
+  <script src="js/mecanica.js?v=fe3e23c05572"></script>
   <script src="js/ranking-config.js?v=8217e0a98454"></script>
   <script src="js/ranking-global.js?v=8217e0a98454"></script>
   <script src="js/enemy-navigation.js?v=8217e0a98454"></script>
   <script src="js/musica.js?v=8217e0a98454"></script>
   <script src="js/portal.js?v=8217e0a98454"></script>
-  <script src="js/personajes.js?v=5e393422133a"></script>
+  <script src="js/personajes.js?v=fe3e23c05572"></script>
   <script src="js/jefes.js?v=8217e0a98454"></script>
   <script src="js/nigromante.js?v=8217e0a98454"></script>
-  <script src="js/enemigos.js?v=5e393422133a"></script>
+  <script src="js/enemigos.js?v=fe3e23c05572"></script>
   <script src="js/tactil.js?v=8217e0a98454"></script>
-  <script src="js/interfaz.js?v=5e393422133a"></script>
-  <script src="js/boot3d.js?v=5e393422133a"></script>
+  <script src="js/interfaz.js?v=fe3e23c05572"></script>
+  <script src="js/character-selection.js?v=fe3e23c05572"></script>
+  <script src="js/boot3d.js?v=fe3e23c05572"></script>
 </body>
 
 </html>

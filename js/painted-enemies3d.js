@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {spriteDirection} from './sprite-directions3d.js?v=5e393422133a';
+import {spriteDirection} from './sprite-directions3d.js?v=fe3e23c05572';
 import {WEB_LIGHT} from './visual-quality3d.js?v=8217e0a98454';
 
 const CAPACITY=2048;
@@ -60,11 +60,13 @@ void main(){
     float torso=smoothstep(enemyGait.z,enemyGait.z+.28,uv.y);
     mv.x+=sin(enemyGait.y*6.2831853)*enemyStyle.x*.006*enemyGait.x*torso;
     float settle=-abs(sin(enemyGait.y*12.56637))*enemyStyle.x*.006*enemyGait.x;
-    settle+=sin(gameTime*1.7)*enemyStyle.x*.002;
+
     mv.xyz+=(viewRotation*vec3(0.,settle,0.))*torso;
   }
   // Small continuous anticipation/follow-through, pivoting above planted feet.
   float upperBody=smoothstep(enemyGait.z-.02,enemyGait.z+.32,uv.y);
+  float breath=sin(gameTime*(1.9-bodyWeight*.25)+enemyGait.y*6.2831853)*enemyStyle.x*.002;
+  mv.xyz+=(viewRotation*vec3(0.,breath,0.))*upperBody;
   mv.xyz+=(viewRotation*vec3(enemyAction.x*enemyAction.z,enemyAction.w,enemyAction.y*enemyAction.z))*upperBody;
   gl_Position=projectionMatrix*mv;
 }`;
@@ -118,12 +120,12 @@ function makeBatch(scene,kind,definition,texture){
   const sizes={enemyCenter:3,enemyStyle:3,enemyFrame:4,enemyAnchor:4,enemyFeetX:4,enemyFeetY:4,enemyFeetExtra:4,enemyMotion:4,enemyGait:4,enemyAction:4};
   for(const [name,size] of Object.entries(sizes))geometry.setAttribute(name,new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY*size),size).setUsage(THREE.DynamicDrawUsage));
   geometry.instanceCount=0;
-  const material=new THREE.ShaderMaterial({uniforms:{atlas:{value:texture},viewRotation:{value:new THREE.Matrix3()},quadruped:{value:kind==='hound'?1:0},gameTime:{value:0},bodyWeight:{value:definition.weight??(kind==='brute'?1:0)},hasTail:{value:definition.tail||['imp','hound'].includes(kind)?1:0},footLift:{value:definition.gait?.lift??.045},alphaCutoff:{value:definition.alphaCutoff??.18},edgeSoftness:{value:definition.edgeSoftness??0}},vertexShader,fragmentShader,depthWrite:true,transparent:true,alphaToCoverage:false,toneMapped:false,side:THREE.DoubleSide});
+  const material=new THREE.ShaderMaterial({uniforms:{atlas:{value:texture},viewRotation:{value:new THREE.Matrix3()},quadruped:{value:kind==='hound'?1:0},gameTime:{value:0},bodyWeight:{value:definition.weight??(kind==='brute'?1:0)},hasTail:{value:definition.tail||['imp','hound'].includes(kind)?1:0},footLift:{value:(definition.gait?.lift??.045)*.4},alphaCutoff:{value:definition.alphaCutoff??.18},edgeSoftness:{value:definition.edgeSoftness??0}},vertexShader,fragmentShader,depthWrite:true,transparent:true,alphaToCoverage:false,toneMapped:false,side:THREE.DoubleSide});
   const mesh=new THREE.Mesh(geometry,material);mesh.name='Enemigos ilustrados / '+kind;mesh.frustumCulled=false;mesh.visible=false;scene.add(mesh);
   const legs=definition.legs??(kind==='hound'?4:2);
   material.uniforms.quadruped.value=legs>=4?1:0;
   material.uniforms.legCount={value:legs};
-  material.uniforms.softPoseBlend={value:definition.boss||definition.ally||kind==='krampus'?1:0};
+  material.uniforms.softPoseBlend={value:1};
   const special=kind==='caster'||kind==='bomber';
   material.uniforms.outlineWidth={value:special?2:1.25};
   material.uniforms.outlineTint={value:new THREE.Color(kind==='caster'?'#78e3ff':kind==='bomber'?'#ffc261':'#302333')};
@@ -141,8 +143,9 @@ export class PaintedEnemies{
     this.loading=(async()=>{
       const response=await fetch(new URL('../assets/art/enemies/basicos-v01.json?v='+new URL(import.meta.url).searchParams.get('v'),import.meta.url));if(!response.ok)throw Error('No se pudieron preparar los enemigos ilustrados.');
       this.definitions=await response.json();this.kindLoads=new Map();this.loadErrors=new Map();
-      // Later bosses load only when needed; retain the existing common/B1 preload.
-      await Promise.all(Object.keys(this.definitions).filter(kind=>!this.definitions[kind].boss&&!this.definitions[kind].ally&&kind!=='krampus'||kind==='B1').map(kind=>this.ensure(kind)));
+      // Todos los actores usan dibujos: comunes, duende e invocaciones listos al inicio.
+      const loaded=await Promise.all(Object.keys(this.definitions).filter(kind=>!this.definitions[kind].boss||kind==='B1').map(kind=>this.ensure(kind)));
+      if(loaded.some(ok=>!ok))throw Error('No se pudieron cargar todos los sprites iniciales. Reintentá la carga.');
       this.ready=true;
     })().catch(error=>{this.loading=null;throw error;});return this.loading;
   }
@@ -156,6 +159,16 @@ export class PaintedEnemies{
       this.batches[kind]=makeBatch(this.scene,kind,definition,texture);return true;
     })().catch(error=>{this.loadErrors.set(kind,String(error));console.error('No se pudo cargar el dibujo de '+kind,error);return false;});
     this.kindLoads.set(kind,task);return task;
+  }
+  prepareStage(wave,finalChallenge){
+    const roster=window.BOSS_ROSTER||[],index=Math.min(roster.length-1,Math.floor((Math.max(1,wave)-1)/10));
+    const finale=finalChallenge||wave>=(window.BOSS_FINAL_WAVE||50)-5;
+    const key=index+':'+finale;if(this.stageKey===key)return;this.stageKey=key;
+    const kinds=[roster[index]?.id,...(finale?(window.BOSS_FINAL_ROSTER||[]).map(def=>def.id):[])].filter(Boolean);
+    // Preparar el jefe durante sus primeras oleadas, sin cargar todos los finales al abrir.
+    Promise.all(kinds.map(kind=>this.ensure(kind))).then(loaded=>{
+      if(loaded.some(ok=>!ok))window.showWarning?.('No se pudo cargar un dibujo de jefe. Recargá el juego para reintentar.');
+    });
   }
   begin(state,time){
     if(this.state!==state){this.state=state;this.poses=new WeakMap();}
@@ -176,10 +189,11 @@ export class PaintedEnemies{
       const dt=t-pose.time,dx=e.x-pose.x,dy=e.y-pose.y,d=Math.hypot(dx,dy);
       if(d>180||dt>.35){pose.phase=0;pose.strength=0;pose.cadence=0;pose.reach=0;pose.mx=0;pose.my=0;}
       else{
-        const speed=d/dt,target=d>.01?Math.min(gait.limit,gait.base+.8*Math.sqrt(speed/gait.speed)):0;
+        const speed=d/dt,target=speed>4?Math.min(gait.limit,gait.base+.8*Math.sqrt(speed/gait.speed)):0;
         const exp=Math.exp(-dt/.10),cycles=target*dt+(pose.cadence-target)*.10*(1-exp);pose.cadence=target+(pose.cadence-target)*exp;pose.phase=(pose.phase+cycles)%1;
-        const ease=1-Math.exp(-dt*14);pose.strength+=((d>.01?1:0)-pose.strength)*ease;
-        if(d>.01){
+        const ease=1-Math.exp(-dt*14),walking=THREE.MathUtils.smoothstep(speed,4,Math.max(18,(e.speed||gait.speed)*.35));
+        pose.strength+=(walking-pose.strength)*ease;
+        if(speed>4){
           pose.mx+=(dx/d-pose.mx)*ease;pose.my+=(dy/d-pose.my)*ease;
           const maxReach=size*gait.reach,contact=THREE.MathUtils.clamp(2*maxReach*target/(speed*this.S),.12,.56);
           pose.contact+=(contact-pose.contact)*ease;pose.reach+=(Math.min(maxReach,speed*this.S*contact/target*.5)-pose.reach)*ease;
@@ -265,14 +279,19 @@ export class PaintedEnemies{
       const target=definition.ally?footFactor:attack?.25:windup?.55:recovery?.65:1;
       pose.footFactor=pose.footFactor==null?target:pose.footFactor+(target-pose.footFactor)*(1-Math.exp(-animationDt/.10));footFactor=pose.footFactor;
     }
+    if(!boss&&!krampus&&!leaper){
+      const age=ranged?t-(e.visualCastAt??-Infinity):hitAge;
+      const target=attack?Math.sin(Math.PI*THREE.MathUtils.clamp(age/.28,0,1))*size*.025:windup?-size*.012:0;
+      pose.bodyLean=(pose.bodyLean||0)+(target-(pose.bodyLean||0))*(1-Math.exp(-animationDt/.065));
+    }
     let headingX=attack||windup||ranged||pose.strength<.15?tx-e.x:pose.mx,headingY=attack||windup||ranged||pose.strength<.15?ty-e.y:pose.my;
     if(Number.isFinite(aimAngle)){headingX=Math.cos(aimAngle);headingY=Math.sin(aimAngle);}
     let sx=headingX*this.right.x+headingY*this.right.z,sy=headingX*this.down.x+headingY*this.down.z;const length=Math.hypot(sx,sy)||1;sx/=length;sy/=length;
     let row=spriteDirection(sx,sy,pose.presented?pose.row:null);
     let frame=attack?3:recovery?(boss?(definition.recoveryFrame??0):2):windup?1:0;
-    if(boss||krampus||e.type==='hound'||definition.ally){
+    if(boss||krampus||e.type==='hound'||definition.ally||(!attack&&!windup&&!recovery)){
       if(pose.turnCandidate!==row){pose.turnCandidate=row;pose.turnSince=t;}
-      if(pose.presented&&row!==pose.row&&t-pose.turnSince<(krampus?.14:boss?.10:.06))row=pose.row;
+      if(pose.presented&&row!==pose.row&&t-pose.turnSince<(krampus?.14:boss?.10:.045))row=pose.row;
     }
     if(leaper){
       if(flight&&!pose.wasFlying)pose.leapRow=row;
@@ -314,7 +333,7 @@ export class PaintedEnemies{
     g.enemyMotion.setXYZW(i,pose.mx,pose.my,pose.reach,pose.contact);
     const actionX=boss&&(attack||recovery)?pose.hitDirectionX??headingX:headingX,actionY=boss&&(attack||recovery)?pose.hitDirectionY??headingY:headingY;
     const headingLength=Math.hypot(actionX,actionY)||1;
-    g.enemyAction.setXYZW(i,boss?actionX/headingLength:0,boss?actionY/headingLength:0,boss?pose.bodyLean||0:0,0);
+    g.enemyAction.setXYZW(i,actionX/headingLength,actionY/headingLength,pose.bodyLean||0,0);
     g.enemyGait.setXYZW(i,pose.strength*footFactor,pose.phase,THREE.MathUtils.lerp(previous.hip+shiftY,anchor.hip,mix),THREE.MathUtils.lerp(previous.width,anchor.width,mix));
     this.count++;return true;
   }
@@ -322,5 +341,12 @@ export class PaintedEnemies{
     batch.geometry.instanceCount=batch.count;batch.mesh.visible=batch.count>0;
     for(const attribute of Object.values(batch.geometry.attributes))if(attribute.isInstancedBufferAttribute){attribute.clearUpdateRanges();if(batch.count)attribute.addUpdateRange(0,batch.count*attribute.itemSize);attribute.needsUpdate=true;}
   }}
-  heightFor(e){const pose=this.poses.get(e);if(!this.enabled||!pose)return null;return .195+(pose.lift||0)+pose.size*pose.headHeight/Math.max(.4,this.camera.matrixWorld.elements[5]);}
+  heightFor(e){
+    const pose=this.poses.get(e),up=Math.max(.4,this.camera.matrixWorld.elements[5]);
+    if(pose)return .195+(pose.lift||0)+pose.size*pose.headHeight/up;
+    const kind=e.def?.id||(e.type==='goblin'?'krampus':e.type),definition=this.definitions?.[kind];
+    if(!definition)return .2+(e.r||12)*this.S*3;
+    const size=definition.size*THREE.MathUtils.clamp(e.r/definition.radius,kind==='krampus'?.1:.55,4.5)*(definition.boss?1.25:1);
+    return .195+size*definition.frames[0].height/up;
+  }
 }

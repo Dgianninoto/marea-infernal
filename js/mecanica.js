@@ -274,20 +274,16 @@ var cam = { x: 0, y: 0 };
 // ---------------------------------------------------------------- Scenarios
 // El escenario 3D cambia cada diez oleadas.
 var THEMES = [
-  { id: "tiles", name: "Páramo de cenizas",   base: "#211109", wall: "#3a2316", merlon: "#4a2e1c", edge: "rgba(255,110,30,0.35)", vignette: "rgba(80,10,0,0.45)" },
-  { id: "frost", name: "Cripta de hielo",     base: "#0d1a26", wall: "#1c3346", merlon: "#274a63", edge: "rgba(120,220,255,0.40)", vignette: "rgba(10,30,60,0.55)" },
-  { id: "blood", name: "Sangre y obsidiana",  base: "#120a0e", wall: "#241419", merlon: "#311b22", edge: "rgba(150,40,55,0.30)",  vignette: "rgba(35,8,14,0.5)" },
+  { id: "tiles", name: "Páramo de cenizas" },
+  { id: "frost", name: "Cripta de hielo" },
+  { id: "blood", name: "Sangre y obsidiana" },
 ];
- // one CanvasPattern per theme, same index as THEMES
 // Exclusive finale scenery; kept outside THEMES so regular waves still rotate through three arenas.
-var FINAL_THEME = { id: "umbral", name: "Bastión del umbral", base: "#151323", wall: "#302b42", merlon: "#494058", edge: "rgba(219,185,117,0.45)", vignette: "rgba(24,10,50,0.5)" };
+var FINAL_THEME = { id: "umbral", name: "Bastión del umbral" };
 
 function activeScenario() {
   return state && state.finalChallenge ? FINAL_THEME : THEMES[state ? state.theme % THEMES.length : 0];
 }
-
-
-// shared texture helpers
 
 
 // ---------------------------------------------------------------- Equipment system
@@ -718,7 +714,7 @@ window.addEventListener("keydown", e => {
   if (e.repeat) return;
   if (e.key === " " || e.code === "Space") { e.preventDefault(); tryDash(); }
   if (e.key.toLowerCase() === "i" || e.key.toLowerCase() === "f") { e.preventDefault(); toggleInventory(); }
-  if (e.key === "Escape") {
+  if (e.key === "Escape" || (e.key.toLowerCase() === "p" && !e.ctrlKey && !e.metaKey && !e.altKey)) {
     e.preventDefault();
     if (invOpen) closeInventory();
     else if (paused) resumeGame();
@@ -1102,7 +1098,6 @@ function update(dt) {
   // Auto-fire: the basic attack (skill 0) runs on its own cooldown; skills 1 and 2 share a short gap between them
   // so they never delay or interleave with the basic attack.
   if (state.phase !== "intermission") {
-    const weapon = getWeapon(state.weaponId);
     const range = 700; // alcance de disparo automatico, igual para todas las armas
     const rangeSq = range * range;
     let threat = state.bosses.some(bs => dist2(p.x, p.y, bs.x, bs.y) < rangeSq);
@@ -1701,11 +1696,13 @@ el("effects-slider").addEventListener("input", e => {
   syncAudioControls();
 });
 el("audio-controls").addEventListener("keydown", e => {
-  if (e.key.toLowerCase() === "i" && !e.repeat) {
+  if (e.key.toLowerCase() === "i" && !e.repeat && state.running) {
     e.preventDefault(); toggleInventory();
   }
   if (e.key === "Escape") {
-    e.preventDefault(); setVolumePanel(false); el("volume-btn").focus();
+    e.preventDefault();
+    if(el("volume-panel").hidden && document.body.classList.contains("in-menu"))window.CampSelection?.closeOptions();
+    else { setVolumePanel(false); el("volume-btn").focus(); }
   }
   e.stopPropagation();
 });
@@ -2188,13 +2185,14 @@ function escapeHtml(str) {
 var pendingRun = null;
 
 // ---------------------------------------------------------------- Menu navigation
-var menuViews = { home: el("menu-home"), weapons: el("menu-weapons"), howto: el("menu-howto"), scores: el("menu-scores") };
+var menuViews = { weapons: el("menu-weapons"), howto: el("menu-howto"), scores: el("menu-scores") };
 function showMenuView(name) {
+  document.body.classList.toggle("choosing-hero",name === "weapons");
   for (const k in menuViews) menuViews[k].classList.toggle("hidden", k !== name);
   menuScreen.scrollTop = 0;
   menuScreen.querySelector(".menu-card").scrollTop = 0;
   if (name === "scores") { scoresDiff = selectedDifficulty; openScoresTab(scoresMode); } // abre en la ultima dificultad elegida/jugada
-  if (name === "home") el("menu-best").textContent = bestScore().toLocaleString();
+  if (name === "weapons") el("menu-best").textContent = bestScore().toLocaleString();
   const heading=menuViews[name]?.querySelector('h2')||menuScreen.querySelector('h1');
   if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}
 }
@@ -2207,7 +2205,7 @@ function openMenu() {
   bossWrap.style.display = "none";
   interPanel.style.display = "none";
   menuScreen.classList.remove("hidden");
-  showMenuView("home");
+  showMenuView("weapons");
 }
 
 // ---------------------------------------------------------------- Pause
@@ -2251,7 +2249,7 @@ function startGame(weaponId) {
   clearKeyboardInput();
   focusGameCanvas();
   menuScreen.classList.add("hidden");
-  document.body.classList.remove("in-menu");
+  document.body.classList.remove("in-menu","choosing-hero");
   overScreen.classList.add("hidden");
   pauseScreen.classList.add("hidden");
   bossWrap.style.display = "none";
@@ -2363,7 +2361,6 @@ function saveCurrentScore() {
 }
 
 // ---- menu buttons
-el("btn-play").addEventListener("click", () => showMenuView("weapons"));
 // selector de dificultad (vista de armas): por defecto Normal
 function setDifficulty(id) {
   // This selector initializes before enemigos.js defines DIFFICULTIES.
@@ -2384,7 +2381,7 @@ document.querySelectorAll("[data-sdiff]").forEach(b => b.addEventListener("click
   scoresDiff = DIFFICULTIES[b.dataset.sdiff] ? b.dataset.sdiff : "hard";
   openScoresTab(scoresMode);
 }));
-document.querySelectorAll("[data-back]").forEach(b => b.addEventListener("click", () => showMenuView("home")));
+document.querySelectorAll("[data-back]").forEach(b => b.addEventListener("click", () => showMenuView("weapons")));
 el("btn-clear-scores").addEventListener("click", () => {
   if (scoresMode !== "local") return;
   saveScores([]);
@@ -2448,5 +2445,5 @@ function loop(now) {
   if (state && state.running) {
     if (!invOpen && !paused && !debugToolsPaused) update(dt);
     draw();
-  } else if(window.Marea3D?.ready) draw();
+  } else if(window.Marea3D?.ready&&!document.body.classList.contains("choosing-hero")) draw();
 }
